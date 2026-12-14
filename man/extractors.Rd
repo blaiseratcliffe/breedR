@@ -233,11 +233,14 @@ The functions that apply to a fitted model \code{object} are:
   unless they are given in the argument \code{coord}.}
   \item{\code{\link{neighbour_residuals}(object)}}{the residual of each
   record paired with the weighted mean of the residuals of the neighbouring
-  trees, and the correlation between the two with a test, of class
-  \code{breedR.neighbour_residuals}: a diagnostic for competition and for
-  spatial dependence at short range. The fit needs coordinates, unless
-  they are given in the argument \code{coord}, and a multi-trait fit needs
-  the residuals of one trait in the argument \code{z}.}
+  trees, and the correlation between the two, of class
+  \code{breedR.neighbour_residuals}. In a model without effects that
+  neighbouring trees share it is a diagnostic for competition and for
+  spatial dependence at short range, with a test; with a spatial or a
+  competition component the correlation is not near zero for a model that
+  is right, and no test is shown. The fit needs coordinates, unless they
+  are given in the argument \code{coord}, and a multi-trait fit needs the
+  residuals of one trait in the argument \code{z}.}
   \item{\code{all.equal(target, current)}}{compares the estimates,
   predictions, variance components and fit measures of two fits, leaving
   out the call, the data and the backend's output. \code{TRUE} or a
