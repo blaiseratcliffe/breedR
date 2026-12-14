@@ -388,6 +388,27 @@ test_that("a multi-trait fit is refused and takes the residuals of one trait", {
   expect_equal(neighbour_residuals(coord = coord, z = zM), nr.d)
   expect_identical(neighbour_residuals(coord = coord, z = zM)$pairs$residual,
                    unname(e[, 'd']))
+
+  ## The values of a matrix are taken by position, whatever its row names:
+  ## here they are the numbers 1..n in another order
+  set.seed(163)
+  zr <- matrix(e[, 'h'], ncol = 1, dimnames = list(sample(20), 'h'))
+  expect_false(identical(rownames(zr), as.character(1:20)))
+  nr.r <- neighbour_residuals(coord = coord, z = zr)
+  expect_pairs(nr.r, coord, unname(e[, 'h']))
+  expect_identical(rownames(nr.r$pairs), rownames(zr))
+  expect_equal(nr.r$cor, neighbour_residuals(coord = coord, z = e[, 'h'])$cor)
+
+  ## A matrix with one row is a vector as well
+  z1 <- matrix(e[, 'd'], nrow = 1)
+  expect_identical(dim(z1), c(1L, 20L))
+  expect_equal(neighbour_residuals(coord = coord, z = z1)[-1], nr.d[-1])
+  expect_identical(neighbour_residuals(coord = coord, z = z1)$pairs$residual,
+                   unname(e[, 'd']))
+  expect_equal(neighbour_residuals(coord = coord, z = Matrix::Matrix(z1))[-1],
+               nr.d[-1])
+  expect_error(neighbour_residuals(coord = coord, z = rbind(z1, z1)),
+               "'z' has 20 columns")
 })
 
 test_that("inputs that cannot be paired are refused", {
@@ -462,7 +483,39 @@ test_that("inputs that cannot be paired are refused", {
   z7[1:3] <- c(6, 7, 8)
   expect_error(neighbour_residuals(coord = coord, z = z7),
                'The means of the neighbours are all the same')
+  expect_error(neighbour_residuals(coord = coord, z = z7 + 0.1),
+               'The means of the neighbours are all the same')
   expect_error(neighbour_residuals(coord = coord, z = replace(z7, 3, 9)), NA)
+  ## It is the values that make the pairs that count: a tree without
+  ## neighbours, with another value, does not make the others vary
+  far <- rbind(coord, data.frame(x = 8, y = 1))
+  expect_error(neighbour_residuals(coord = far, z = c(rep(0.3, 36), 5)),
+               'The values are all the same')
+  expect_error(neighbour_residuals(coord = far, z = c(z, 5)), NA)
+
+  ## Values that vary are not taken for constant ones because they are far
+  ## from zero: a constant added changes nothing but the rounding
+  nr <- neighbour_residuals(coord = coord, z = z)
+  for (cst in c(10, 1e6, 1e11)) {
+    nr.c <- neighbour_residuals(coord = coord, z = z + cst)
+    expect_equal(nr.c$cor, nr$cor, tolerance = 1e-3)
+    expect_equal(nr.c$statistic, nr$statistic, tolerance = 1e-3)
+  }
+  expect_equal(neighbour_residuals(coord = coord, z = z + 10)$cor, nr$cor,
+               tolerance = 1e-12)
+  expect_equal(neighbour_residuals(coord = coord, z = 1.7e9 + 0.01 * z)$cor,
+               nr$cor, tolerance = 1e-3)
+  ## nor are small or large values, as long as their variance is a number
+  expect_equal(neighbour_residuals(coord = coord, z = z * 1e-150)$cor, nr$cor,
+               tolerance = 1e-12)
+  expect_equal(neighbour_residuals(coord = coord, z = z * 1e150)$cor, nr$cor,
+               tolerance = 1e-12)
+  expect_error(neighbour_residuals(coord = coord, z = z * 1e-200),
+               'The correlation cannot be computed')
+  expect_error(neighbour_residuals(coord = coord, z = z * 1e200),
+               'The correlation cannot be computed')
+  expect_warning(try(neighbour_residuals(coord = coord, z = z * 1e-200),
+                     silent = TRUE), NA)
 })
 
 test_that("positions off the grid are refused, not given other neighbours", {
@@ -498,6 +551,33 @@ test_that("positions off the grid are refused, not given other neighbours", {
                fixed = TRUE)
   expect_false(grepl('autofill', msg))
   expect_false(grepl('\n', msg, fixed = TRUE))
+
+  ## Only the refusals of the layout are reworded: the other one that
+  ## build_grid() has, and no other error of that call
+  g6 <- expand.grid(x = 1:10, y = 1:10)
+  z6 <- rnorm(100)
+  local({
+    local_mocked_bindings(
+      build_grid = function(...) fill_hole(c(1, 2, 4), 2, 1, 1.5, 'columns'),
+      .package = 'breedR')
+    msg <- tryCatch(neighbour_residuals(coord = g6, z = z6),
+                    error = conditionMessage)
+    expect_identical(msg, paste('The positions do not form a regular grid.',
+                                'There is a hole in the columns which is not',
+                                'a multiple of the separation between',
+                                'individuals.'))
+  })
+  local({
+    local_mocked_bindings(
+      build_grid = function(...) stop('cannot allocate a regular grid of 1 Gb'),
+      .package = 'breedR')
+    err <- tryCatch(neighbour_residuals(coord = g6, z = z6),
+                    error = function(e) e)
+    expect_identical(conditionMessage(err),
+                     'cannot allocate a regular grid of 1 Gb')
+    expect_false(is.null(conditionCall(err)))
+  })
+  expect_error(neighbour_residuals(coord = g6, z = z6), NA)
 
   ## A spacing that is not a round number is not taken for one
   g4 <- expand.grid(x = 0.3 + 0.7 * (0:11), y = 0.1 * (1:9))
@@ -641,13 +721,38 @@ test_that("print shows the test only where its reference applies", {
 
   ## A model with such effects: they are named, and there is no test
   out <- shown(nr.ar)
-  expect_identical(out[8:10],
+  expect_identical(out[8:16],
                    c('',
                      'This model has effects that neighbouring trees share:',
-                     paste0('  autoregressive spatial effect, ',
-                            'permanent environmental competition effect')))
-  expect_true(has(out, 'model is right and there is no competition'))
-  expect_true(has(out, 'the correlation negative, competition effects can make it positive.'))
+                     '  autoregressive spatial effect',
+                     '  permanent environmental competition effect',
+                     paste('The residuals of such a model are correlated',
+                           'between neighbours when the'),
+                     paste('model is right and there is no competition.',
+                           'Blocks, splines and an effect'),
+                     paste('with positive autocorrelation make the',
+                           'correlation negative; negative'),
+                     paste('autocorrelation and competition effects can',
+                           'make it positive.'),
+                     paste('The reference of independent values',
+                           '(mean -0.0321, s.d. 0.0987) does not')))
+  ## no effect is said to make the correlation of one sign whatever its kind
+  expect_false(has(out, 'a spatial effect or blocks make'))
+
+  ## The model of the Overview vignette has three such effects: one a line
+  ped <- build_pedigree(1:3, data = data.frame(self = 1:64, dad = 0, mum = 0))
+  fit.3 <- with_effects(fit.ar, 'genetic', list(
+    genetic_direct = additive_genetic_animal(ped, 1:64),
+    genetic_competition = additive_genetic_competition(ped, coord, 1:64,
+                                                       decay = 1)))
+  out.3 <- shown(tell_apart(neighbour_residuals(fit.3, z = z)))
+  expect_identical(out.3[9:12],
+                   c('This model has effects that neighbouring trees share:',
+                     '  autoregressive spatial effect',
+                     '  permanent environmental competition effect',
+                     '  genetic competition effect'))
+  expect_true(all(nchar(out.3) <= 80))
+  expect_identical(out.3[-(7:12)], out[-(7:11)])
   expect_true(has(out, 'The reference of independent values (mean -0.0321, s.d. 0.0987) does not'))
   expect_true(has(out, 'no test is shown'))
   expect_true(has(out, 'data simulated from the fitted model'))

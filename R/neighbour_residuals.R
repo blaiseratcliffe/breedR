@@ -28,12 +28,14 @@
 #' to one, here the weights add up to one. They are the weights of the
 #' competition model fitted in \code{x} only if \code{decay} is given the
 #' \code{competition_decay} of that fit: the function does not take it from
-#' the fit. A mean has the same expectation whatever
-#' the number of neighbours, so the values of trees at the border, which have
-#' three or five neighbours, are on the scale of those of the other trees,
-#' and the result does not change when a constant is added to all the
-#' residuals. Its variance does depend on the number of neighbours: for
-#' independent residuals of variance \eqn{\sigma^2} it is
+#' the fit. A mean has the same expectation whatever the number of
+#' neighbours, so the values of trees at the border, which have three or five
+#' neighbours, are on the scale of those of the other trees, and the result
+#' does not change when a constant is added to all the residuals, apart from
+#' rounding, which matters only for a constant many orders of magnitude
+#' larger than the spread of the residuals. Its variance does depend on the
+#' number of neighbours: for independent residuals of variance
+#' \eqn{\sigma^2} it is
 #' \eqn{\sigma^2 \sum_j w_{ij}^2}, with \eqn{w_{ij}} the weights scaled to add
 #' up to one, which for \code{decay = 1} and the same spacing in both
 #' directions is \eqn{0.13 \sigma^2} with eight neighbours, \eqn{0.21 \sigma^2}
@@ -54,7 +56,8 @@
 #' of spacings away from the first one, and with no more than one record at a
 #' position. Empty positions, rows and columns are allowed. Values that are
 #' \code{NaN} or infinite are refused, and so are values that are all the
-#' same, for which there is no correlation.
+#' same, or so small or so large that their variance cannot be computed, for
+#' which there is no correlation.
 #'
 #' @section The correlation and its test:
 #' The correlation is Pearson's, between \eqn{e_i} and \eqn{m_i}, over the
@@ -92,19 +95,26 @@
 #' What the correlation says depends on the model that the residuals come
 #' from. A model with effects that neighbouring trees share leaves residuals
 #' that are correlated between neighbours when the model is right and there
-#' is no competition. A spatial effect or blocks make the correlation
-#' negative: in 250 simulated trials of 100 trees without competition, each
-#' fitted with a model that was right for its data, the mean correlation was
-#' -0.31 with an autoregressive spatial effect and -0.11 with four fixed
-#' blocks of 25 trees, and the test of this function rejected at the 5\% level
-#' in 57\% and in 10\% of the trials. The effects of a competition model can
-#' make it positive: fitted to 11 data sets simulated from it, the competition
-#' model left residuals with a mean correlation of 0.32. For such a model the
-#' correlation is not expected near \code{null.mean}, the test does not apply,
-#' and a correlation of either sign, however far from zero, is not by itself
-#' a sign of competition or of anything else that the model lacks. The print
-#' method leaves the test out for the models in which the function recognises
-#' such effects.
+#' is no competition. Effects that make neighbours alike, which are blocks, a
+#' splines effect and an autoregressive effect with positive autocorrelation,
+#' make the correlation negative: in 250 simulated trials of 100 trees without
+#' competition, each fitted with a model that was right for its data, the
+#' mean correlation was -0.31 with an autoregressive spatial effect of
+#' autocorrelation 0.8 and -0.11 with four fixed blocks of 25 trees, and the
+#' test of this function rejected at the 5\% level in 57\% and in 10\% of the
+#' trials. Effects that make neighbours differ can make it positive. One is
+#' an autoregressive effect with negative autocorrelation: for one of -0.5 in
+#' both directions and a variance equal to the residual one, the formula
+#' given below puts the correlation of a model that is right at 0.21. The
+#' others are those of a competition model: fitted to 38 data sets simulated
+#' from it, the competition model left residuals with a mean correlation of
+#' 0.31, from 0.00 to 0.50 and positive in 37 of them. How far the
+#' correlation is moved depends on the size of the effects: little by an
+#' effect of small variance. For such a model the correlation need not be
+#' near \code{null.mean}, the test does not apply, and a correlation of
+#' either sign, however far from zero, is not by itself a sign of competition
+#' or of anything else that the model lacks. The print method leaves the test
+#' out for the models in which the function recognises such effects.
 #'
 #' For a model without such effects, such as an additive genetic model of
 #' trees planted at random, the residuals are close to independent when the
@@ -140,7 +150,10 @@
 #' the formula below gives an expected correlation of -0.16 for an additive
 #' genetic model that is right, against -0.03 with the same families planted
 #' at random. Without \code{x} nothing is known of the model, and the element
-#' is \code{NA}.
+#' is \code{NA}. In a multi-trait model the effects named are those of the
+#' model, also where one of them is left out of the trait whose residuals are
+#' given in \code{z}: the test is then not shown for a trait for which it
+#' might apply.
 #'
 #' What the correlation of a model with such effects has to be compared with
 #' is its distribution under that model, which this function does not
@@ -151,7 +164,8 @@
 #' covariance matrix of the observations, and the correlation is centred
 #' near \eqn{tr(M W C) / \sqrt{tr(M C) tr(W' M W C)}}{tr(MWC) / sqrt(tr(MC)
 #' tr(W'MWC))}. That gives -0.32 for the autoregressive effect and -0.10 for
-#' the four blocks of the simulations of the first paragraph. The other way
+#' the four blocks of the simulations of the first paragraph, and -0.25 for a
+#' splines effect with a variance equal to the residual one. The other way
 #' is to simulate data from the fitted model, fit each with the same model
 #' and look at their correlations. breedR has no function that does either
 #' from a fit: \code{\link{breedR.sample.phenotype}} simulates from values of
@@ -167,13 +181,13 @@
 #' its neighbours, and that makes trees with a neighbour in common alike. In
 #' data simulated on a 12 by 12 grid with a residual variance of 0.5 and
 #' fitted with an additive genetic model without competition, the mean
-#' correlation was -0.27 with direct and competition genetic variances of 2
+#' correlation was -0.26 with direct and competition genetic variances of 2
 #' and 0.5, a correlation of -0.9 between them and a variance of 0.05 for the
 #' permanent environmental effect; -0.09 with variances 2 and 1, a
 #' correlation of -0.7 and the same permanent environmental variance; and
 #' 0.04 with that variance raised to 0.5. The competition model fitted to
 #' data of the first of these settings is the one that left the mean
-#' correlation of 0.32 of the first paragraph.
+#' correlation of 0.31 of the first paragraph.
 #'
 #' @param x a model fitted with \code{\link{remlf90}}. It can be left out if
 #'   both \code{coord} and \code{z} are given. For the \code{print} and
@@ -189,10 +203,10 @@
 #'   \code{\link[=coordinates_breedR]{coordinates}}. Needed if the model has
 #'   neither a spatial nor a competition component and no coordinates were
 #'   assigned to it.
-#' @param z (optional) a numeric vector, or a matrix with one column, with one
-#'   value for each record, in the order of the data, to be used in place of
-#'   the residuals of \code{x}. Needed for a multi-trait model, with the
-#'   residuals of one trait.
+#' @param z (optional) a numeric vector, or a matrix with one column or one
+#'   row, with one value for each record, in the order of the data whatever
+#'   its names, to be used in place of the residuals of \code{x}. Needed for
+#'   a multi-trait model, with the residuals of one trait.
 #'
 #' @return An object of class \code{breedR.neighbour_residuals}: a list with
 #'   elements
@@ -308,8 +322,11 @@ neighbour_residuals <- function(x, decay = 1, coord, z) {
   ## Values of the records: those given, or else the residuals of the fit
   z.given <- !missing(z)
   if (!z.given) z <- residuals(x)
-  ## A matrix with one column is a vector of values
+  ## A matrix with one column is a vector of values, and so is one with one
+  ## row when it is given
   if (inherits(z, 'Matrix')) z <- as.matrix(z)
+  if (z.given && is.matrix(z) && nrow(z) == 1)
+    z <- structure(as.vector(z), names = colnames(z))
   if (NCOL(z) > 1) {
     if (z.given)
       stop("'z' has ", NCOL(z), ' columns, as the residuals of a multi-trait ',
@@ -343,9 +360,14 @@ neighbour_residuals <- function(x, decay = 1, coord, z) {
   if (any(vapply(cpos, function(v) length(unique(v)), 1L) < 3))
     stop('The positions must form a grid with at least three rows and ',
          'three columns.', call. = FALSE)
-  ## build_grid() fails on some layouts with a message for its own callers
+  ## build_grid() refuses some layouts with a message that sends to an
+  ## argument of its other callers: those refusals are reworded, and any
+  ## other error is passed on as it is
   grid <- tryCatch(build_grid(cpos), error = function(e) {
     msg <- trimws(strsplit(conditionMessage(e), '\n', fixed = TRUE)[[1]])
+    if (!grepl('^This does not seem to be a regular grid|^There is a hole in',
+               msg[1]))
+      stop(e)
     msg <- msg[nzchar(msg) & !grepl('autofill|regular grid', msg)]
     stop(paste(c('The positions do not form a regular grid.', msg),
                collapse = ' '), call. = FALSE)
@@ -406,8 +428,9 @@ neighbour_residuals <- function(x, decay = 1, coord, z) {
   if (n < 3)
     stop('Fewer than three records have a value and a neighbour with a ',
          'value.', call. = FALSE)
-  ## No correlation without variation, apart from rounding
-  flat <- function(v) diff(range(v)) <= 1e-10 * max(abs(v))
+  ## No correlation without variation among the values that make the pairs.
+  ## The means of equal values differ by the rounding of a few operations.
+  flat <- function(v) diff(range(v)) <= 8 * .Machine$double.eps * max(abs(v))
   if (flat(zp[used]))
     stop('The values are all the same: they have no correlation with the ',
          'means of their neighbours.', call. = FALSE)
@@ -415,6 +438,9 @@ neighbour_residuals <- function(x, decay = 1, coord, z) {
     stop('The means of the neighbours are all the same: they have no ',
          'correlation with the values.', call. = FALSE)
   r <- cor(zp[used], nb.mean[used])
+  if (!is.finite(r))
+    stop('The correlation cannot be computed: the values are too small or ',
+         'too large for their variance to be a number.', call. = FALSE)
 
   ## Mean and variance of the correlation for independent values
   Wu <- W[used, used, drop = FALSE]
@@ -491,14 +517,15 @@ print.breedR.neighbour_residuals <- function(x, digits = 3, ...) {
 
   if (length(shared) > 0 && !anyNA(shared)) {
     ## The reference of independent values does not apply: no test
-    cat('\nThis model has effects that neighbouring trees share:\n  ',
-        paste(shared, collapse = ', '), '\n',
+    cat('\nThis model has effects that neighbouring trees share:\n',
+        paste0('  ', shared, '\n'),
         'The residuals of such a model are correlated between neighbours ',
         'when the\n',
-        'model is right and there is no competition: a spatial effect or ',
-        'blocks make\n',
-        'the correlation negative, competition effects can make it ',
-        'positive.\n',
+        'model is right and there is no competition. Blocks, splines and ',
+        'an effect\n',
+        'with positive autocorrelation make the correlation negative; ',
+        'negative\n',
+        'autocorrelation and competition effects can make it positive.\n',
         'The reference of independent values (', ref, ') does not\n',
         'apply to this model, and no test is shown. The correlation is to ',
         'be compared\n',

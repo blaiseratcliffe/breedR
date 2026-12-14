@@ -6,7 +6,7 @@ neighbouring trees share, a negative correlation is a sign of competition and a
 positive one of short-range spatial dependence left in the residuals, and the
 correlation comes with a test that allows for each tree being a neighbour of
 its neighbours. With a spatial or a competition component in the model the
-correlation is away from zero even when the model is right and there is no
+correlation can be far from zero even when the model is right and there is no
 competition: the result names those effects, the test is then not shown, and
 `?neighbour_residuals` says what the correlation can and cannot tell. The
 function works on a model fitted without a competition component, takes the
