@@ -130,10 +130,12 @@ object is not the phenotype that Metagene produced, which is the
 
 This dataset was generated with an earlier version of \code{sim.spatial},
 which had no arguments \code{variance} and \code{range}, so their present
-defaults do not describe it. This comes from the history of the repository:
-the data file has not changed since 1 January 2014 (commit \code{de868f2}),
-and the arguments were introduced two days later (\code{450b0ef}). In the
-code of that commit, as in every earlier one, the two settings were fixed:
+defaults do not describe it. This comes from the history of the package's
+repository. By its dates, the data file was last written on 1 January 2014
+and has not changed since, and the arguments were introduced two days
+later, on 3 January 2014. In the code as it stood on 1 January 2014, when
+the file was last written, and in every earlier version, the two settings
+were fixed:
 the variance of the spatial field was set to the variance of \code{BV_X} in
 generation 1, which is 46.0, and its range to 0.2 of the side of the region,
 which is 16 tree spacings. The variance of \code{sp_X}, 48.6, agrees with

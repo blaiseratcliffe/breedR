@@ -92,9 +92,11 @@ it contains as a data frame. It is a list with the following elements.
   \item{\code{file.path}}{the name of the file that was read, as given in
     \code{fname}.}
   \item{\code{file}}{a character vector with the lines of that file: the
-    header written by Metagene (the program version, the number of
-    generations \code{Tmax}, the numbers of loci and summaries by locus),
-    followed by the pedigree table.}
+    header written by Metagene, followed by the pedigree table. The header
+    has a first line that reads as the name of the program followed by its
+    version, the number of generations \code{Tmax}, the counts
+    \code{Nloci_sel} and \code{Nloci_neu}, which going by their labels are
+    numbers of loci, and summaries by locus.}
   \item{\code{n.traits}}{the number of simulated traits, 1 or 2.}
   \item{\code{n.generations}}{the number of generations after the founders
     (\code{Tmax} in the file).}

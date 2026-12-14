@@ -112,11 +112,12 @@ object is not the phenotype that Metagene produced, which is the
 \code{phe_X} column of the table in \code{m1$file}.
 
 The arguments of the \code{sim.spatial} call are not recorded, and the
-history of the repository does not settle them. The dataset was added on 3
-January 2014 (commit \code{d584a1e}), one commit before \code{sim.spatial}
-was given its arguments \code{variance} and \code{range} (\code{450b0ef},
-the same day). In the code of the commit that added the dataset, the two
-settings were still fixed: the variance of the field at the variance of
+history of the package's repository does not settle them. By the dates in
+that history, the dataset was added on 3 January 2014, just before the
+change, made on the same day, that gave \code{sim.spatial} its arguments
+\code{variance} and \code{range}. In the code as it stood in the repository
+when the dataset was added, the two settings were still fixed: the variance
+of the field at the variance of
 \code{BV_X} in generation 1, which is 51.7 here, and its range at 0.2 of the
 side of the region. The variance of \code{sp_X}, 23.3, does not agree with
 that. With the default \code{variance = 0.5} of the version with arguments,
