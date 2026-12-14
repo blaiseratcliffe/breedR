@@ -183,10 +183,10 @@ The functions that take estimates, predictions and other results out of a
 model fitted with \code{\link{remlf90}}, and what each of them returns. The
 methods shown under Usage are documented on this page. \code{fixef},
 \code{ranef}, \code{vcov}, \code{get_pedigree}, \code{coordinates},
-\code{plot} and \code{variogram} have pages of their own, linked from the
-list under Details. \code{all.equal} is described only in that list. The
-print methods have no entry of their own: what they show is described with
-\code{summary}.
+\code{plot}, \code{variogram} and \code{neighbour_residuals} have pages of
+their own, linked from the list under Details. \code{all.equal} is
+described only in that list. The print methods have no entry of their own:
+what they show is described with \code{summary}.
 }
 \details{
 The functions that apply to a fitted model \code{object} are:
@@ -231,6 +231,13 @@ The functions that apply to a fitted model \code{object} are:
   \item{\code{\link{variogram}(object)}}{the empirical variograms of the
   residuals, of class \code{breedR.variogram}. The fit needs coordinates,
   unless they are given in the argument \code{coord}.}
+  \item{\code{\link{neighbour_residuals}(object)}}{the residual of each
+  record paired with the weighted mean of the residuals of the neighbouring
+  trees, and the correlation between the two with a test, of class
+  \code{breedR.neighbour_residuals}: a diagnostic for competition and for
+  spatial dependence at short range. The fit needs coordinates, unless
+  they are given in the argument \code{coord}, and a multi-trait fit needs
+  the residuals of one trait in the argument \code{z}.}
   \item{\code{all.equal(target, current)}}{compares the estimates,
   predictions, variance components and fit measures of two fits, leaving
   out the call, the data and the backend's output. \code{TRUE} or a

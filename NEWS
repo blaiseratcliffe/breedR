@@ -1,3 +1,14 @@
+* New function `neighbour_residuals()`, a diagnostic for competition and for
+short-range spatial dependence left in the residuals. It pairs the residual of
+each tree of a fitted model with the weighted mean of the residuals of its
+neighbours in the eight directions, weighted by distance as in the competition
+model, and gives their correlation with a test that allows for each tree being
+a neighbour of its neighbours; `plot()` shows the pairs. It works on a model
+fitted without a competition component, takes the coordinates in `coord` when
+the fit has none, and leaves records with a missing response out of the means.
+`?neighbour_residuals` says how the effects of the model shift the correlation:
+with blocks or a spatial effect it is negative without any competition (#150)
+
 * New help page `?extractors` lists the functions that take results out of a
 fitted model and says what each returns. The `remlf90` methods for `coef()`,
 `fitted()`, `residuals()`, `logLik()`, `extractAIC()`, `nobs()`,

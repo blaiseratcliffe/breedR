@@ -38,6 +38,32 @@ competition <- function(coordinates,
   coordinates <- as.data.frame(coordinates)
   
   ## Incidence matrix
+  B16 <- competition_neighbours(coordinates, decay, autofill)
+  
+  inc.mat <- matrix.short16(B16)
+  
+  ## Build the spatial object and add the 'competition' class
+  spatial.call <- mc
+  spatial.call[[1]] <- as.symbol('spatial')
+  spatial.call <- spatial.call[-grep('decay|autofill', names(mc))]
+  spatial.call$incidence <- inc.mat
+  ans <- eval(spatial.call, parent.frame())
+  class(ans) <- c('competition', class(ans))
+  
+  return(ans)
+}
+
+
+# Neighbours and intensities of competition of each record
+#
+# The part of competition() that finds, from the coordinates alone, the
+# neighbours of each record in the eight directions and their weights. It
+# returns a matrix with one row per record and 16 columns: the weights of the
+# neighbours at N, NE, E, SE, S, SW, W and NW, scaled so that their squares
+# add up to one, followed by the row numbers of those neighbours. Both are
+# zero where there is no neighbour. Also used by neighbour_residuals().
+competition_neighbours <- function(coordinates, decay, autofill = TRUE) {
+  
   grid <- build_grid(coordinates, autofill)
   
   # Check: is this a regular grid?
@@ -89,17 +115,7 @@ competition <- function(coordinates,
   B16 <- cbind(BIC, Bneigh)
   B16[is.na(B16)] <- 0
   
-  inc.mat <- matrix.short16(B16)
-  
-  ## Build the spatial object and add the 'competition' class
-  spatial.call <- mc
-  spatial.call[[1]] <- as.symbol('spatial')
-  spatial.call <- spatial.call[-grep('decay|autofill', names(mc))]
-  spatial.call$incidence <- inc.mat
-  ans <- eval(spatial.call, parent.frame())
-  class(ans) <- c('competition', class(ans))
-  
-  return(ans)
+  return(B16)
 }
 
 
