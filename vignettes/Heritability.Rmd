@@ -82,12 +82,12 @@ Three numbers are reported for each function:
 All three are available in `res.animal$funvars`.
 
 The Estimate and the Sample Mean usually agree closely, and here they do. When
-they do not, the gap is informative. Two things push them apart, and both scale
-with the reported S.E.: the formula is *non-linear* — a heritability is a ratio,
-so the mean of $f(\theta)$ over the draws need not equal $f$ of the mean — and
-draws that land outside the parameter space are pulled back onto its *boundary*,
-truncating one tail of the sampling distribution. A heritability with a large
-S.E. is bounded in $[0, 1]$ and so is squeezed hard against both ends.
+they do not, the gap is informative. What pushes them apart is that the formula
+is *non-linear* — a heritability is a ratio, so the mean of $f(\theta)$ over the
+draws need not equal $f$ of the mean — and the gap grows with the reported S.E.,
+as the draws spread over more of the curve. The draws are not kept inside the
+parameter space: with a large S.E. some of them have a negative variance, and
+give a heritability below 0 or above 1 (see *Confidence intervals* below).
 
 `summary()` prints a note when the two diverge by more than a tenth of the S.E.
 Read it as a warning that the variance components are poorly determined, and
@@ -213,8 +213,7 @@ Note that `h2hat` here is the formula evaluated at the estimated variance
 components — the same quantity reported as **Estimate** in 2.1. Only the
 standard errors differ, and they differ in how they approximate the same
 sampling distribution: the delta method linearises the formula, whereas 2.1
-samples from the distribution directly and so also picks up the boundary
-effects the linearisation ignores.
+evaluates it at each draw and so keeps its curvature.
 
 I think there is currently little reason for using this method, as 2.1 is
 feasible under the same conditions, and is always preferable.
@@ -320,6 +319,7 @@ The distribution of each these values is known as the **sampling distribution**,
 To get an idea of these distributions, we need to sample many times
 
 ```{r sampling-distribution-variances, fig.cap = 'Approximate sampling distribution of variance components', message = FALSE}
+set.seed(123)
 empirical_dist <- as.data.frame(t(replicate(500, sim_target())))
 
 if (require(tidyr, quietly = TRUE)) {
@@ -350,6 +350,283 @@ round(sapply(empirical_dist, sd), 2)
 cat('95% Confidence Intervals:\n')
 round(sapply(empirical_dist, quantile, probs = c(.025, .975)), 2)
 ```
+
+
+# Confidence intervals
+
+Each of the three cases ends in a standard error or, for the bootstrap, in a set
+of replicates. This section turns them into 95% confidence intervals for the
+heritability, compares the intervals on the same data, and shows where the
+simplest of them is not to be trusted.
+
+The data and the model are those of Case 3, and the heritability is the one that
+`sim_target()` computes there,
+\[
+  h^2 = \frac{4\sigma_f^2}{\sigma_b^2 + \sigma_f^2 + \sigma^2},
+\]
+where $\sigma_b^2$ is the variance of the blocks. The model is fitted once more
+with two options. The first asks for this function, with the effects numbered as
+in 2.1: the intercept (1), `bl` (2) and `fam` (3). The second is explained
+further down.
+
+```{r ci-fit, message = FALSE}
+h2fml3 <- '4*G_3_3_1_1/(G_2_2_1_1+G_3_3_1_1+R_1_1)'
+
+res.ci <- remlf90(fixed  = phe_X ~ 1,
+                  random = ~ bl + fam,
+                  progsf90.options = c(paste('se_covar_function h2', h2fml3),
+                                       'out_se_covar_function'),
+                  data = globulus)
+(h2.ci <- res.ci$funvars[, 'h2'])
+```
+
+
+## The estimate plus or minus two standard errors
+
+The usual interval takes the estimate to be normally distributed around the true
+value, with the standard error as its standard deviation, and extends
+$z_{0.975} = 1.96$ standard errors to each side of the estimate:
+\[
+  \hat h^2 \pm 1.96\ \mathrm{S.E.}
+\]
+
+It is built around the **Estimate**, not around the Sample Mean. The Estimate is
+the REML estimate of the heritability, and the S.E. measures how much such an
+estimate varies from one dataset to the next, which is what the interval has to
+allow for. The Sample Mean describes the simulation: it is the mean of the
+simulated values whose standard deviation is the S.E., and it is reported so
+that it can be compared with the Estimate (see Case 1).
+
+```{r ci-wald}
+z <- qnorm(0.975)
+(ci.wald <- h2.ci[['mean']] + c(-1, 1) * z * h2.ci[['sample sd']])
+```
+
+Here the Sample Mean is `r round(h2.ci[['mean']] - h2.ci[['sample mean']], 3)`
+below the Estimate, which is
+`r round(100 * (h2.ci[['mean']] - h2.ci[['sample mean']]) / h2.ci[['sample sd']])`%
+of the S.E., and centring the interval on it would move both limits by that
+much. Where the two are far apart the sample is skewed, and an interval with two
+equal arms has the wrong shape whichever of them it is centred on.
+
+The delta method of 2.2 gives an interval of the same form. Its standard error
+is $\sqrt{g^\top V g}$, where $V$ is the inverse AI matrix and $g$ holds the
+derivatives of the formula with respect to the variance components, taken at
+their estimates. `deriv()` works them out:
+
+```{r ci-delta}
+v <- res.ci$var[, 'Estimated variances']
+g <- attr(eval(deriv(~ 4*fam/(bl + fam + Residual), names(v)), as.list(v)),
+          'gradient')
+(se.delta <- sqrt(drop(g %*% res.ci$reml$invAI %*% t(g))))
+(ci.delta <- h2.ci[['mean']] + c(-1, 1) * z * se.delta)
+```
+
+The two standard errors differ in the third decimal place, and so do the
+intervals.
+
+
+## The quantiles of the Monte Carlo sample
+
+Meyer and Houle (2013) take the limits of the interval from the simulated values
+themselves: sorted, with the lowest and the highest 2.5% of them left out. The
+heritability is not assumed to be normally distributed, and the interval need
+not be symmetric about the estimate.
+
+`summary()` reports the mean and the standard deviation of the simulated values,
+and the fitted object holds no more of them. The backend writes the values
+themselves on request: with the option `out_se_covar_function`, the second of
+the two given above, it leaves them in a file named `samples_covfuncs` in the
+working directory of the fit, which is `res.ci$reml$dir`.
+
+```{r ci-sample}
+smp <- read.table(file.path(res.ci$reml$dir, 'samples_covfuncs'),
+                  col.names = c('h2', 'bl', 'fam', 'Residual'))
+dim(smp)
+head(smp, 3)
+```
+
+Each row is one draw: first the value of each function requested, in the order
+of the options, then the variance components drawn, in the order of
+`res.ci$reml$invAI`. There are 10000 draws unless the option
+`samples_se_covar_function` sets another number. The BLUPF90 documentation
+describes the option, but neither the name of the file nor its columns, so the
+names given above are not to be taken on trust. The first column has to give
+back the Sample Mean and the S.E. of the summary, and the formula applied to the
+other three has to give back the first:
+
+```{r ci-sample-check}
+rbind(file    = c(mean(smp$h2), sd(smp$h2)),
+      summary = h2.ci[c('sample mean', 'sample sd')])
+
+recomputed <- with(smp, 4*fam/(bl + fam + Residual))
+stopifnot(all.equal(mean(smp$h2), h2.ci[['sample mean']], tolerance = 1e-4),
+          all.equal(sd(smp$h2),   h2.ci[['sample sd']],   tolerance = 1e-4),
+          max(abs(smp$h2 - recomputed)) < 1e-4)
+```
+
+The backend draws the variance components from a normal distribution with the
+estimates as its mean and the inverse AI matrix as its covariance, and the
+sample agrees:
+
+```{r ci-sample-normal}
+rbind(estimates = v, sample = colMeans(smp[, -1]))
+round(cov(smp[, -1]), 3)
+round(res.ci$reml$invAI, 3)
+```
+
+The interval is then
+
+```{r ci-quantile}
+(ci.mc <- quantile(smp$h2, c(0.025, 0.975)))
+```
+
+Both limits are lower than those of the symmetric interval. The draws of the
+variances are symmetric about the estimates, and it is the formula that bends
+them: the heritability rises less and less as the family variance grows, so the
+simulated heritabilities have their longer tail on the low side.
+
+This interval has two limitations, and both matter below.
+
+- It takes the estimates of the variance components to be normally distributed,
+  as the standard error does. The asymmetry that the formula produces is in the
+  sample. Whatever asymmetry the estimates of the variances have themselves is
+  not.
+
+- The draws are not confined to the parameter space. Meyer and Houle draw on a
+  transformed scale, the elements of the Cholesky factors of the covariance
+  matrices with the diagonal ones in logarithms, from which only valid
+  covariance matrices come back. BLUPF90 draws the variances themselves, and
+  nothing keeps a draw from being negative: here `r sum(smp$bl < 0)` of the
+  `r format(nrow(smp), scientific = FALSE)` draws of the block variance are.
+
+
+## The three cases on the same data
+
+The bootstrap of Case 3 supplies the last interval, between the 2.5% and the
+97.5% quantiles of its replicates of `h2`.
+
+```{r ci-comparison}
+ci.boot <- quantile(empirical_dist$h2, c(0.025, 0.975))
+
+ci <- rbind('Estimate +/- 1.96 S.E. (Monte Carlo)'  = ci.wald,
+            'Estimate +/- 1.96 S.E. (delta method)' = ci.delta,
+            'Quantiles of the Monte Carlo sample'   = ci.mc,
+            'Quantiles of the bootstrap replicates' = ci.boot)
+colnames(ci) <- c('lower', 'upper')
+round(cbind(ci, width = ci[, 'upper'] - ci[, 'lower']), 3)
+```
+
+The first three are computed from the same two things, the estimates and the
+inverse AI matrix, and they agree to within
+`r round(max(apply(ci[1:3, ], 2, function(x) diff(range(x)))), 3)` at either
+limit. The bootstrap interval is narrower, and its lower limit is the highest of
+the four. Its limits come from 500 replicates and are themselves uncertain in
+the second decimal place, but the standard deviation of the replicates of `h2`,
+`r round(sd(empirical_dist$h2), 3)`, is also below both standard errors above.
+
+The shapes differ as well. This is the skewness of each set of values, positive
+when the longer tail is on the high side:
+
+```{r ci-skewness}
+skewness <- function(x) mean((x - mean(x))^3) / sd(x)^3
+vars <- c('bl', 'fam', 'Residual', 'h2')
+round(rbind('Monte Carlo sample'   = sapply(smp[, vars], skewness),
+            'Bootstrap replicates' = sapply(empirical_dist[, vars], skewness)),
+      2)
+```
+
+The Monte Carlo draws of the variances are symmetric, as normal draws are, and
+the heritabilities computed from them lean to the low side. The bootstrap
+estimates of the block and family variances lean to the high side instead, and
+the replicates of the heritability do not lean to the low side. So the quantiles
+of the Monte Carlo sample place both limits below those of the symmetric
+interval because of the formula alone, and the bootstrap does not confirm that
+shift: its interval is shorter at both ends.
+
+On these data, where the estimate is
+`r round(h2.ci[['mean']] / h2.ci[['sample sd']], 1)` standard errors away from
+zero, the four intervals tell the same story, and the choice among the first
+three hardly matters.
+
+
+## Near 0 or 1
+
+A variance is not negative, so a heritability is not either, and one that
+divides a variance by a sum that contains it is not above 1. None of the first
+three intervals knows that. With few data it shows. Take the model of Case 1
+within a single genetic group, where the `gg` effect drops out and the
+heritability is $\sigma_a^2 / (\sigma_a^2 + \sigma^2)$: group 14, the largest,
+with 299 trees, and group 8, with 127.
+
+```{r ci-boundary, message = FALSE}
+h2_group <- function(group) {
+
+  fit <- remlf90(fixed  = phe_X ~ 1,
+                 genetic = list(model = 'add_animal',
+                                pedigree = globulus[, 1:3],
+                                id = 'self'),
+                 progsf90.options = 'out_se_covar_function',
+                 data = subset(globulus, gg == group))
+
+  smp <- read.table(file.path(fit$reml$dir, 'samples_covfuncs'),
+                    col.names = c('h2', 'genetic', 'Residual'))
+  h2 <- fit$funvars[, 'Heritability']
+  stopifnot(all.equal(mean(smp$h2), h2[['sample mean']], tolerance = 1e-4),
+            all.equal(sd(smp$h2),   h2[['sample sd']],   tolerance = 1e-4))
+
+  c('Estimate'                = h2[['mean']],
+    'Sample Mean'             = h2[['sample mean']],
+    'S.E.'                    = h2[['sample sd']],
+    'Estimate - 1.96 S.E.'    = h2[['mean']] - z * h2[['sample sd']],
+    'Estimate + 1.96 S.E.'    = h2[['mean']] + z * h2[['sample sd']],
+    'Sample quantile 2.5%'    = quantile(smp$h2, 0.025, names = FALSE),
+    'Sample quantile 97.5%'   = quantile(smp$h2, 0.975, names = FALSE),
+    'Draws with genetic < 0'  = mean(smp$genetic < 0),
+    'Draws with Residual < 0' = mean(smp$Residual < 0),
+    'Skewness of the sample'  = skewness(smp$h2))
+}
+
+(near <- round(cbind('group 14' = h2_group(14), 'group 8' = h2_group(8)), 3))
+```
+
+In group 14 the symmetric interval reaches below zero, and in group 8 it leaves
+the range at both ends. The quantiles of the Monte Carlo sample are no remedy:
+at the lower end they go further below zero than the symmetric interval does, in
+both groups. The rows of draws show why. In group 14,
+`r round(100 * near['Draws with genetic < 0', 'group 14'])`% of the draws have a
+negative genetic variance, and so a negative heritability. In group 8,
+`r round(100 * near['Draws with genetic < 0', 'group 8'])`% have a negative
+genetic variance and
+`r round(100 * near['Draws with Residual < 0', 'group 8'])`% a negative residual
+variance, which gives a heritability above 1.
+
+An estimate of a variance is never negative: REML looks for it inside the
+parameter space. In group 14, the normal distribution behind the S.E., the
+Sample Mean and the sample puts about a fifth of its mass where no estimate can
+fall, so it does not describe how that estimate varies. The estimates that it
+places below zero pile up just above zero instead, which leaves the distribution
+of the estimate cut short on that side, with its long tail on the other. Neither
+the symmetric interval nor the Monte Carlo sample has that shape: the skewness
+of the sample is in the last row.
+
+The share of draws beyond a bound is therefore the number to look at, and the
+sample gives it. Where it is small, as in the previous section
+(`r round(100 * mean(smp$bl < 0), 2)`% of the draws of the block variance, and
+none of the other two), the intervals of that section can be used. Where it is
+not, cutting the interval at the bound, which gives 0 to
+`r round(near['Estimate + 1.96 S.E.', 'group 14'], 2)` in group 14, keeps it
+inside the range, but the limit that is left still comes from a distribution
+that does not hold. The bootstrap of Case 3 is then the method to use,
+simulating from the fitted model (`breedR.sample.BV()` draws the breeding values
+for a pedigree). Its replicates are REML estimates, each inside the range, and
+so are their quantiles. It takes longer there: a fit whose variance goes towards
+zero can need thousands of iterations, and now and then does not converge.
+
+A test of a variance component against zero is not covered here, and an interval
+that leaves zero out is not such a test, because under that hypothesis the
+component is on the bound of the parameter space, which is where the
+distributions that these intervals are taken from fail to describe its estimate.
 
 
 # References
