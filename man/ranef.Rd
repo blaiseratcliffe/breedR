@@ -29,7 +29,10 @@ An object of class \code{ranef.breedR} composed of a list of vectors
   \code{attr(get_pedigree(object), 'map')}).
   The permanent environmental competition effect (\code{pec}) has one level
   per record, in the order of the data, named by the code of the record's
-  individual like the genetic effects.
+  individual like the genetic effects. These names repeat where an
+  individual has several records: for \code{x <- ranef(object)$pec},
+  \code{x[[code]]} is then the first of them only, and
+  \code{x[names(x) == code]} all of them.
   The levels of the spatial effect have no names: they are in the order of
   the columns of its incidence matrix,
   \code{model.matrix(object)$spatial}.

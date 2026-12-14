@@ -5,8 +5,11 @@ the splines, or blocks), which are in the order of the columns of
 `model.matrix(fit)$spatial`. Both effects were named by their row number in the
 backend's solutions file, which reads as an individual's code and is not one:
 looking a `pec` value up by a tree's code failed, or returned another tree's
-value where that code was also a row number. Values, standard errors and their
-order are unchanged (#177)
+value where that code was also a row number. `pec` has one level per record,
+so its names repeat where an individual has several records. Values, standard
+errors and their order are unchanged. `plot()` of the result now draws one
+point for an unnamed effect with a single level, where the number of points
+depended on its estimate (#177)
 
 * AR spatial models no longer convert a matrix in a way that the Matrix package
 has deprecated. They no longer print its deprecation message, and will keep

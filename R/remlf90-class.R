@@ -1705,7 +1705,7 @@ plot.ranef.breedR <- function(x, y, ...) {
   x <- x[sapply(x, length) < 30]
   
   ranef2df <- function(x) {
-    if( is.null(nm <- names(x)) ) nm <- seq.int(x)
+    if( is.null(nm <- names(x)) ) nm <- seq_along(x)
     data.frame(level= nm,
                BLUP = as.vector(x),
                ymin = as.vector(x) - 1.96*attr(x, 'se'),
@@ -1774,7 +1774,10 @@ print.breedR_estimates <- function(x, ...) {
 #'   \code{attr(get_pedigree(object), 'map')}).
 #'   The permanent environmental competition effect (\code{pec}) has one level
 #'   per record, in the order of the data, named by the code of the record's
-#'   individual like the genetic effects.
+#'   individual like the genetic effects. These names repeat where an
+#'   individual has several records: for \code{x <- ranef(object)$pec},
+#'   \code{x[[code]]} is then the first of them only, and
+#'   \code{x[names(x) == code]} all of them.
 #'   The levels of the spatial effect have no names: they are in the order of
 #'   the columns of its incidence matrix,
 #'   \code{model.matrix(object)$spatial}.
@@ -1858,8 +1861,11 @@ ranef.remlf90 <- function (object, ...) {
   ## the splines or the blocks, in the order of the columns of its incidence
   ## matrix. They have no codes, so drop the row numbers of the solutions
   ## file (#177). A single level with several traits is a vector named by
-  ## trait, which stays (#78)
-  if (isTRUE(object$components$spatial) &&
+  ## trait, which stays (#78). The component is told by its class: any
+  ## effect named 'spatial' sets components$spatial, also a random factor,
+  ## whose levels have labels, or a fixed effect, which is not a group
+  if (inherits(object$effects$spatial, 'effect_group') &&
+      inherits(object$effects$spatial$effects[[1]], 'spatial') &&
       (is.matrix(ans$spatial) || length(object$ranef$spatial) == 1L))
     ans$spatial <- label_levels(ans$spatial, NULL,
                                 length(object$ranef$spatial))

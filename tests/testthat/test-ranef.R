@@ -340,3 +340,87 @@ test_that("a random factor is named by its levels, next to an unnamed spatial ef
   expect_identical(rownames(bl), levels(res$mf$block))
   expect_identical(rownames(attr(bl, 'se')), levels(res$mf$block))
 })
+
+
+test_that("a random factor named 'spatial' keeps its level names (#177)", {
+
+  ## With no spatial component, a random factor may be called 'spatial'.
+  ## parse_results() then sets components$spatial all the same, as it does
+  ## for any effect of that name, and names the solutions by the levels of
+  ## the factor. Those names are labels, not row numbers, and must stay: the
+  ## spatial effect is told by its class, not by its name.
+  lv  <- paste0('s', 1:5)
+  fac <- factor(rep(lv, times = 2))
+  factor_fit <- function(ntraits) {
+    sol <- lapply(seq_len(ntraits), function(t)
+      data.frame(value = seq_along(lv) / 10 + t, s.e. = seq_along(lv) + t,
+                 row.names = lv))
+    if (ntraits > 1) names(sol) <- paste0('y', seq_len(ntraits))
+    structure(
+      list(components = list(pedigree = FALSE, spatial = TRUE),
+           effects = list(spatial = effect_group(
+             list(diagonal(fac)), cov.ini = diag(ntraits), ntraits = ntraits)),
+           ranef = list(spatial = sol)),
+      class = 'remlf90')
+  }
+
+  s <- ranef(factor_fit(1))$spatial
+  expect_identical(names(s), lv)
+  expect_identical(names(attr(s, 'se')), lv)
+  expect_equal(unname(s['s3']), 1.3)
+  expect_equal(unname(attr(s, 'se')['s3']), 4)
+
+  s2 <- ranef(factor_fit(2))$spatial
+  expect_identical(dimnames(s2), list(lv, c('y1', 'y2')))
+  expect_identical(dimnames(attr(s2, 'se')), list(lv, c('y1', 'y2')))
+  expect_equal(s2['s3', ], c(y1 = 1.3, y2 = 2.3))
+
+  ## nor does a fixed covariate of that name, which is not a group of
+  ## effects, stop ranef()
+  res <- structure(
+    list(components = list(pedigree = FALSE, spatial = TRUE),
+         effects = list(spatial = fixed(as.numeric(seq_along(fac))),
+                        f = effect_group(list(diagonal(fac)), cov.ini = 1,
+                                         ntraits = 1)),
+         ranef = list(f = list(data.frame(value = seq_along(lv) / 10,
+                                          s.e. = seq_along(lv),
+                                          row.names = lv)))),
+    class = 'remlf90')
+  expect_identical(names(ranef(res)), 'f')
+  expect_identical(names(ranef(res)$f), lv)
+})
+
+
+test_that("plot() of the random effects draws one point per unnamed level (#177)", {
+
+  ## An unnamed effect is labelled by position. For a single level the
+  ## positions were taken as seq.int() of its value, so the number of points
+  ## drawn depended on the estimate: two for 2.7, three for -1.5. A spatial
+  ## effect of a single block, now unnamed, reaches that.
+  coord <- expand.grid(x = 1:4, y = 1:4)
+  for (v in c(2.7, -1.5, 0.3)) {
+    res <- structure(
+      list(components = list(pedigree = FALSE, spatial = TRUE),
+           effects = list(spatial = effect_group(
+             list(blocks = breedr_blocks(coord, factor(rep(1, 16)))),
+             cov.ini = 1, ntraits = 1)),
+           ranef = list(spatial = list(
+             data.frame(value = v, s.e. = 0.5, row.names = 2)))),
+      class = 'remlf90')
+    rr <- ranef(res)
+    expect_null(names(rr$spatial))
+
+    pd <- plot(rr)$data
+    expect_identical(nrow(pd), 1L, info = paste('value', v))
+    expect_identical(pd$BLUP, v, info = paste('value', v))
+    expect_identical(pd$level, 1L, info = paste('value', v))
+  }
+
+  ## several unnamed levels are labelled 1 to n, as before
+  rr <- structure(
+    list(spatial = structure(c(0.4, 0.5, 0.6), se = c(1, 1, 1))),
+    class = c('ranef.breedR', 'breedR_estimates'))
+  pd <- plot(rr)$data
+  expect_identical(pd$level, 1:3)
+  expect_identical(pd$BLUP, c(0.4, 0.5, 0.6))
+})
