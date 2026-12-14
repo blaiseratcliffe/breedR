@@ -205,20 +205,24 @@ round(rbind('Monte Carlo sample'   = sapply(smp[, vars], skewness),
 
 
 ## ----ci-boundary, message = FALSE---------------------------------------------
-h2_group <- function(group) {
+fit_group <- function(group) {
+  remlf90(fixed  = phe_X ~ 1,
+          genetic = list(model = 'add_animal',
+                         pedigree = globulus[, 1:3],
+                         id = 'self'),
+          progsf90.options = 'out_se_covar_function',
+          data = subset(globulus, gg == group))
+}
 
-  fit <- remlf90(fixed  = phe_X ~ 1,
-                 genetic = list(model = 'add_animal',
-                                pedigree = globulus[, 1:3],
-                                id = 'self'),
-                 progsf90.options = 'out_se_covar_function',
-                 data = subset(globulus, gg == group))
+h2_intervals <- function(fit) {
 
   smp <- read.table(file.path(fit$reml$dir, 'samples_covfuncs'),
                     col.names = c('h2', 'genetic', 'Residual'))
   h2 <- fit$funvars[, 'Heritability']
+  recomputed <- with(smp, genetic/(genetic + Residual))
   stopifnot(all.equal(mean(smp$h2), h2[['sample mean']], tolerance = 1e-4),
-            all.equal(sd(smp$h2),   h2[['sample sd']],   tolerance = 1e-4))
+            all.equal(sd(smp$h2),   h2[['sample sd']],   tolerance = 1e-4),
+            max(abs(smp$h2 - recomputed)) < 1e-4)
 
   c('Estimate'                = h2[['mean']],
     'Sample Mean'             = h2[['sample mean']],
@@ -232,5 +236,15 @@ h2_group <- function(group) {
     'Skewness of the sample'  = skewness(smp$h2))
 }
 
-(near <- round(cbind('group 14' = h2_group(14), 'group 8' = h2_group(8)), 3))
+fit14 <- fit_group(14)
+fit8  <- fit_group(8)
+(near <- round(cbind('group 14' = h2_intervals(fit14),
+                     'group 8'  = h2_intervals(fit8)), 3))
+
+
+## ----ci-boundary-12, message = FALSE------------------------------------------
+fit12 <- fit_group(12)
+fit12$var
+fit12$reml$rounds
+(near12 <- round(cbind('group 12' = h2_intervals(fit12)), 5))
 

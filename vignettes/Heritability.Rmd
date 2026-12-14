@@ -496,15 +496,21 @@ This interval has two limitations, and both matter below.
 - The draws are not confined to the parameter space. Meyer and Houle draw on a
   transformed scale, the elements of the Cholesky factors of the covariance
   matrices with the diagonal ones in logarithms, from which only valid
-  covariance matrices come back. BLUPF90 draws the variances themselves, and
-  nothing keeps a draw from being negative: here `r sum(smp$bl < 0)` of the
-  `r format(nrow(smp), scientific = FALSE)` draws of the block variance are.
+  covariance matrices come back. BLUPF90+, in the version used here
+  (`r sub('.*ver\\. *', '', grep('BLUPF90\\+ +ver\\.', res.ci$reml$output, value = TRUE)[1])`),
+  draws the variances themselves, and nothing keeps a draw from being negative:
+  here `r sum(smp$bl < 0)` of the `r format(nrow(smp), scientific = FALSE)`
+  draws of the block variance are.
 
 
 ## The three cases on the same data
 
 The bootstrap of Case 3 supplies the last interval, between the 2.5% and the
-97.5% quantiles of its replicates of `h2`.
+97.5% quantiles of its replicates of `h2`. It simulates from the same fit, but
+not on the layout of the trial: `resample_globulus()` allots all
+`r nrow(model.frame(res))` trees to the 63 families at random, where the trial
+has `r sum(!is.na(globulus$fam))` trees in families and
+`r sum(is.na(globulus$fam))` of unknown mother, which belong to none.
 
 ```{r ci-comparison}
 ci.boot <- quantile(empirical_dist$h2, c(0.025, 0.975))
@@ -522,8 +528,10 @@ inverse AI matrix, and they agree to within
 `r round(max(apply(ci[1:3, ], 2, function(x) diff(range(x)))), 3)` at either
 limit. The bootstrap interval is narrower, and its lower limit is the highest of
 the four. Its limits come from 500 replicates and are themselves uncertain in
-the second decimal place, but the standard deviation of the replicates of `h2`,
-`r round(sd(empirical_dist$h2), 3)`, is also below both standard errors above.
+the second decimal place. The standard deviation of the replicates of `h2`,
+`r round(sd(empirical_dist$h2), 3)`, is below both standard errors above, but by
+an amount that changes with the seed and with the layout simulated, so no more
+is to be read into the difference in width than that.
 
 The shapes differ as well. This is the skewness of each set of values, positive
 when the longer tail is on the high side:
@@ -560,20 +568,24 @@ heritability is $\sigma_a^2 / (\sigma_a^2 + \sigma^2)$: group 14, the largest,
 with 299 trees, and group 8, with 127.
 
 ```{r ci-boundary, message = FALSE}
-h2_group <- function(group) {
+fit_group <- function(group) {
+  remlf90(fixed  = phe_X ~ 1,
+          genetic = list(model = 'add_animal',
+                         pedigree = globulus[, 1:3],
+                         id = 'self'),
+          progsf90.options = 'out_se_covar_function',
+          data = subset(globulus, gg == group))
+}
 
-  fit <- remlf90(fixed  = phe_X ~ 1,
-                 genetic = list(model = 'add_animal',
-                                pedigree = globulus[, 1:3],
-                                id = 'self'),
-                 progsf90.options = 'out_se_covar_function',
-                 data = subset(globulus, gg == group))
+h2_intervals <- function(fit) {
 
   smp <- read.table(file.path(fit$reml$dir, 'samples_covfuncs'),
                     col.names = c('h2', 'genetic', 'Residual'))
   h2 <- fit$funvars[, 'Heritability']
+  recomputed <- with(smp, genetic/(genetic + Residual))
   stopifnot(all.equal(mean(smp$h2), h2[['sample mean']], tolerance = 1e-4),
-            all.equal(sd(smp$h2),   h2[['sample sd']],   tolerance = 1e-4))
+            all.equal(sd(smp$h2),   h2[['sample sd']],   tolerance = 1e-4),
+            max(abs(smp$h2 - recomputed)) < 1e-4)
 
   c('Estimate'                = h2[['mean']],
     'Sample Mean'             = h2[['sample mean']],
@@ -587,7 +599,10 @@ h2_group <- function(group) {
     'Skewness of the sample'  = skewness(smp$h2))
 }
 
-(near <- round(cbind('group 14' = h2_group(14), 'group 8' = h2_group(8)), 3))
+fit14 <- fit_group(14)
+fit8  <- fit_group(8)
+(near <- round(cbind('group 14' = h2_intervals(fit14),
+                     'group 8'  = h2_intervals(fit8)), 3))
 ```
 
 In group 14 the symmetric interval reaches below zero, and in group 8 it leaves
@@ -610,18 +625,60 @@ of the estimate cut short on that side, with its long tail on the other. Neither
 the symmetric interval nor the Monte Carlo sample has that shape: the skewness
 of the sample is in the last row.
 
-The share of draws beyond a bound is therefore the number to look at, and the
-sample gives it. Where it is small, as in the previous section
+The share of draws beyond a bound is a number to look at, and the sample gives
+it. When it is not small, as in these two groups, neither the symmetric interval
+nor the quantiles of the sample can be used. Cutting the interval at the bound,
+which gives 0 to `r round(near['Estimate + 1.96 S.E.', 'group 14'], 2)` in
+group 14, keeps it inside the range, but the limit that is left still comes from
+a distribution that does not hold.
+
+A small share does not make them usable, though. The estimate itself can land on
+the bound, and then the standard error collapses, and the share with it. Group
+12, with 28 trees of two families, is such a case:
+
+```{r ci-boundary-12, message = FALSE}
+fit12 <- fit_group(12)
+fit12$var
+fit12$reml$rounds
+(near12 <- round(cbind('group 12' = h2_intervals(fit12)), 5))
+```
+
+The genetic variance has gone to zero, in `r fit12$reml$rounds` rounds where the
+fits of groups 14 and 8 took `r fit14$reml$rounds` and `r fit8$reml$rounds`, and
+its standard error has gone there with it. Only
+`r round(100 * near12['Draws with genetic < 0', 1], 1)`% of the draws are
+negative, the checks on the file pass, `summary()` prints no note, and both
+intervals put the heritability of 28 trees below 0.003. They do not mean that. A
+standard error computed at an estimate that sits on the bound does not measure
+how the estimate varies, and nothing that is built on it can be used: not the
+symmetric interval, not the quantiles of the sample, and not the share of draws.
+Nor is this an accident of 28 trees. In datasets simulated from the fit of group
+14, with its 299 trees (a simulation that is not run here), about a quarter of
+the fits ended in the same way.
+
+So read the estimates before the share. A variance, or a heritability, that is
+essentially 0 or 1, usually after thousands of rounds, has a standard error that
+means nothing, however small the share. Where the estimates are well inside the
+range and the share is small, as in the previous section
 (`r round(100 * mean(smp$bl < 0), 2)`% of the draws of the block variance, and
-none of the other two), the intervals of that section can be used. Where it is
-not, cutting the interval at the bound, which gives 0 to
-`r round(near['Estimate + 1.96 S.E.', 'group 14'], 2)` in group 14, keeps it
-inside the range, but the limit that is left still comes from a distribution
-that does not hold. The bootstrap of Case 3 is then the method to use,
-simulating from the fitted model (`breedR.sample.BV()` draws the breeding values
-for a pedigree). Its replicates are REML estimates, each inside the range, and
-so are their quantiles. It takes longer there: a fit whose variance goes towards
-zero can need thousands of iterations, and now and then does not converge.
+none of the other two), nothing found here speaks against the intervals of that
+section, which is less than a guarantee.
+
+The bootstrap of Case 3, simulating from the fitted model
+(`breedR.sample.BV()` draws the breeding values for a pedigree), shows how the
+estimate behaves near a bound. Its replicates are REML estimates: they and their
+quantiles stay inside the range, and they show the pile-up at the bound and the
+long tail on the other side. It does not give an interval with a guaranteed
+coverage there. If the true value is on the bound the interval cannot contain
+it, because its lower limit is a quantile of estimates that are all above zero,
+and how often it covers a value close to the bound has not been measured here.
+Two more things are to be expected. A fit whose variance goes towards zero can
+take thousands of rounds, and one that reaches the limit of rounds returns `NA`
+for the variances, on which `quantile()` stops. Leaving those fits out removes
+cases that are precisely the ones at the bound. For the case where the
+information matrix does not describe the sampling variation of the estimates,
+Meyer and Houle (2013) point to confidence limits from the profile likelihood,
+which breedR does not compute.
 
 A test of a variance component against zero is not covered here, and an interval
 that leaves zero out is not such a test, because under that hypothesis the

@@ -3,12 +3,14 @@ which value the estimate plus or minus 1.96 standard errors is built around
 (the Estimate, not the Sample Mean), shows how to have the backend write its
 Monte Carlo sample (`OPTION out_se_covar_function`) and take an interval from
 its quantiles, and compares these intervals with those of the delta method and
-of the bootstrap on the same data. On two genetic groups of `globulus` it shows
-that none of the intervals computed from the AI matrix stays between 0 and 1
-when the heritability is near a bound, the quantiles of the sample included,
-because the backend draws the variances without keeping them positive. The
-vignette said that draws outside the parameter space are pulled back to its
-boundary: that sentence is corrected. Its bootstrap now sets a seed (#167)
+of the bootstrap on the same data. On single genetic groups of `globulus` it
+shows that the intervals computed from the AI matrix, the quantiles of the
+sample included, leave the range from 0 to 1 when the heritability is near a
+bound, because the backend draws the variances without keeping them positive,
+and that the standard error of an estimate that has landed on a bound means
+nothing, however few of the draws are negative. The vignette said that draws
+outside the parameter space are pulled back to its boundary: that sentence is
+corrected. Its bootstrap now sets a seed (#167)
 
 * New help page `?extractors` lists the functions that take results out of a
 fitted model and says what each returns. The `remlf90` methods for `coef()`,
