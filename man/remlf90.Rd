@@ -244,8 +244,10 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   \code{competition} \item \code{pedigree} either an object of class 
   \code{pedigree} (see \code{\link{build_pedigree}}) or a \emph{data.frame} 
   with exactly three columns identifying the individual, his father and his 
-  mother respectively \item \code{id} either a vector of codes or the name of
-  the variable with the individual identifier in the \code{data}}
+  mother respectively \item \code{id} either a numeric vector of codes or
+  the name of the variable with the individual identifier in the
+  \code{data}. That variable can be numeric, character or a factor; a factor
+  is read by its labels, not by its level codes}
   
   Optional common components are:
   
