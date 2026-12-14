@@ -27,6 +27,12 @@ An object of class \code{ranef.breedR} composed of a list of vectors
   pedigree, also when \code{\link{build_pedigree}} had to recode it; their
   order is that of the internal codes (see
   \code{attr(get_pedigree(object), 'map')}).
+  The permanent environmental competition effect (\code{pec}) has one level
+  per record, in the order of the data, named by the code of the record's
+  individual like the genetic effects.
+  The levels of the spatial effect have no names: they are in the order of
+  the columns of its incidence matrix,
+  \code{model.matrix(object)$spatial}.
   For groups restricted by \code{traits}, absent columns contain \code{NA}
   values and standard errors, and a logical \code{trait.active} attribute
   identifies the selected responses. Select a response column explicitly

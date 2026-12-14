@@ -1,3 +1,13 @@
+* `ranef()` now names the levels of the permanent environmental competition
+effect (`pec`) by individual, like the genetic effects of the same fit, and
+gives no names to the levels of the spatial effect (cells of the grid, knots of
+the splines, or blocks), which are in the order of the columns of
+`model.matrix(fit)$spatial`. Both effects were named by their row number in the
+backend's solutions file, which reads as an individual's code and is not one:
+looking a `pec` value up by a tree's code failed, or returned another tree's
+value where that code was also a row number. Values, standard errors and their
+order are unchanged (#177)
+
 * AR spatial models no longer convert a matrix in a way that the Matrix package
 has deprecated. They no longer print its deprecation message, and will keep
 fitting when Matrix removes that conversion. Results are unchanged (#175)

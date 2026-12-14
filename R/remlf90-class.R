@@ -1772,6 +1772,12 @@ print.breedR_estimates <- function(x, ...) {
 #'   pedigree, also when \code{\link{build_pedigree}} had to recode it; their
 #'   order is that of the internal codes (see
 #'   \code{attr(get_pedigree(object), 'map')}).
+#'   The permanent environmental competition effect (\code{pec}) has one level
+#'   per record, in the order of the data, named by the code of the record's
+#'   individual like the genetic effects.
+#'   The levels of the spatial effect have no names: they are in the order of
+#'   the columns of its incidence matrix,
+#'   \code{model.matrix(object)$spatial}.
 #'   For groups restricted by \code{traits}, absent columns contain \code{NA}
 #'   values and standard errors, and a logical \code{trait.active} attribute
 #'   identifies the selected responses. Select a response column explicitly
@@ -1832,9 +1838,32 @@ ranef.remlf90 <- function (object, ...) {
     
     for (k in gen.idx)
       ans[[k]] <- label_levels(ans[[k]], nm, length(object$ranef[[k]]))
+
+    ## Permanent environmental competition: one level per record, in the
+    ## order of the data. Name each by its individual, as the genetic effects
+    ## are (#177). The incidence matrix of the direct genetic effect has a
+    ## single 1 in each row, in the column of the record's individual, so
+    ## its product by the column numbers is that column for each record
+    if (inherits(object$effects$pec$effects$pec,
+                 'permanent_environmental_competition')) {
+      Zd <- model.matrix(object$effects$genetic$effects$genetic_direct)
+      ans$pec <- label_levels(
+        ans$pec, nm[as.vector(Zd %*% seq_len(ncol(Zd)))],
+        length(object$ranef$pec))
+    }
     
   }
   
+  ## Spatial component: its levels are the cells of the grid, the knots of
+  ## the splines or the blocks, in the order of the columns of its incidence
+  ## matrix. They have no codes, so drop the row numbers of the solutions
+  ## file (#177). A single level with several traits is a vector named by
+  ## trait, which stays (#78)
+  if (isTRUE(object$components$spatial) &&
+      (is.matrix(ans$spatial) || length(object$ranef$spatial) == 1L))
+    ans$spatial <- label_levels(ans$spatial, NULL,
+                                length(object$ranef$spatial))
+
   ## Other random effects with no particular treatment
   idx <- grep('genetic|spatial', names(ans), invert = TRUE)
   
