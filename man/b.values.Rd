@@ -9,6 +9,29 @@ b.values(x)
 \arguments{
 \item{x}{a metagene object.}
 }
-\description{
-Breeding values
+\value{
+A data frame with one row per individual, founders included, and the
+  columns \code{self} (code of the individual), \code{gen} (generation, 0 for
+  the founders), \code{sex} and \code{BV_X} (true breeding value for the
+  first trait), taken from the data of the object.
 }
+\description{
+Extracts the true breeding values of the individuals of a simulated
+population, with the variables that identify them.
+}
+\examples{
+data(m1)
+head(b.values(m1))
+}
+\seealso{
+Other metagene: 
+\code{\link{Extract.metagene}},
+\code{\link{coordinates_breedR}},
+\code{\link{get_ntraits}()},
+\code{\link{get_pedigree}()},
+\code{\link{ngenerations}()},
+\code{\link{nindividuals}()},
+\code{\link{read.metagene}()},
+\code{\link{sim.spatial}()}
+}
+\concept{metagene}
