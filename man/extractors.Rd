@@ -61,10 +61,12 @@ both cases.}
   intercept or a covariate, has no level label: \code{Intercept},
   \code{x.H04}. For the fixed effects and the terms of \code{random} the
   label is the level of the factor. For the genetic, \code{pec}, spatial
-  and generic effects it is the row number of the level in the backend's
-  solutions file, which is not the code of an individual:
-  \code{genetic.15} can be the first individual of the pedigree. Use
-  \code{ranef()} to get genetic values by individual.}
+  and generic effects it is a number: the row number of the level in the
+  backend's solutions file or, in a fit that uses \code{traits}, the
+  number of the level within its effect (1, 2, ...). In neither case is it
+  the code of an individual: \code{genetic.15} can be the first individual
+  of the pedigree. Use \code{ranef()} to get genetic values by
+  individual.}
 
   \item{\code{fitted}}{The fitted values, one per record of \code{data} in
   the order of its rows: a numeric vector, or in multi-trait models a
@@ -97,10 +99,13 @@ both cases.}
   attributes:
   \describe{
     \item{\code{df}}{the number of parameters that the backend reports in
-    its output. That number counts every entry of each covariance matrix,
-    so a covariance between two traits, or between the direct and the
-    competition genetic effects, is counted twice. If the output does not
-    report it, as with earlier versions of the backend, \code{df} is the
+    its output. That number counts every estimated entry of each
+    covariance matrix, so an estimated covariance between two traits, or
+    between the direct and the competition genetic effects, is counted
+    twice. Entries that are not estimated are not counted: a covariance
+    held at zero by its initial value, and the variances and covariances
+    of a trait excluded with \code{traits}. If the output does not report
+    the number, as with earlier versions of the backend, \code{df} is the
     character string \code{"unknown"}.}
     \item{\code{nall}}{the number of records, as given by \code{nobs()}.}
     \item{\code{nobs}}{\code{nall - (df - 1)} if \code{REML = TRUE}, and
@@ -109,10 +114,11 @@ both cases.}
   }
   \code{\link[stats]{AIC}} and \code{\link[stats]{BIC}} of a fit are
   computed from these attributes, as \code{-2 logLik + 2 df} and
-  \code{-2 logLik + log(nobs) df}. When the model has covariances, that AIC
-  is greater than the one of the backend, which \code{extractAIC()}
-  returns, by 2 for each covariance, because the backend counts a
-  covariance once. Both functions fail if \code{df} is unknown.}
+  \code{-2 logLik + log(nobs) df}. That AIC is greater than the one of the
+  backend, which \code{extractAIC()} returns, by 2 for each estimated
+  covariance, because the backend counts a covariance once; without
+  estimated covariances the two are equal. Both functions fail if
+  \code{df} is unknown.}
 
   \item{\code{extractAIC}}{A single number, where the generic
   \code{\link[stats]{extractAIC}} returns the pair \code{c(edf, AIC)}: the
@@ -122,9 +128,9 @@ both cases.}
   each parameter is always 2.}
 
   \item{\code{nobs}}{The number of records in \code{data}, which is the
-  number of rows of the model frame. Records with a missing response are
-  counted, and a record of a multi-trait model counts once, whatever the
-  number of traits observed in it.}
+  number of rows of the model frame. Records with a missing response or
+  with a weight of zero are counted, and a record of a multi-trait model
+  counts once, whatever the number of traits observed in it.}
 
   \item{\code{model.frame}}{The data frame kept in the fit
   (\code{object$mf}), with one row per record of \code{data}, in the same
@@ -175,8 +181,12 @@ both cases.}
 \description{
 The functions that take estimates, predictions and other results out of a
 model fitted with \code{\link{remlf90}}, and what each of them returns. The
-methods shown under Usage are documented on this page; the other functions
-have pages of their own.
+methods shown under Usage are documented on this page. \code{fixef},
+\code{ranef}, \code{vcov}, \code{get_pedigree}, \code{coordinates},
+\code{plot} and \code{variogram} have pages of their own, linked from the
+list under Details. \code{all.equal} is described only in that list. The
+print methods have no entry of their own: what they show is described with
+\code{summary}.
 }
 \details{
 The functions that apply to a fitted model \code{object} are:
@@ -219,7 +229,8 @@ The functions that apply to a fitted model \code{object} are:
   phenotype, the fitted values, the spatial effect or the residuals, as a
   \pkg{ggplot2} object. The fit needs coordinates.}
   \item{\code{\link{variogram}(object)}}{the empirical variograms of the
-  residuals, of class \code{breedR.variogram}. The fit needs coordinates.}
+  residuals, of class \code{breedR.variogram}. The fit needs coordinates,
+  unless they are given in the argument \code{coord}.}
   \item{\code{all.equal(target, current)}}{compares the estimates,
   predictions, variance components and fit measures of two fits, leaving
   out the call, the data and the backend's output. \code{TRUE} or a
