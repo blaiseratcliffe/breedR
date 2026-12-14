@@ -2,8 +2,8 @@
 competition effect of each tree with its simulated value. It plotted the
 predicted effect received from the neighbours against the tree's own simulated
 effect: the correlation in its example is 0.34, where the plot showed 0.16. The
-remark on the poor prediction now gives its reason, a variance estimated far
-below the simulated one (#166)
+remark after the plot now reports the variance of the effect, estimated far
+below the simulated one, which is why the predictions lie almost at zero (#166)
 
 * `?remlf90` and the Overview vignette now give references for the competition
 model: Cappa and Cantet (2008), whose intensities of competition are the
