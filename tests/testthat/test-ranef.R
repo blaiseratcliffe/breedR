@@ -397,6 +397,13 @@ test_that("plot() of the random effects draws one point per unnamed level (#177)
   ## positions were taken as seq.int() of its value, so the number of points
   ## drawn depended on the estimate: two for 2.7, three for -1.5. A spatial
   ## effect of a single block, now unnamed, reaches that.
+  ##
+  ## plot.ranef.breedR() builds the plot with aes_string(), which ggplot2
+  ## has deprecated: that warning is muffled here, and no other.
+  plot_data <- function(x) withCallingHandlers(
+    plot(x)$data,
+    lifecycle_warning_deprecated = function(w) invokeRestart('muffleWarning'))
+
   coord <- expand.grid(x = 1:4, y = 1:4)
   for (v in c(2.7, -1.5, 0.3)) {
     res <- structure(
@@ -410,7 +417,7 @@ test_that("plot() of the random effects draws one point per unnamed level (#177)
     rr <- ranef(res)
     expect_null(names(rr$spatial))
 
-    pd <- plot(rr)$data
+    pd <- plot_data(rr)
     expect_identical(nrow(pd), 1L, info = paste('value', v))
     expect_identical(pd$BLUP, v, info = paste('value', v))
     expect_identical(pd$level, 1L, info = paste('value', v))
@@ -420,7 +427,7 @@ test_that("plot() of the random effects draws one point per unnamed level (#177)
   rr <- structure(
     list(spatial = structure(c(0.4, 0.5, 0.6), se = c(1, 1, 1))),
     class = c('ranef.breedR', 'breedR_estimates'))
-  pd <- plot(rr)$data
+  pd <- plot_data(rr)
   expect_identical(pd$level, 1:3)
   expect_identical(pd$BLUP, c(0.4, 0.5, 0.6))
 })

@@ -1775,9 +1775,11 @@ print.breedR_estimates <- function(x, ...) {
 #'   The permanent environmental competition effect (\code{pec}) has one level
 #'   per record, in the order of the data, named by the code of the record's
 #'   individual like the genetic effects. These names repeat where an
-#'   individual has several records: for \code{x <- ranef(object)$pec},
-#'   \code{x[[code]]} is then the first of them only, and
-#'   \code{x[names(x) == code]} all of them.
+#'   individual has several records: there is one for each record. Indexing
+#'   by a name gives the first record of that name only. To get all the
+#'   records of an individual, compare the names, or the row names when
+#'   there are several traits, with its code given as a character string; a
+#'   number used as an index is a position, not a code.
 #'   The levels of the spatial effect have no names: they are in the order of
 #'   the columns of its incidence matrix,
 #'   \code{model.matrix(object)$spatial}.
