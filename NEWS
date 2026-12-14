@@ -1,3 +1,15 @@
+* The Overview vignette now compares the predicted permanent environmental
+competition effect of each tree with its simulated value. It plotted the
+predicted effect received from the neighbours against the tree's own simulated
+effect: the correlation in its example is 0.34, where the plot showed 0.16. The
+remark on the poor prediction now gives its reason, a variance estimated far
+below the simulated one (#166)
+
+* `?remlf90` and the Overview vignette now give references for the competition
+model: Cappa and Cantet (2008), whose intensities of competition are the
+weights breedR uses with `competition_decay = 1` on a square spacing, and Muir
+(2005) (#164)
+
 * AR spatial models no longer convert a matrix in a way that the Matrix package
 has deprecated. They no longer print its deprecation message, and will keep
 fitting when Matrix removes that conversion. Results are unchanged (#175)

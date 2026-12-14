@@ -141,7 +141,8 @@
 #'   are \code{add_animal} and \code{competition}. \code{add_animal} stands for 
 #'   an additive animal model with a given pedigree. \code{competition} includes
 #'   the \emph{direct} additive genetic effect and also a \emph{competition} 
-#'   additive genetic effect possibly correlated with the former.
+#'   additive genetic effect possibly correlated with the former (Muir, 2005;
+#'   Cappa and Cantet, 2008).
 #'   
 #'   The minimum elements in the list of the \code{genetic} component are: 
 #'   \itemize{\item \code{model} a string, either \code{add_animal} or 
@@ -180,6 +181,18 @@
 #'   The Permanent Environmental Competition (\code{pec}) effect is actually 
 #'   non-genetic in nature. However, it was included as an option to the 
 #'   (genetic) competition effect as it is usually used in conjunction with it. 
+#'   
+#'   The competition model follows Cappa and Cantet (2008). The phenotype of an
+#'   individual receives the competition effects of its nearest neighbours (up
+#'   to eight, in the same row, in the same column or diagonally), each
+#'   multiplied by an intensity of competition. The intensities are
+#'   proportional to \eqn{1/d^\alpha} and scaled so that their squares add up
+#'   to one for each individual, whatever its number of neighbours. With
+#'   \code{competition_decay = 1} and the same spacing between rows and between
+#'   columns, they are the intensities of competition of that paper. The
+#'   \code{pec} effect is the permanent environmental effect of that model: an
+#'   independent effect for each observation, which reaches the neighbours
+#'   with the same intensities.
 #'   }
 #'   
 #'   
@@ -428,10 +441,20 @@
 #'   mixed model. \href{http://dx.doi.org/10.1139/x07-116}{\emph{Canadian 
 #'   Journal of Forest Research} \strong{37}(12):2677-2688}.
 #'   
+#'   E. P. Cappa and R. J. C. Cantet (2008). Direct and competition additive
+#'   effects in tree breeding: Bayesian estimation from an individual tree mixed
+#'   model. \href{https://doi.org/10.1515/sg-2008-0008}{\emph{Silvae Genetica}
+#'   \strong{57}(2):45-56}.
+#'   
 #'   G. W. Dutkowski, J. Costa e Silva, A. R. Gilmour, G. A. López (2002). 
 #'   Spatial analysis methods for forest genetic trials. 
 #'   \href{http://dx.doi.org/10.1139/x02-111}{\emph{Canadian Journal of Forest 
 #'   Research} \strong{32}(12):2201-2214}.
+#'   
+#'   W. M. Muir (2005). Incorporation of competitive effects in forest tree or
+#'   animal breeding programs.
+#'   \href{https://doi.org/10.1534/genetics.104.035956}{\emph{Genetics}
+#'   \strong{170}(3):1247-1259}.
 #'   
 #' @examples
 #' \dontrun{
