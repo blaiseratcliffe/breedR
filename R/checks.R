@@ -154,7 +154,7 @@ check_genetic <- function(model = c('add_animal', 'competition'),
         bad_ids <- unique(ids[bad])
         stop("The following values of the variable '", id, "' in the genetic ",
              "component cannot be read as codes of individuals:\n ",
-             toString(sQuote(utils::head(bad_ids, 10L), FALSE)),
+             toString(paste0("'", utils::head(bad_ids, 10L), "'")),
              if (length(bad_ids) > 10L) ", ...",
              call. = FALSE)
       }

@@ -214,6 +214,8 @@ test_that("check_genetic() reads an id column by its values, whatever its type (
   expect_identical(spec125(c(5, 3, 6))$id, c(5L, 3L, 6L))
   expect_identical(spec125(c('5', '3', '6'))$id, c(5L, 3L, 6L))
   expect_identical(spec125(factor(c(5, 3, 6)))$id, c(5L, 3L, 6L))
+  expect_identical(spec125(factor(c(5, 3, 6), ordered = TRUE))$id,
+                   c(5L, 3L, 6L))
 
   ## each record sits in the column of its own animal
   expect_identical(inc_cols125(spec125(factor(c(5, 3, 6)))), c(5L, 3L, 6L))
@@ -282,12 +284,23 @@ test_that("check_genetic() refuses an id column with a value that is not a code 
   expect_error(spec125(c('5', 'abc', '6')), "'abc'", fixed = TRUE)
   expect_error(spec125(c('5', '', '6')), "''", fixed = TRUE)
 
+  ## A double outside the integer range
+  expect_error(spec125(c(5, 3e9, 6)), "'3e+09'", fixed = TRUE)
+  expect_error(spec125(c(5, Inf, 6)), "'Inf'", fixed = TRUE)
+
+  ## The refusal no longer comes with a warning about coercion
+  dat_abc <- data.frame(y = 1:3 / 10, id = c('5', 'abc', '6'))
+  expect_warning(try(check_genetic(model = 'add_animal', pedigree = ped125,
+                                   id = 'id', data = dat_abc,
+                                   response = dat_abc$y),
+                     silent = TRUE),
+                 NA)
+
   ## At most ten values are listed
   many <- paste0('t', 1:12)
   ped12 <- data.frame(self = 1:12, dad = 0, mum = 0)
-  expect_error(spec125(many, ped12), "'t10', ...", fixed = TRUE)
   err <- tryCatch(spec125(many, ped12), error = conditionMessage)
-  expect_false(grepl("'t11'", err, fixed = TRUE))
+  expect_true(endsWith(err, "'t9', 't10', ..."))
 
   ## A missing id is still reported as missing from the pedigree
   msg <- 'The following individuals in id are not represented in the pedigree:\n '

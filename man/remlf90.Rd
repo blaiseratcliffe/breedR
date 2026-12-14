@@ -246,8 +246,9 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   with exactly three columns identifying the individual, his father and his 
   mother respectively \item \code{id} either a numeric vector of codes or
   the name of the variable with the individual identifier in the
-  \code{data}. That variable can be numeric, character or a factor; a factor
-  is read by its labels, not by its level codes}
+  \code{data}. Whatever the type of that variable, its values must be the
+  numeric codes used in the pedigree; a factor is read by its labels, not by
+  its level codes}
   
   Optional common components are:
   

@@ -3,9 +3,11 @@ labels. Its level codes were taken as the individuals' codes, so each record
 was attached to another individual with no error or warning: on `globulus`,
 with `self` stored as a factor, the genetic variance was 0.38 where it is 3.40.
 Earlier fits that used a factor `id` column will change, unless its level codes
-equalled its labels. An `id` column with a value that cannot be read as a code,
-such as a factor labelled `t5`, is now refused with a message naming the value;
-such a factor used to be fitted on its level codes (#125)
+equalled its labels. If the pedigree was coded by the factor's level codes on
+purpose, give `as.integer()` of the factor as the `id` column to keep the
+earlier fit. An `id` column with a value that cannot be read as a code, such as
+a factor labelled `t5`, is now refused with a message naming the value; such a
+factor used to be fitted on its level codes (#125)
 
 breedR 0.13.1
 =============
