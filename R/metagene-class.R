@@ -46,9 +46,10 @@
 #'
 #' Besides the methods documented on this page:
 #' \itemize{
-#'   \item \code{$}, \code{$<-} and \code{[} read, write and subset the data.
-#'     \code{x$name} is the element of the list with that name if there is
-#'     one, and the column of \code{Data} with that name otherwise. See
+#'   \item \code{$} and \code{$<-} read and write the data. \code{x$name} is
+#'     the element of the list with that name if there is one, and the column
+#'     of \code{Data} with that name otherwise. \code{[} subsets the data; it
+#'     needs an object with a spatial structure. See
 #'     \code{\link{Extract.metagene}}.
 #'   \item \code{\link{get_pedigree}} gives the pedigree.
 #'   \item \code{\link{b.values}} gives the true breeding values.
@@ -56,8 +57,20 @@
 #'     a spatially structured effect to the phenotype. It needs the INLA
 #'     package.
 #'   \item \code{\link[=coordinates_breedR]{coordinates}} gives the positions
-#'     of the individuals of an object with a spatial structure.
+#'     of the individuals other than the founders. It needs an object with a
+#'     spatial structure.
 #' }
+#'
+#' Several of these currently stop, with the message that the object has no
+#' spatial structure, on an object as \code{read.metagene} returns it, before
+#' \code{\link{sim.spatial}} has been used: \code{summary},
+#' \code{as.data.frame} with its default \code{exclude.founders = TRUE},
+#' \code{[} and \code{coordinates}. \code{plot} with \code{type = 'spatial'}
+#' stops as well, there being no spatial component to plot. On such an object
+#' \code{plot} with its default
+#' type, \code{as.data.frame} with \code{exclude.founders = FALSE},
+#' \code{get_ntraits}, \code{ngenerations}, \code{nindividuals}, \code{$},
+#' \code{$<-}, \code{get_pedigree} and \code{b.values} work.
 #' @references \url{http://www.igv.fi.cnr.it/noveltree/}
 #' @family metagene
 #' @examples
@@ -77,6 +90,7 @@
 #' table(m1$gen)
 #'
 #' ## True breeding values, pedigree and positions in the grid
+#' ## (the positions are those of the individuals other than the founders)
 #' head(b.values(m1))
 #' ped <- get_pedigree(m1)
 #' head(coordinates(m1))

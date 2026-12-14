@@ -146,17 +146,19 @@ NULL
 #'
 #' @section Simulation parameters:
 #' The parameters that were given to Metagene were not kept with the dataset.
-#' The figures below were recovered from the object itself, and are grouped by
-#' where they come from.
+#' The figures below were recovered from the object itself and, for the
+#' settings of the spatial effect, from the history of the package's
+#' repository. They are grouped by where they come from.
 #'
 #' Read from the Metagene output, which the object keeps in its \code{file}
 #' element (\code{m1$file}; the header comes before the pedigree table):
 #' \itemize{
-#'   \item the first line, with the name and version of the program, is
-#'     \code{metagenev53};
+#'   \item the first line is \code{metagenev53}, which reads as the name of
+#'     the program followed by its version;
 #'   \item \code{Tmax}, the number of generations, is 1;
-#'   \item \code{Nloci_sel} and \code{Nloci_neu}, the numbers of loci under
-#'     selection and of neutral loci, are both 100.
+#'   \item \code{Nloci_sel} and \code{Nloci_neu} are both 100. Going by these
+#'     labels, they are the numbers of loci under selection and of neutral
+#'     loci; the output does not say so.
 #' }
 #'
 #' Estimated from the data (\code{m1$Data}):
@@ -165,15 +167,18 @@ NULL
 #'     160 founders and 51.7 in generation 1;
 #'   \item the variance of the phenotypes \code{phe_X} in generation 1 is
 #'     108.6, so that the ratio of the two variances in generation 1, the
-#'     realised heritability, is 0.48;
-#'   \item \code{Dom_X} is zero for every individual: there are no dominance
-#'     effects;
+#'     realised heritability, is 0.476. On the phenotype as Metagene simulated
+#'     it, which is \code{indx_X} (see Format), the variance is 105.2 and the
+#'     ratio 0.492;
+#'   \item \code{Dom_X} is zero for every individual. Going by its name, the
+#'     column holds dominance effects, in which case there are none;
 #'   \item the variance of the spatial effect \code{sp_X} is 23.3.
 #' }
 #' The heritability that was given to Metagene is not recorded. The file was
 #' read from a directory named \code{metagene1g5h} (\code{m1$file.path}),
 #' which can be read as one generation and a heritability of 0.5. That reading
-#' is an inference from the name, which agrees with the realised ratio.
+#' is an inference from the name. It agrees with the realised ratio, for which
+#' the like-for-like figure is the one on Metagene's own phenotype, 0.492.
 #'
 #' The spatial effect was not simulated by Metagene. It was added afterwards
 #' with \code{\link{sim.spatial}}, which places the individuals other than the
@@ -184,12 +189,19 @@ NULL
 #' object is not the phenotype that Metagene produced, which is the
 #' \code{phe_X} column of the table in \code{m1$file}.
 #'
-#' The arguments of the \code{sim.spatial} call are not recorded. With its
-#' default \code{variance = 0.5}, the variance of the spatial field is set to
-#' half the difference between the variances of the phenotypes and of the
-#' breeding values that Metagene simulated in generation 1, which is 26.7 here.
-#' The variance of \code{sp_X}, 23.3, is consistent with that default, without
-#' establishing that it was used.
+#' The arguments of the \code{sim.spatial} call are not recorded, and the
+#' history of the repository does not settle them. The dataset was added on 3
+#' January 2014 (commit \code{d584a1e}), one commit before \code{sim.spatial}
+#' was given its arguments \code{variance} and \code{range} (\code{450b0ef},
+#' the same day). In the code of the commit that added the dataset, the two
+#' settings were still fixed: the variance of the field at the variance of
+#' \code{BV_X} in generation 1, which is 51.7 here, and its range at 0.2 of the
+#' side of the region. The variance of \code{sp_X}, 23.3, does not agree with
+#' that. With the default \code{variance = 0.5} of the version with arguments,
+#' the variance of the field is set to half the difference between the
+#' variances of the phenotypes and of the breeding values that Metagene
+#' simulated in generation 1, which is 26.7 here. The variance of \code{sp_X}
+#' is consistent with that default, without establishing that it was used.
 #'
 #' Not recorded, in the object or elsewhere in the package: the Metagene input
 #' file with the parameters as they were given, the random seeds of Metagene
@@ -210,7 +222,8 @@ NULL
 #'     for their descendants.}
 #'   \item{\code{sex}}{factor with levels \code{f} and \code{m}.}
 #'   \item{\code{BV_X}}{true breeding value.}
-#'   \item{\code{Dom_X}}{dominance value; zero for every individual.}
+#'   \item{\code{Dom_X}}{zero for every individual. Going by its name, a
+#'     dominance effect.}
 #'   \item{\code{phe_X}}{phenotype. For the founders, for whom Metagene
 #'     simulates no phenotype, it repeats \code{BV_X}. For the others it is the
 #'     phenotype as rebuilt by \code{\link{sim.spatial}}; see the section
@@ -221,9 +234,24 @@ NULL
 #'     which the parents are selected in \code{\link{m4}}. It is equal to the
 #'     \code{phe_X} column of the Metagene output kept in \code{m1$file}, so it
 #'     holds the phenotype as Metagene simulated it.}
-#'   \item{\code{rank}, \code{contrib}, \code{succ_gamet}, \code{pop},
-#'     \code{fiped}, \code{fimol}}{carried over unchanged from Metagene's
-#'     output; their definitions are not given here.}
+#' }
+#' The remaining columns are carried over unchanged from Metagene's output.
+#' They are described by what is observed in this dataset, which is not
+#' necessarily how Metagene defines them.
+#' \describe{
+#'   \item{\code{rank}}{running number of the individual within its
+#'     generation: 1 to 160 for the founders and 1 to 1600 in generation 1. It
+#'     is not a ranking on merit.}
+#'   \item{\code{contrib}}{1 for the 80 males and the 80 females with the
+#'     highest \code{indx_X} in generation 1, and 0 for the others and for the
+#'     founders. In \code{\link{m4}}, the individuals marked in this way are the
+#'     parents of the next generation.}
+#'   \item{\code{pop}}{1 for every individual.}
+#'   \item{\code{succ_gamet}}{0 for every individual.}
+#'   \item{\code{fiped}}{0 for every individual, as is the inbreeding
+#'     coefficient computed from the pedigree; see \code{\link{m4}}, where the
+#'     two agree on values other than 0.}
+#'   \item{\code{fimol}}{0 for every individual. Not interpreted here.}
 #' }
 #' \code{as.data.frame(m1)} gives these columns for the 1600 descendants,
 #' preceded by their positions in the grid, \code{irow} and \code{icol}.
@@ -267,17 +295,19 @@ NULL
 #'
 #' @section Simulation parameters:
 #' The parameters that were given to Metagene were not kept with the dataset.
-#' The figures below were recovered from the object itself, and are grouped by
-#' where they come from.
+#' The figures below were recovered from the object itself and, for the
+#' settings of the spatial effect, from the history of the package's
+#' repository. They are grouped by where they come from.
 #'
 #' Read from the Metagene output, which the object keeps in its \code{file}
 #' element (\code{m4$file}; the header comes before the pedigree table):
 #' \itemize{
-#'   \item the first line, with the name and version of the program, is
-#'     \code{metagenev53};
+#'   \item the first line is \code{metagenev53}, which reads as the name of
+#'     the program followed by its version;
 #'   \item \code{Tmax}, the number of generations, is 4;
-#'   \item \code{Nloci_sel} and \code{Nloci_neu}, the numbers of loci under
-#'     selection and of neutral loci, are both 100.
+#'   \item \code{Nloci_sel} and \code{Nloci_neu} are both 100. Going by these
+#'     labels, they are the numbers of loci under selection and of neutral
+#'     loci; the output does not say so.
 #' }
 #'
 #' Estimated from the data (\code{m4$Data}):
@@ -286,17 +316,20 @@ NULL
 #'     160 founders and 46.0 in generation 1;
 #'   \item the variance of the phenotypes \code{phe_X} in generation 1 is
 #'     150.0, so that the ratio of the two variances in generation 1, the
-#'     realised heritability, is 0.31. In generation 4 the variance of
-#'     \code{BV_X} is 35.1 and the ratio is 0.25;
-#'   \item \code{Dom_X} is zero for every individual: there are no dominance
-#'     effects;
+#'     realised heritability, is 0.306. On the phenotype as Metagene simulated
+#'     it, which is \code{indx_X} (see Format), the variance is 146.1 and the
+#'     ratio 0.314. In generation 4 the variance of \code{BV_X} is 35.1 and
+#'     the ratio on the stored \code{phe_X} is 0.251;
+#'   \item \code{Dom_X} is zero for every individual. Going by its name, the
+#'     column holds dominance effects, in which case there are none;
 #'   \item the variance of the spatial effect \code{sp_X} is 48.6.
 #' }
 #' The heritability that was given to Metagene is not recorded. The file was
 #' read from a directory named \code{metagene4g3h} (\code{m4$file.path}),
 #' which can be read as four generations and a heritability of 0.3. That
-#' reading is an inference from the name, which agrees with the realised ratio
-#' in generation 1.
+#' reading is an inference from the name. It agrees with the realised ratio in
+#' generation 1, for which the like-for-like figure is the one on Metagene's
+#' own phenotype, 0.314.
 #'
 #' Found in the pedigree (the columns \code{self}, \code{dad} and \code{mum} of
 #' the data): the parents of generations 2, 3 and 4 are exactly the 80 males
@@ -316,17 +349,20 @@ NULL
 #' object is not the phenotype that Metagene produced, which is the
 #' \code{phe_X} column of the table in \code{m4$file}.
 #'
-#' The arguments of the \code{sim.spatial} call are not recorded. With its
-#' default \code{variance = 0.5}, the variance of the spatial field is set to
-#' half the difference between the variances of the phenotypes and of the
-#' breeding values that Metagene simulated in generation 1, which is 50.1 here.
-#' The variance of \code{sp_X}, 48.6, is consistent with that default, without
-#' establishing that it was used.
+#' This dataset was generated with an earlier version of \code{sim.spatial},
+#' which had no arguments \code{variance} and \code{range}, so their present
+#' defaults do not describe it. This comes from the history of the repository:
+#' the data file has not changed since 1 January 2014 (commit \code{de868f2}),
+#' and the arguments were introduced two days later (\code{450b0ef}). In the
+#' code of that commit, as in every earlier one, the two settings were fixed:
+#' the variance of the spatial field was set to the variance of \code{BV_X} in
+#' generation 1, which is 46.0, and its range to 0.2 of the side of the region,
+#' which is 16 tree spacings. The variance of \code{sp_X}, 48.6, agrees with
+#' that setting. The way \code{phe_X} is rebuilt was the same as it is now.
 #'
 #' Not recorded, in the object or elsewhere in the package: the Metagene input
-#' file with the parameters as they were given, the random seeds of Metagene
-#' and of the spatial simulation, and the arguments of the \code{sim.spatial}
-#' call.
+#' file with the parameters as they were given, and the random seeds of
+#' Metagene and of the spatial simulation.
 #'
 #' @format An object of class \code{\link{metagene}} with 6560 individuals: 160
 #'   founders (generation 0) and 1600 individuals in each of the generations 1
@@ -342,7 +378,8 @@ NULL
 #'     to 4 for their descendants.}
 #'   \item{\code{sex}}{factor with levels \code{f} and \code{m}.}
 #'   \item{\code{BV_X}}{true breeding value.}
-#'   \item{\code{Dom_X}}{dominance value; zero for every individual.}
+#'   \item{\code{Dom_X}}{zero for every individual. Going by its name, a
+#'     dominance effect.}
 #'   \item{\code{phe_X}}{phenotype. For the founders, for whom Metagene
 #'     simulates no phenotype, it repeats \code{BV_X}. For the others it is the
 #'     phenotype as rebuilt by \code{\link{sim.spatial}}; see the section
@@ -353,9 +390,27 @@ NULL
 #'     which the parents of the next generation are selected. It is equal to
 #'     the \code{phe_X} column of the Metagene output kept in \code{m4$file},
 #'     so it holds the phenotype as Metagene simulated it.}
-#'   \item{\code{rank}, \code{contrib}, \code{succ_gamet}, \code{pop},
-#'     \code{fiped}, \code{fimol}}{carried over unchanged from Metagene's
-#'     output; their definitions are not given here.}
+#' }
+#' The remaining columns are carried over unchanged from Metagene's output.
+#' They are described by what is observed in this dataset, which is not
+#' necessarily how Metagene defines them.
+#' \describe{
+#'   \item{\code{rank}}{running number of the individual within its
+#'     generation: 1 to 160 for the founders and 1 to 1600 in each of the
+#'     generations 1 to 4. It is not a ranking on merit.}
+#'   \item{\code{contrib}}{1 for the 80 males and the 80 females with the
+#'     highest \code{indx_X} in each of the generations 1 to 4, and 0 for the
+#'     others and for the founders. In generations 1 to 3, the individuals
+#'     marked in this way are exactly the parents of the next generation.}
+#'   \item{\code{pop}}{1 for every individual.}
+#'   \item{\code{succ_gamet}}{0 for every individual.}
+#'   \item{\code{fiped}}{equal, to within 0.00005, to the inbreeding
+#'     coefficient computed from the pedigree with
+#'     \code{pedigreemm::inbreeding(get_pedigree(m4))}: 0 for the founders and
+#'     in generation 1, and up to 0.375 in the later generations.}
+#'   \item{\code{fimol}}{0 for the founders and in generation 1, and highly
+#'     correlated with \code{fiped} (0.98) without being equal to it. Not
+#'     interpreted here.}
 #' }
 #' \code{as.data.frame(m4)} gives these columns for the 6400 individuals of
 #' generations 1 to 4, preceded by their positions in the grid, \code{irow} and

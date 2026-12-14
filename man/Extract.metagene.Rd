@@ -34,6 +34,7 @@ Subset data
 \seealso{
 Other metagene: 
 \code{\link{b.values}()},
+\code{\link{coordinates_breedR}},
 \code{\link{get_ntraits}()},
 \code{\link{get_pedigree}()},
 \code{\link{ngenerations}()},

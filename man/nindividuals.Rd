@@ -18,6 +18,7 @@ Number of individuals
 Other metagene: 
 \code{\link{Extract.metagene}},
 \code{\link{b.values}()},
+\code{\link{coordinates_breedR}},
 \code{\link{get_ntraits}()},
 \code{\link{get_pedigree}()},
 \code{\link{ngenerations}()},

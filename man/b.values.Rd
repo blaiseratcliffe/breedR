@@ -26,6 +26,7 @@ head(b.values(m1))
 \seealso{
 Other metagene: 
 \code{\link{Extract.metagene}},
+\code{\link{coordinates_breedR}},
 \code{\link{get_ntraits}()},
 \code{\link{get_pedigree}()},
 \code{\link{ngenerations}()},

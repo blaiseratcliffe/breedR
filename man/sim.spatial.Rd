@@ -45,6 +45,7 @@ Simulating the spatial field needs the INLA package.
 Other metagene: 
 \code{\link{Extract.metagene}},
 \code{\link{b.values}()},
+\code{\link{coordinates_breedR}},
 \code{\link{get_ntraits}()},
 \code{\link{get_pedigree}()},
 \code{\link{ngenerations}()},
