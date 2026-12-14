@@ -368,6 +368,8 @@
 #'
 #' @return An object of class 'remlf90' that can be further questioned by
 #'   \code{\link{fixef}}, \code{\link{ranef}}, \code{\link{fitted}}, etc.
+#'   See \code{\link{extractors}} for the list of these functions and what
+#'   each of them returns.
 #'
 #'   Among its components, \code{funvars} holds the functions of (co)variances
 #'   requested through \code{OPTION se_covar_function} (see
@@ -1449,6 +1451,7 @@ select_best_rho <- function(loglik) {
 #### Interface methods ####
 #%%%%%%%%%%%%%%%%%%%%%%%%%#
 
+#' @rdname extractors
 #' @export
 coef.remlf90 <- function(object, ...) { 
   ans <- 
@@ -1460,11 +1463,13 @@ coef.remlf90 <- function(object, ...) {
   return(structure(ans[, "value"], names = rownames(ans)))
 }
 
+#' @rdname extractors
 #' @export
 extractAIC.remlf90 <- function(fit, scale, k, ...) {
   return(fit$fit$AIC)
 }
   
+#' @rdname extractors
 #' @method fitted remlf90
 #' @export
 fitted.remlf90 <- function (object, ...) {
@@ -1523,8 +1528,15 @@ fitted.remlf90 <- function (object, ...) {
 #' @param object any fitted model object from which fixed effects estimates can
 #' be extracted.
 #' @param \dots not used
-#' @return a named list of dataframes with the estimated coefficients and their
-#'   standard error
+#' @return An object of class \code{breedR_estimates}: a named list with one
+#'   element per fixed effect. Each element is a numeric vector with one
+#'   estimate per level of the effect (one for a covariate or the intercept).
+#'   In multi-trait models it is a matrix with one row per level and one
+#'   column per trait or, for an effect with a single level, a vector with
+#'   one estimate per trait. The attribute \code{"se"} of each element has
+#'   the standard errors, in the same shape. The object prints as a list of
+#'   data frames with the estimates and their standard errors.
+#' @family extractors
 #' @keywords models
 #' @examples
 #' \dontrun{
@@ -1541,6 +1553,7 @@ fixef.remlf90 <- function (object, ...) {
 }
 
 
+#' @rdname extractors
 #' @method logLik remlf90
 #' @export
 logLik.remlf90 <- function (object, REML = TRUE, ...) {
@@ -1576,6 +1589,7 @@ logLik.remlf90 <- function (object, REML = TRUE, ...) {
   ans
 }
 
+#' @rdname extractors
 #' @method model.frame remlf90
 #' @export
 model.frame.remlf90 <- function (formula, ...) {
@@ -1584,6 +1598,7 @@ model.frame.remlf90 <- function (formula, ...) {
 
 
 
+#' @rdname extractors
 #' @importFrom stats nobs model.response
 #' @method nobs remlf90
 #' @export
@@ -1606,6 +1621,7 @@ nobs.remlf90 <- function (object, ...) {
 #'   coordinates. Overrides \code{type}.
 #' @param ... Further layers passed to \code{\link[ggplot2]{ggplot}}.
 #'   
+#' @family extractors
 #' @method plot remlf90
 #' @importFrom stats model.response fitted residuals
 #' @export
@@ -1777,12 +1793,9 @@ print.breedR_estimates <- function(x, ...) {
 #'   identifies the selected responses. Select a response column explicitly
 #'   before plotting these estimates.
 #'   
-#'   Additionally, depending of the nature of the random effect, there may be 
-#'   further attributes. The pedigree will be given for genetic random effects 
-#'   and the spatial prediction grid for the spatial random effects
-#'   
 #' @note To produce a (list of) \dQuote{caterpillar plots} of the random effects
 #'   apply \code{\link{plot}} to the result of a call to \code{ranef}.
+#' @family extractors
 #' @examples
 #' \dontrun{
 #' res <- remlf90(phe_X ~ bl,
@@ -1872,6 +1885,7 @@ ranef.remlf90 <- function (object, ...) {
 #' @param effect the structured random effect of interest
 #' @param ... Not used.
 #' 
+#' @family extractors
 #' @method vcov remlf90
 #' @export
 vcov.remlf90 <- function (object,
@@ -1929,6 +1943,7 @@ vcov.remlf90 <- function (object,
 }
 
 
+#' @rdname extractors
 #' @method residuals remlf90
 #' @importFrom stats model.response
 #' @export
@@ -1940,6 +1955,7 @@ residuals.remlf90 <- function (object, ...) {
   model.response(object$mf) - fitted(object)
 }
 
+#' @rdname extractors
 #' @method summary remlf90
 #' @importFrom stats logLik AIC BIC
 #' @export

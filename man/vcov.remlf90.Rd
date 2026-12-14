@@ -22,3 +22,11 @@ Returns the variance-covariance matrix of the specified random effect.
 This method does not support fits with trait-restricted random effects.
 Inspect the selected component in \code{object$var} instead.
 }
+\seealso{
+Other extractors: 
+\code{\link{extractors}},
+\code{\link{fixef}()},
+\code{\link{plot.remlf90}()},
+\code{\link{ranef}()}
+}
+\concept{extractors}

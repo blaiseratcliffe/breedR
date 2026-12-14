@@ -139,6 +139,8 @@ list, or selecting every response preserves the existing model.}
 \value{
 An object of class 'remlf90' that can be further questioned by
   \code{\link{fixef}}, \code{\link{ranef}}, \code{\link{fitted}}, etc.
+  See \code{\link{extractors}} for the list of these functions and what
+  each of them returns.
 
   Among its components, \code{funvars} holds the functions of (co)variances
   requested through \code{OPTION se_covar_function} (see

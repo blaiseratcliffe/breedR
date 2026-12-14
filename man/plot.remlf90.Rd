@@ -24,3 +24,11 @@ coordinates. Overrides \code{type}.}
 \description{
 Plots the predicted values of the component effects of the phenotype.
 }
+\seealso{
+Other extractors: 
+\code{\link{extractors}},
+\code{\link{fixef}()},
+\code{\link{ranef}()},
+\code{\link{vcov.remlf90}()}
+}
+\concept{extractors}

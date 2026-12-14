@@ -16,8 +16,14 @@ be extracted.}
 \item{\dots}{not used}
 }
 \value{
-a named list of dataframes with the estimated coefficients and their
-  standard error
+An object of class \code{breedR_estimates}: a named list with one
+  element per fixed effect. Each element is a numeric vector with one
+  estimate per level of the effect (one for a covariate or the intercept).
+  In multi-trait models it is a matrix with one row per level and one
+  column per trait or, for an effect with a single level, a vector with
+  one estimate per trait. The attribute \code{"se"} of each element has
+  the standard errors, in the same shape. The object prints as a list of
+  data frames with the estimates and their standard errors.
 }
 \description{
 Extract the fixed-effects estimates
@@ -31,4 +37,12 @@ Extract the estimates of the fixed-effects parameters from a fitted model.
     fixef(res)
 }
 }
+\seealso{
+Other extractors: 
+\code{\link{extractors}},
+\code{\link{plot.remlf90}()},
+\code{\link{ranef}()},
+\code{\link{vcov.remlf90}()}
+}
+\concept{extractors}
 \keyword{models}

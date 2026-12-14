@@ -31,10 +31,6 @@ An object of class \code{ranef.breedR} composed of a list of vectors
   values and standard errors, and a logical \code{trait.active} attribute
   identifies the selected responses. Select a response column explicitly
   before plotting these estimates.
-  
-  Additionally, depending of the nature of the random effect, there may be 
-  further attributes. The pedigree will be given for genetic random effects 
-  and the spatial prediction grid for the spatial random effects
 }
 \description{
 Extract the conditional modes of the random effects from a fitted model 
@@ -61,3 +57,11 @@ str(rr <- ranef(res))
 plot(rr)
 }
 }
+\seealso{
+Other extractors: 
+\code{\link{extractors}},
+\code{\link{fixef}()},
+\code{\link{plot.remlf90}()},
+\code{\link{vcov.remlf90}()}
+}
+\concept{extractors}

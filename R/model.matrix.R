@@ -82,6 +82,7 @@ model.matrix.breedr_effect <- function(object, ...) {
 }
 
 
+#' @rdname extractors
 #' @export
 model.matrix.remlf90 <- function (object, ...) {
   

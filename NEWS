@@ -1,3 +1,12 @@
+* New help page `?extractors` lists the functions that take results out of a
+fitted model and says what each returns. The `remlf90` methods for `coef()`,
+`fitted()`, `residuals()`, `logLik()`, `extractAIC()`, `nobs()`,
+`model.frame()`, `model.matrix()` and `summary()`, which had no documentation,
+are described there. `?remlf90`, `?fixef`, `?ranef`, `?vcov.remlf90` and
+`?plot.remlf90` link to it. `?fixef` now describes the object that `fixef()`
+returns, and `?ranef` no longer mentions pedigree and grid attributes that the
+result does not have. No function changes (#163)
+
 * AR spatial models no longer convert a matrix in a way that the Matrix package
 has deprecated. They no longer print its deprecation message, and will keep
 fitting when Matrix removes that conversion. Results are unchanged (#175)
