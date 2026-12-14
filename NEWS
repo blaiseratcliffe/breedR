@@ -1,3 +1,7 @@
+* AR spatial models no longer convert a matrix in a way that the Matrix package
+has deprecated. They no longer print its deprecation message, and will keep
+fitting when Matrix removes that conversion. Results are unchanged (#175)
+
 * A factor given as the `id` column of the genetic component is now read by its
 labels. Its level codes were taken as the individuals' codes, so each record
 was attached to another individual with no error or warning: on `globulus`,

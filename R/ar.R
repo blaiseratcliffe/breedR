@@ -116,5 +116,7 @@ build.AR1d <- function(n, x) {
   temp <- diag(c(1, rep(1 + x^2, n-2), 1))
   subdiag <- rbind(0, cbind(diag(-x, n-1), 0))
   ans <- Matrix::Matrix(temp + subdiag + t(subdiag), sparse = TRUE)
-  return(methods::as(ans, 'dgTMatrix'))
+  ## Through the virtual classes: the direct coercion to 'dgTMatrix' is
+  ## deprecated in Matrix. The result is the same object.
+  return(methods::as(methods::as(ans, 'generalMatrix'), 'TsparseMatrix'))
 }

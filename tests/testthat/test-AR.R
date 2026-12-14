@@ -35,6 +35,25 @@ check_build.ar.model <- function(x) {
 
 for (x in reslst) check_build.ar.model(x)
 
+test_that("build.AR1d() builds the AR1 precision without a deprecated Matrix coercion (#175)", {
+  ## Matrix reports a deprecated coercion once per session and is silent after
+  ## that. At level 1 it warns every time, so this does not depend on what
+  ## ran earlier in the session.
+  op <- options(Matrix.warnDeprecatedCoerce = 1)
+  on.exit(options(op))
+
+  expect_warning(Q <- build.AR1d(4, .6), NA)
+
+  ## The conversion must not change what is built: a general matrix in
+  ## triplet form holding the tridiagonal precision of an AR1 process.
+  expect_is(Q, 'dgTMatrix')
+  expected <- matrix(c( 1.00, -0.60,  0.00,  0.00,
+                       -0.60,  1.36, -0.60,  0.00,
+                        0.00, -0.60,  1.36, -0.60,
+                        0.00,  0.00, -0.60,  1.00), 4, 4)
+  expect_equal(unname(as.matrix(Q)), expected)
+})
+
 
 #### Context: AR rho grid search ####
 context("AR rho grid search")
