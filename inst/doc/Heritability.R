@@ -248,3 +248,9 @@ fit12$var
 fit12$reml$rounds
 (near12 <- round(cbind('group 12' = h2_intervals(fit12)), 5))
 
+
+## ----ci-boundary-12-draws, include = FALSE------------------------------------
+smp12 <- read.table(file.path(fit12$reml$dir, 'samples_covfuncs'),
+                    col.names = c('h2', 'genetic', 'Residual'))
+low12 <- smp12$Residual < 5
+

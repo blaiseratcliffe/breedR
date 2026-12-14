@@ -633,8 +633,9 @@ group 14, keeps it inside the range, but the limit that is left still comes from
 a distribution that does not hold.
 
 A small share does not make them usable, though. The estimate itself can land on
-the bound, and then the standard error collapses, and the share with it. Group
-12, with 28 trees of two families, is such a case:
+the bound, and then the standard error often collapses, and the share with it.
+Where it does not, the share is large and the intervals are ruled out already.
+Group 12, with 28 trees of two families, is a case where it does:
 
 ```{r ci-boundary-12, message = FALSE}
 fit12 <- fit_group(12)
@@ -643,12 +644,27 @@ fit12$reml$rounds
 (near12 <- round(cbind('group 12' = h2_intervals(fit12)), 5))
 ```
 
+```{r ci-boundary-12-draws, include = FALSE}
+smp12 <- read.table(file.path(fit12$reml$dir, 'samples_covfuncs'),
+                    col.names = c('h2', 'genetic', 'Residual'))
+low12 <- smp12$Residual < 5
+```
+
 The genetic variance has gone to zero, in `r fit12$reml$rounds` rounds where the
 fits of groups 14 and 8 took `r fit14$reml$rounds` and `r fit8$reml$rounds`, and
 its standard error has gone there with it. Only
 `r round(100 * near12['Draws with genetic < 0', 1], 1)`% of the draws are
 negative, the checks on the file pass, `summary()` prints no note, and both
-intervals put the heritability of 28 trees below 0.003. They do not mean that. A
+intervals put the heritability of 28 trees below 0.003. They do not mean that.
+The S.E. is not even a steady summary of the sample, as the skewness in the last
+row shows: `r sum(smp12$Residual < 0)` of the
+`r format(nrow(smp12), scientific = FALSE)` draws have a negative residual
+variance, one of them gives a heritability of `r round(min(smp12$h2), 3)`, and
+without the `r sum(low12)` draws whose residual variance is below 5 the standard
+deviation of the sample is
+`r format(round(sd(smp12$h2[!low12]), 5), scientific = FALSE)` instead of
+`r format(round(sd(smp12$h2), 5), scientific = FALSE)`, and its skewness
+`r round(skewness(smp12$h2[!low12]), 1)`. A
 standard error computed at an estimate that sits on the bound does not measure
 how the estimate varies, and nothing that is built on it can be used: not the
 symmetric interval, not the quantiles of the sample, and not the share of draws.
@@ -657,8 +673,9 @@ Nor is this an accident of 28 trees. In datasets simulated from the fit of group
 the fits ended in the same way.
 
 So read the estimates before the share. A variance, or a heritability, that is
-essentially 0 or 1, usually after thousands of rounds, has a standard error that
-means nothing, however small the share. Where the estimates are well inside the
+essentially 0 or 1 has a standard error that means nothing, however small the
+share. At zero it usually shows in the thousands of rounds that the fit took,
+and at 1 it need not. Where the estimates are well inside the
 range and the share is small, as in the previous section
 (`r round(100 * mean(smp$bl < 0), 2)`% of the draws of the block variance, and
 none of the other two), nothing found here speaks against the intervals of that
@@ -669,9 +686,9 @@ The bootstrap of Case 3, simulating from the fitted model
 estimate behaves near a bound. Its replicates are REML estimates: they and their
 quantiles stay inside the range, and they show the pile-up at the bound and the
 long tail on the other side. It does not give an interval with a guaranteed
-coverage there. If the true value is on the bound the interval cannot contain
-it, because its lower limit is a quantile of estimates that are all above zero,
-and how often it covers a value close to the bound has not been measured here.
+coverage there. If the true value is zero the interval cannot contain it,
+because its lower limit is a quantile of estimates that are all above zero, and
+how often it covers a value close to a bound has not been measured here.
 Two more things are to be expected. A fit whose variance goes towards zero can
 take thousands of rounds, and one that reaches the limit of rounds returns `NA`
 for the variances, on which `quantile()` stops. Leaving those fits out removes
