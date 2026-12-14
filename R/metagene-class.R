@@ -8,7 +8,97 @@
 #' @param fname file name of the second metagene output file (usually: 
 #'   insim.002)
 #' @return the data in the file as an object of class \code{metagene}
+#' @section The metagene class:
+#' An object of class \code{metagene} holds one population simulated by
+#' Metagene: the output file as it was read, and the table of individuals that
+#' it contains as a data frame. It is a list with the following elements.
+#' \describe{
+#'   \item{\code{file.path}}{the name of the file that was read, as given in
+#'     \code{fname}.}
+#'   \item{\code{file}}{a character vector with the lines of that file: the
+#'     header written by Metagene, followed by the pedigree table. The header
+#'     has a first line that reads as the name of the program followed by its
+#'     version, the number of generations \code{Tmax}, the counts
+#'     \code{Nloci_sel} and \code{Nloci_neu}, which going by their labels are
+#'     numbers of loci, and summaries by locus.}
+#'   \item{\code{n.traits}}{the number of simulated traits, 1 or 2.}
+#'   \item{\code{n.generations}}{the number of generations after the founders
+#'     (\code{Tmax} in the file).}
+#'   \item{\code{n.individuals}}{the number of individuals, founders included.}
+#'   \item{\code{Data}}{a data frame with one row per individual, founders
+#'     (generation 0) included, and the columns of the pedigree table: the
+#'     codes of the individual and of its parents (\code{self}, \code{dad},
+#'     \code{mum}), the generation \code{gen} as an ordered factor, the
+#'     \code{sex}, the true breeding value \code{BV_X}, the phenotype
+#'     \code{phe_X} and other variables written by Metagene. With one trait,
+#'     the columns of the second trait (\code{BV_Y}, \code{Dom_Y},
+#'     \code{phe_Y}, \code{indx_Y}, \code{indx_XY}) are left out.
+#'     \code{\link{sim.spatial}} adds the column \code{sp_X}.}
+#'   \item{\code{spatial}}{present only after \code{\link{sim.spatial}}: a list
+#'     with the positions of the individuals other than the founders
+#'     (\code{spatial.points}, a \code{\link[sp]{SpatialPoints}} object), the
+#'     mesh used for the simulation (\code{mesh}) and the values of the
+#'     simulated field at its vertices (\code{sim.field}).}
+#' }
+#'
+#' \code{read.metagene} builds such an object from a Metagene output file. The
+#' datasets \code{\link{m1}} and \code{\link{m4}} are \code{metagene} objects
+#' shipped with the package, to which a spatial structure has already been
+#' added.
+#'
+#' Besides the methods documented on this page:
+#' \itemize{
+#'   \item \code{$} and \code{$<-} read and write the data. \code{x$name} is
+#'     the element of the list with that name if there is one, and the column
+#'     of \code{Data} with that name otherwise. \code{[} subsets the data; it
+#'     needs an object with a spatial structure. See
+#'     \code{\link{Extract.metagene}}.
+#'   \item \code{\link{get_pedigree}} gives the pedigree.
+#'   \item \code{\link{b.values}} gives the true breeding values.
+#'   \item \code{\link{sim.spatial}} places the individuals on a grid and adds
+#'     a spatially structured effect to the phenotype. It needs the INLA
+#'     package.
+#'   \item \code{\link[=coordinates_breedR]{coordinates}} gives the positions
+#'     of the individuals other than the founders. It needs an object with a
+#'     spatial structure.
+#' }
+#'
+#' Several of these currently stop, with the message that the object has no
+#' spatial structure, on an object as \code{read.metagene} returns it, before
+#' \code{\link{sim.spatial}} has been used: \code{summary},
+#' \code{as.data.frame} with its default \code{exclude.founders = TRUE},
+#' \code{[} and \code{coordinates}. \code{plot} with \code{type = 'spatial'}
+#' stops as well, there being no spatial component to plot. On such an object
+#' \code{plot} with its default
+#' type, \code{as.data.frame} with \code{exclude.founders = FALSE},
+#' \code{get_ntraits}, \code{ngenerations}, \code{nindividuals}, \code{$},
+#' \code{$<-}, \code{get_pedigree} and \code{b.values} work.
 #' @references \url{http://www.igv.fi.cnr.it/noveltree/}
+#' @family metagene
+#' @examples
+#' ## m1 is a metagene object shipped with breedR
+#' data(m1)
+#' class(m1)
+#' names(m1)
+#'
+#' ## Size of the simulated population
+#' get_ntraits(m1)
+#' ngenerations(m1)
+#' nindividuals(m1)
+#' nindividuals(m1, exclude.founders = TRUE)
+#'
+#' ## The columns of the data are read directly from the object
+#' names(m1$Data)
+#' table(m1$gen)
+#'
+#' ## True breeding values, pedigree and positions in the grid
+#' ## (the positions are those of the individuals other than the founders)
+#' head(b.values(m1))
+#' ped <- get_pedigree(m1)
+#' head(coordinates(m1))
+#'
+#' ## Data frame of the individuals other than the founders
+#' str(as.data.frame(m1))
 #' @importFrom utils read.table
 #' @export
 #' @aliases metagene
@@ -327,7 +417,19 @@ NULL
 }
 
 #' Breeding values
+#'
+#' Extracts the true breeding values of the individuals of a simulated
+#' population, with the variables that identify them.
+#'
 #' @param x a metagene object.
+#' @return A data frame with one row per individual, founders included, and the
+#'   columns \code{self} (code of the individual), \code{gen} (generation, 0 for
+#'   the founders), \code{sex} and \code{BV_X} (true breeding value for the
+#'   first trait), taken from the data of the object.
+#' @family metagene
+#' @examples
+#' data(m1)
+#' head(b.values(m1))
 #' @export
 b.values <- function(x) {
   stopifnot(inherits(x, 'metagene'))

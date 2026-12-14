@@ -153,3 +153,281 @@ test_that("a single-trait level/label mismatch with the pedigree still errors (#
 
   expect_error(ranef(res), "must be the same length")
 })
+
+
+## The permanent environmental competition effect (pec) has one level per
+## record, in the order of the data. The levels of a spatial effect are the
+## cells of a grid, the knots of the splines or the blocks. Neither was
+## relabelled, so both kept the row numbers of the solutions file as names,
+## next to genetic effects named by individual: a row number reads as an
+## individual's code, and is not one (issue #177).
+
+## A competition fit reduced to what ranef() reads. Nine trees on a 3 x 3
+## grid, in an order that is not that of the pedigree, and three parents coded
+## above them, so that build_pedigree() recodes. The solutions are named by
+## their row in the solutions file, after the intercept: p rows for each
+## genetic effect, then one row per record for pec.
+pec_fit <- function(ntraits = 1) {
+  id    <- c(20, 6, 12, 8, 26, 4, 15, 10, 18)
+  coord <- expand.grid(x = 1:3, y = 1:3)
+  ped <- suppressWarnings(build_pedigree(1:3, data = data.frame(
+    self = id, dad = rep(c(40, 41), length.out = 9), mum = 43)))
+  p <- length(ped@label)
+  n <- length(id)
+
+  ## trait t's solutions are those of the first trait plus t - 1
+  sol <- function(value, rows) {
+    ans <- lapply(seq_len(ntraits), function(t)
+      data.frame(value = value + t - 1, s.e. = 10 * (value + t - 1),
+                 row.names = rows))
+    if (ntraits > 1) names(ans) <- paste0('y', seq_len(ntraits))
+    ans
+  }
+  res <- structure(
+    list(components = list(pedigree = TRUE, spatial = FALSE),
+         effects = list(
+           genetic = effect_group(
+             list(genetic_direct = additive_genetic_animal(ped, id),
+                  genetic_competition = additive_genetic_competition(
+                    ped, coord, id, decay = 1)),
+             cov.ini = diag(2 * ntraits), ntraits = ntraits),
+           pec = effect_group(
+             list(pec = permanent_environmental_competition(coord, decay = 1)),
+             cov.ini = diag(ntraits), ntraits = ntraits)),
+         ranef = list(
+           genetic_direct      = sol(seq_len(p) / 100, 1 + seq_len(p)),
+           genetic_competition = sol(seq_len(p) / 10, 1 + p + seq_len(p)),
+           pec                 = sol(seq_len(n), 1 + 2 * p + seq_len(n)))),
+    class = 'remlf90')
+  list(res = res, id = id, ped = ped)
+}
+
+test_that("the pec effect and its s.e. are named by the tree of each record (#177)", {
+
+  f   <- pec_fit()
+  id  <- f$id
+  n   <- length(id)
+  rr  <- ranef(f$res)
+  pec <- rr$pec
+  se  <- attr(pec, 'se')
+
+  ## The pedigree is recoded, and no tree's code is its internal code or the
+  ## position of its record: named by either, every name would be another
+  ## tree's. Tree 26 has the code of the first of the pec rows in the
+  ## solutions (26 to 34), so that a lookup by that row number succeeds and
+  ## returns another tree's value.
+  code <- pedigree_index(f$ped, id)
+  expect_false(is.null(attr(f$ped, 'map')))
+  expect_false(any(id == code))
+  expect_false(any(id == seq_len(n)))
+  expect_identical(rownames(f$res$ranef$pec[[1]])[1], '26')
+
+  ## one name per record, in the order of the data
+  expect_identical(names(pec), as.character(id))
+  expect_identical(names(se), names(pec))
+
+  ## renamed only: the same numbers in the same order
+  expect_identical(as.numeric(pec), as.numeric(seq_len(n)))
+  expect_identical(as.numeric(se), 10 * seq_len(n))
+
+  ## each code finds its own tree: the value of record k is k
+  for (k in seq_len(n)) {
+    expect_identical(pec[[as.character(id[k])]], as.numeric(k))
+    expect_identical(se[[as.character(id[k])]], 10 * k)
+  }
+
+  ## and it is the name the genetic effects give to the same tree, which
+  ## are named as before
+  lab <- pedigree_labels(f$ped)
+  expect_identical(names(rr$genetic_direct), lab)
+  expect_identical(names(attr(rr$genetic_direct, 'se')), lab)
+  expect_identical(names(rr$genetic_competition), lab)
+  expect_identical(names(attr(rr$genetic_competition, 'se')), lab)
+  Z <- as.matrix(f$res$effects$genetic$effects$genetic_direct$incidence.matrix)
+  expect_identical(names(rr$genetic_direct)[apply(Z, 1, which.max)], names(pec))
+})
+
+test_that("the rows of a multi-trait pec effect and of its s.e. are named by tree (#177)", {
+
+  f   <- pec_fit(ntraits = 2)
+  id  <- f$id
+  n   <- length(id)
+  pec <- ranef(f$res)$pec
+  se  <- attr(pec, 'se')
+
+  expect_identical(dimnames(pec), list(as.character(id), c('y1', 'y2')))
+  expect_identical(dimnames(se), dimnames(pec))
+  expect_null(names(pec))
+
+  ## the same numbers in the same places
+  expect_identical(matrix(as.numeric(pec), nrow = n),
+                   cbind(seq_len(n), seq_len(n) + 1))
+  expect_identical(matrix(as.numeric(se), nrow = n),
+                   10 * cbind(seq_len(n), seq_len(n) + 1))
+  for (k in seq_len(n))
+    expect_identical(pec[as.character(id[k]), ], c(y1 = k, y2 = k + 1))
+})
+
+
+test_that("the spatial effect and its s.e. have no names (#177)", {
+
+  ## AR without and with a genetic effect, splines and blocks. The names
+  ## were the rows of the solutions file: 16 to 1167 in the first fit.
+  for (key in c('ar', 'ped_ar', 'spl', 'blk')) {
+    res <- load_res(key)
+    sp  <- ranef(res)$spatial
+    se  <- attr(sp, 'se')
+
+    expect_null(names(sp), info = key)
+    expect_null(names(se), info = key)
+
+    ## the same numbers in the same order: one per column of the incidence
+    ## matrix of the effect
+    expect_identical(as.numeric(sp), res$ranef$spatial[[1]]$value, info = key)
+    expect_identical(as.numeric(se), res$ranef$spatial[[1]]$s.e., info = key)
+    expect_identical(length(sp), ncol(model.matrix(res)$spatial), info = key)
+  }
+})
+
+test_that("a multi-trait spatial effect has trait names and no level names (#177)", {
+
+  ## A fit reduced to what ranef() reads: a spatial effect of four blocks,
+  ## and its solutions for two traits, named by their row in the solutions
+  ## file. With two traits, these are the rows of the first one: 3, 5, 7, 9
+  coord <- expand.grid(x = 1:4, y = 1:4)
+  spatial_fit <- function(block, rows) {
+    structure(
+      list(components = list(pedigree = FALSE, spatial = TRUE),
+           effects = list(spatial = effect_group(
+             list(blocks = breedr_blocks(coord, block)),
+             cov.ini = diag(2), ntraits = 2)),
+           ranef = list(spatial = list(
+             y1 = data.frame(value = rows / 10, s.e. = rows,
+                             row.names = rows),
+             y2 = data.frame(value = rows / 5, s.e. = 2 * rows,
+                             row.names = rows)))),
+      class = 'remlf90')
+  }
+
+  rows <- c(3, 5, 7, 9)
+  sp <- ranef(spatial_fit(factor(rep(1:4, each = 4)), rows))$spatial
+  se <- attr(sp, 'se')
+  expect_identical(dimnames(sp), list(NULL, c('y1', 'y2')))
+  expect_identical(dimnames(se), list(NULL, c('y1', 'y2')))
+  expect_identical(matrix(as.numeric(sp), nrow = 4), cbind(rows / 10, rows / 5))
+  expect_identical(matrix(as.numeric(se), nrow = 4),
+                   unname(cbind(rows, 2 * rows)))
+
+  ## With a single level the values are a vector named by trait, as for any
+  ## other effect (#78): those names are not level names, and stay
+  sp1 <- ranef(spatial_fit(factor(rep(1, 16)), 3))$spatial
+  expect_identical(names(sp1), c('y1', 'y2'))
+  expect_identical(names(attr(sp1, 'se')), c('y1', 'y2'))
+  expect_equal(sp1[['y2']], 0.6)
+})
+
+
+test_that("a random factor is named by its levels, next to an unnamed spatial effect", {
+
+  ## not part of #177: these names come from parse_results() and stay
+  res <- load_res("ar")
+  gg  <- ranef(res)$gg
+  expect_identical(names(gg), levels(res$mf$gg))
+  expect_identical(names(attr(gg, 'se')), levels(res$mf$gg))
+
+  res <- load_res("mt")
+  bl  <- ranef(res)$block
+  expect_identical(rownames(bl), levels(res$mf$block))
+  expect_identical(rownames(attr(bl, 'se')), levels(res$mf$block))
+})
+
+
+test_that("a random factor named 'spatial' keeps its level names (#177)", {
+
+  ## With no spatial component, a random factor may be called 'spatial'.
+  ## parse_results() then sets components$spatial all the same, as it does
+  ## for any effect of that name, and names the solutions by the levels of
+  ## the factor. Those names are labels, not row numbers, and must stay: the
+  ## spatial effect is told by its class, not by its name.
+  lv  <- paste0('s', 1:5)
+  fac <- factor(rep(lv, times = 2))
+  factor_fit <- function(ntraits) {
+    sol <- lapply(seq_len(ntraits), function(t)
+      data.frame(value = seq_along(lv) / 10 + t, s.e. = seq_along(lv) + t,
+                 row.names = lv))
+    if (ntraits > 1) names(sol) <- paste0('y', seq_len(ntraits))
+    structure(
+      list(components = list(pedigree = FALSE, spatial = TRUE),
+           effects = list(spatial = effect_group(
+             list(diagonal(fac)), cov.ini = diag(ntraits), ntraits = ntraits)),
+           ranef = list(spatial = sol)),
+      class = 'remlf90')
+  }
+
+  s <- ranef(factor_fit(1))$spatial
+  expect_identical(names(s), lv)
+  expect_identical(names(attr(s, 'se')), lv)
+  expect_equal(unname(s['s3']), 1.3)
+  expect_equal(unname(attr(s, 'se')['s3']), 4)
+
+  s2 <- ranef(factor_fit(2))$spatial
+  expect_identical(dimnames(s2), list(lv, c('y1', 'y2')))
+  expect_identical(dimnames(attr(s2, 'se')), list(lv, c('y1', 'y2')))
+  expect_equal(s2['s3', ], c(y1 = 1.3, y2 = 2.3))
+
+  ## nor does a fixed covariate of that name, which is not a group of
+  ## effects, stop ranef()
+  res <- structure(
+    list(components = list(pedigree = FALSE, spatial = TRUE),
+         effects = list(spatial = fixed(as.numeric(seq_along(fac))),
+                        f = effect_group(list(diagonal(fac)), cov.ini = 1,
+                                         ntraits = 1)),
+         ranef = list(f = list(data.frame(value = seq_along(lv) / 10,
+                                          s.e. = seq_along(lv),
+                                          row.names = lv)))),
+    class = 'remlf90')
+  expect_identical(names(ranef(res)), 'f')
+  expect_identical(names(ranef(res)$f), lv)
+})
+
+
+test_that("plot() of the random effects draws one point per unnamed level (#177)", {
+
+  ## An unnamed effect is labelled by position. For a single level the
+  ## positions were taken as seq.int() of its value, so the number of points
+  ## drawn depended on the estimate: two for 2.7, three for -1.5. A spatial
+  ## effect of a single block, now unnamed, reaches that.
+  ##
+  ## plot.ranef.breedR() builds the plot with aes_string(), which ggplot2
+  ## has deprecated: that warning is muffled here, and no other.
+  plot_data <- function(x) withCallingHandlers(
+    plot(x)$data,
+    lifecycle_warning_deprecated = function(w) invokeRestart('muffleWarning'))
+
+  coord <- expand.grid(x = 1:4, y = 1:4)
+  for (v in c(2.7, -1.5, 0.3)) {
+    res <- structure(
+      list(components = list(pedigree = FALSE, spatial = TRUE),
+           effects = list(spatial = effect_group(
+             list(blocks = breedr_blocks(coord, factor(rep(1, 16)))),
+             cov.ini = 1, ntraits = 1)),
+           ranef = list(spatial = list(
+             data.frame(value = v, s.e. = 0.5, row.names = 2)))),
+      class = 'remlf90')
+    rr <- ranef(res)
+    expect_null(names(rr$spatial))
+
+    pd <- plot_data(rr)
+    expect_identical(nrow(pd), 1L, info = paste('value', v))
+    expect_identical(pd$BLUP, v, info = paste('value', v))
+    expect_identical(pd$level, 1L, info = paste('value', v))
+  }
+
+  ## several unnamed levels are labelled 1 to n, as before
+  rr <- structure(
+    list(spatial = structure(c(0.4, 0.5, 0.6), se = c(1, 1, 1))),
+    class = c('ranef.breedR', 'breedR_estimates'))
+  pd <- plot_data(rr)
+  expect_identical(pd$level, 1:3)
+  expect_identical(pd$BLUP, c(0.4, 0.5, 0.6))
+})

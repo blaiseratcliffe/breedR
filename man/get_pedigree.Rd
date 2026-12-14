@@ -51,9 +51,13 @@ Internal function.
 \seealso{
 Other metagene: 
 \code{\link{Extract.metagene}},
+\code{\link{b.values}()},
+\code{\link{coordinates_breedR}},
 \code{\link{get_ntraits}()},
 \code{\link{ngenerations}()},
-\code{\link{nindividuals}()}
+\code{\link{nindividuals}()},
+\code{\link{read.metagene}()},
+\code{\link{sim.spatial}()}
 }
 \concept{genetic}
 \concept{metagene}

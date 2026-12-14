@@ -10,6 +10,26 @@ model: Cappa and Cantet (2008), whose intensities of competition are the
 weights breedR uses with `competition_decay = 1` on a square spacing, and Muir
 (2005) (#164)
 
+* `ranef()` now names the levels of the permanent environmental competition
+effect (`pec`) by individual, like the genetic effects of the same fit, and
+gives no names to the levels of the spatial effect (cells of the grid, knots of
+the splines, or blocks), which are in the order of the columns of
+`model.matrix(fit)$spatial`. Both effects were named by their row number in the
+backend's solutions file, which reads as an individual's code and is not one:
+looking a `pec` value up by a tree's code failed, or returned another tree's
+value where that code was also a row number. `pec` has one level per record,
+so its names repeat where an individual has several records. Values, standard
+errors and their order are unchanged. `plot()` of the result now draws one
+point for an unnamed effect with a single level, where the number of points
+depended on its estimate (#177)
+
+* The help for `metagene` objects is completed. `?metagene` now describes the
+class and the elements of the object, and links to the functions that work on
+it; `b.values()` has a description and a return value. `?m1` and `?m4` list
+the columns of the data and the simulation parameters that can be recovered
+from the objects and from the history of the repository, and say which ones
+are not recorded (#161, #162)
+
 * AR spatial models no longer convert a matrix in a way that the Matrix package
 has deprecated. They no longer print its deprecation message, and will keep
 fitting when Matrix removes that conversion. Results are unchanged (#175)

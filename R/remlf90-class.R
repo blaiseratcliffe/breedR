@@ -1728,7 +1728,7 @@ plot.ranef.breedR <- function(x, y, ...) {
   x <- x[sapply(x, length) < 30]
   
   ranef2df <- function(x) {
-    if( is.null(nm <- names(x)) ) nm <- seq.int(x)
+    if( is.null(nm <- names(x)) ) nm <- seq_along(x)
     data.frame(level= nm,
                BLUP = as.vector(x),
                ymin = as.vector(x) - 1.96*attr(x, 'se'),
@@ -1795,6 +1795,17 @@ print.breedR_estimates <- function(x, ...) {
 #'   pedigree, also when \code{\link{build_pedigree}} had to recode it; their
 #'   order is that of the internal codes (see
 #'   \code{attr(get_pedigree(object), 'map')}).
+#'   The permanent environmental competition effect (\code{pec}) has one level
+#'   per record, in the order of the data, named by the code of the record's
+#'   individual like the genetic effects. These names repeat where an
+#'   individual has several records: there is one for each record. Indexing
+#'   by a name gives the first record of that name only. To get all the
+#'   records of an individual, compare the names, or the row names when
+#'   there are several traits, with its code given as a character string; a
+#'   number used as an index is a position, not a code.
+#'   The levels of the spatial effect have no names: they are in the order of
+#'   the columns of its incidence matrix,
+#'   \code{model.matrix(object)$spatial}.
 #'   For groups restricted by \code{traits}, absent columns contain \code{NA}
 #'   values and standard errors, and a logical \code{trait.active} attribute
 #'   identifies the selected responses. Select a response column explicitly
@@ -1855,9 +1866,35 @@ ranef.remlf90 <- function (object, ...) {
     
     for (k in gen.idx)
       ans[[k]] <- label_levels(ans[[k]], nm, length(object$ranef[[k]]))
+
+    ## Permanent environmental competition: one level per record, in the
+    ## order of the data. Name each by its individual, as the genetic effects
+    ## are (#177). The incidence matrix of the direct genetic effect has a
+    ## single 1 in each row, in the column of the record's individual, so
+    ## its product by the column numbers is that column for each record
+    if (inherits(object$effects$pec$effects$pec,
+                 'permanent_environmental_competition')) {
+      Zd <- model.matrix(object$effects$genetic$effects$genetic_direct)
+      ans$pec <- label_levels(
+        ans$pec, nm[as.vector(Zd %*% seq_len(ncol(Zd)))],
+        length(object$ranef$pec))
+    }
     
   }
   
+  ## Spatial component: its levels are the cells of the grid, the knots of
+  ## the splines or the blocks, in the order of the columns of its incidence
+  ## matrix. They have no codes, so drop the row numbers of the solutions
+  ## file (#177). A single level with several traits is a vector named by
+  ## trait, which stays (#78). The component is told by its class: any
+  ## effect named 'spatial' sets components$spatial, also a random factor,
+  ## whose levels have labels, or a fixed effect, which is not a group
+  if (inherits(object$effects$spatial, 'effect_group') &&
+      inherits(object$effects$spatial$effects[[1]], 'spatial') &&
+      (is.matrix(ans$spatial) || length(object$ranef$spatial) == 1L))
+    ans$spatial <- label_levels(ans$spatial, NULL,
+                                length(object$ranef$spatial))
+
   ## Other random effects with no particular treatment
   idx <- grep('genetic|spatial', names(ans), invert = TRUE)
   
