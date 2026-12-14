@@ -38,4 +38,17 @@ phenotypes. The phenotypes are afterwards recalculated to preserve the
 heritability.
 
 The spatial unit is the distance between consecutive trees.
+
+Simulating the spatial field needs the INLA package.
 }
+\seealso{
+Other metagene: 
+\code{\link{Extract.metagene}},
+\code{\link{b.values}()},
+\code{\link{get_ntraits}()},
+\code{\link{get_pedigree}()},
+\code{\link{ngenerations}()},
+\code{\link{nindividuals}()},
+\code{\link{read.metagene}()}
+}
+\concept{metagene}

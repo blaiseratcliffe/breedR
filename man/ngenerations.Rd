@@ -17,8 +17,11 @@ Number of generations
 \seealso{
 Other metagene: 
 \code{\link{Extract.metagene}},
+\code{\link{b.values}()},
 \code{\link{get_ntraits}()},
 \code{\link{get_pedigree}()},
-\code{\link{nindividuals}()}
+\code{\link{nindividuals}()},
+\code{\link{read.metagene}()},
+\code{\link{sim.spatial}()}
 }
 \concept{metagene}

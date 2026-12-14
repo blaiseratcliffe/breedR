@@ -33,9 +33,12 @@ Subset data
 }
 \seealso{
 Other metagene: 
+\code{\link{b.values}()},
 \code{\link{get_ntraits}()},
 \code{\link{get_pedigree}()},
 \code{\link{ngenerations}()},
-\code{\link{nindividuals}()}
+\code{\link{nindividuals}()},
+\code{\link{read.metagene}()},
+\code{\link{sim.spatial}()}
 }
 \concept{metagene}
