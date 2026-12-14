@@ -191,6 +191,111 @@ test_that("check_genetic() refuses data ids of 0 or below, or fractional, when t
                fixed = TRUE)
 })
 
+## id given as the name of a column of data: the column's type (#125) ##
+ped125 <- data.frame(self = 1:6,
+                     dad  = c(0, 0, 1, 1, 1, 3),
+                     mum  = c(0, 0, 2, 2, 2, 4))
+spec125 <- function(col, pedigree = ped125) {
+  dat <- data.frame(y = seq_along(col) / 10)
+  dat$id <- col
+  suppressWarnings(check_genetic(model = 'add_animal', pedigree = pedigree,
+                                 id = 'id', data = dat, response = dat$y))
+}
+## column of the incidence matrix holding each record
+inc_cols125 <- function(spec)
+  unname(apply(as.matrix(additive_genetic_animal(spec$pedigree,
+                                                 spec$id)$incidence.matrix),
+               1, function(z) which(z != 0)))
+
+test_that("check_genetic() reads an id column by its values, whatever its type (#125)", {
+  ## as.integer() on a factor gives its level codes: 2, 1, 3 here, which are
+  ## the codes of other animals in the pedigree.
+  expect_identical(spec125(c(5L, 3L, 6L))$id, c(5L, 3L, 6L))
+  expect_identical(spec125(c(5, 3, 6))$id, c(5L, 3L, 6L))
+  expect_identical(spec125(c('5', '3', '6'))$id, c(5L, 3L, 6L))
+  expect_identical(spec125(factor(c(5, 3, 6)))$id, c(5L, 3L, 6L))
+
+  ## each record sits in the column of its own animal
+  expect_identical(inc_cols125(spec125(factor(c(5, 3, 6)))), c(5L, 3L, 6L))
+
+  ## levels in another order: the labels count, not the order
+  expect_identical(spec125(factor(c(5, 3, 6), levels = c(6, 5, 3, 1, 2, 4)))$id,
+                   c(5L, 3L, 6L))
+})
+
+test_that("check_genetic() reads a factor id column by its labels when the pedigree is recoded (#125)", {
+  ## Codes 1, 2, 3, 7, 8, 9 are recoded. The level codes 2, 3, 1 of
+  ## factor(c(8, 9, 7)) are themselves codes of the pedigree, so nothing
+  ## stopped: the records went to the founders.
+  ped_gap <- data.frame(self = c(1, 2, 3, 7, 8, 9),
+                        dad  = c(0, 0, 0, 1, 1, 2),
+                        mum  = c(0, 0, 0, 2, 3, 3))
+  int <- spec125(c(8L, 9L, 7L), ped_gap)
+  fac <- spec125(factor(c(8, 9, 7)), ped_gap)
+  expect_identical(fac$id, c(8L, 9L, 7L))
+  expect_identical(inc_cols125(fac), inc_cols125(int))
+
+  orig <- match(as.integer(fac$pedigree@label), attr(fac$pedigree, 'map'))
+  expect_identical(orig[inc_cols125(fac)], c(8L, 9L, 7L))
+})
+
+test_that("check_genetic() reads a factor id column made from doubles of 1e5 or more (#125)", {
+  ## The label of 100000 as a double is "1e+05" (see #43)
+  ped_dbl <- data.frame(self = as.numeric(seq_len(1e5)), dad = 0, mum = 0)
+  f <- factor(c(1, 99999, 1e5))
+  expect_identical(levels(f)[3], '1e+05')
+  expect_identical(spec125(f, ped_dbl)$id, c(1L, 99999L, 100000L))
+})
+
+test_that("check_genetic() gives the competition model the ids of a factor column (#125)", {
+  ## nine records of four animals on a full 3 x 3 grid
+  dat <- data.frame(expand.grid(x = 1:3, yy = 1:3),
+                    y  = c(0.3, -1.2, 0.8, 0.1, 0.5, -0.4, 0.9, -0.7, 0.2),
+                    id = c(5L, 3L, 6L, 4L, 5L, 3L, 6L, 4L, 5L))
+  comp125 <- function(d) {
+    spec <- suppressWarnings(
+      check_genetic(model = 'competition', pedigree = ped125, id = 'id',
+                    coordinates = d[, c('x', 'yy')], data = d, response = d$y))
+    list(id  = spec$id,
+         inc = as.matrix(additive_genetic_competition(
+           spec$pedigree, spec$coordinates, spec$id,
+           spec$competition_decay)$incidence.matrix))
+  }
+  int <- comp125(dat)
+  fac <- comp125(transform(dat, id = factor(id)))
+
+  expect_identical(fac$id, dat$id)
+  expect_equal(fac$inc, int$inc)
+  ## record 1 (animal 5) at (1, 1) competes with records 2, 4 and 5:
+  ## animals 3, 4 and 5
+  expect_identical(unname(which(fac$inc[1, ] != 0)), c(3L, 4L, 5L))
+})
+
+test_that("check_genetic() refuses an id column with a value that is not a code (#125)", {
+  ## A factor whose labels are not codes used to be fitted on its level codes
+  expect_error(spec125(factor(c('t5', 't3', 't6'))),
+               "'t5', 't3', 't6'", fixed = TRUE)
+  expect_error(spec125(factor(c('t5', 't3', 't6'))),
+               "variable 'id'", fixed = TRUE)
+
+  ## A character column: the message names the value and not NA
+  expect_error(spec125(c('5', 'abc', '6')), "'abc'", fixed = TRUE)
+  expect_error(spec125(c('5', '', '6')), "''", fixed = TRUE)
+
+  ## At most ten values are listed
+  many <- paste0('t', 1:12)
+  ped12 <- data.frame(self = 1:12, dad = 0, mum = 0)
+  expect_error(spec125(many, ped12), "'t10', ...", fixed = TRUE)
+  err <- tryCatch(spec125(many, ped12), error = conditionMessage)
+  expect_false(grepl("'t11'", err, fixed = TRUE))
+
+  ## A missing id is still reported as missing from the pedigree
+  msg <- 'The following individuals in id are not represented in the pedigree:\n '
+  expect_error(spec125(c(5L, NA, 6L)), paste0(msg, 'NA'), fixed = TRUE)
+  expect_error(spec125(factor(c(5, NA, 6))), paste0(msg, 'NA'), fixed = TRUE)
+  expect_error(spec125(addNA(factor(c(5, NA, 6)))), paste0(msg, 'NA'), fixed = TRUE)
+})
+
 ## Model competition ##
 coordinates <- matrix(c(1,2,-1,0,0,1,-1,1),4,2)
 var.ini.mat <- matrix(c(1, -.5, -.5, 1), 2, 2)

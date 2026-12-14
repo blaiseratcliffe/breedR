@@ -142,9 +142,24 @@ check_genetic <- function(model = c('add_animal', 'competition'),
   ## id must be either a variable name in data
   ## or a vector of codes in the pedigree
   if (length(id) == 1) {
-    if (is.character(id) && id %in% names(data))
-      mc$id <- as.integer(data[, id])
-    else
+    if (is.character(id) && id %in% names(data)) {
+      ids <- data[, id]
+      ## A factor holds the codes in its labels. as.integer() alone returns
+      ## its level codes, which are the codes of other individuals (#125).
+      if (is.factor(ids)) ids <- as.character(ids)
+      codes <- suppressWarnings(as.integer(ids))
+      ## A value that as.integer() cannot convert comes back as NA. A missing
+      ## id is left for pedigree_index() to report below.
+      if (any(bad <- is.na(codes) & !is.na(ids))) {
+        bad_ids <- unique(ids[bad])
+        stop("The following values of the variable '", id, "' in the genetic ",
+             "component cannot be read as codes of individuals:\n ",
+             toString(sQuote(utils::head(bad_ids, 10L), FALSE)),
+             if (length(bad_ids) > 10L) ", ...",
+             call. = FALSE)
+      }
+      mc$id <- codes
+    } else
       stop(paste('The argument id in the genetic component',
                  'must be either a vector of codes or a variable',
                  'name in the argument data.'))
