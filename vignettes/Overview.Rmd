@@ -871,13 +871,15 @@ summary(res.ar.grid)
 
 >- Both random effects are modelled jointly with **correlation** $\rho$
 
+>- The model follows Cappa and Cantet (2008), [*Silvae Genetica* 57:45-56](https://doi.org/10.1515/sg-2008-0008). The weights are scaled so that their squares add up to one for each individual, whatever its number of neighbours; with $\alpha = 1$ and the same spacing between rows and between columns they are the *intensities of competition* of that paper. See Muir (2005), [*Genetics* 170:1247-1259](https://doi.org/10.1534/genetics.104.035956), for an earlier mixed model with direct and competition effects
+
 
 
 ## Permanent Environmental Effect (pec)
 
 - **Optional** effect with **environmental** (rather than genetic) basis
 
-- Modelled as an individual **independent** random effect that affects **neighbouring** trees in the same (weighted) way
+- Modelled as an individual **independent** random effect that affects **neighbouring** trees in the same (weighted) way (Cappa and Cantet, 2008)
 
 
 
@@ -1016,7 +1018,13 @@ pred$direct <- Zd %*% ranef(res.comp)$'genetic_direct'
 ## Otherwise, you get the predicted effect of the neighbours on each
 ## individual.
 pred$comp <- Zd %*% ranef(res.comp)$'genetic_competition'
-pred$pec  <- model.matrix(res.comp)$pec %*% ranef(res.comp)$pec
+
+## Watch out! the pec has one level for each observation, in the order
+## of the data. Take the predictions as they come, to get each
+## individual's own value. If you multiply them by the incidence matrix
+## of the pec, you get the predicted effect of the neighbours on each
+## individual instead.
+pred$pec  <- as.vector(ranef(res.comp)$pec)
 ```
 
 ## Competition #1 | True vs. predicted components
@@ -1045,7 +1053,7 @@ ggplot(comp.pred,
   facet_grid(~ Component)
 ```
 
-The predition of the Permanent Environmental Competition effect is not precisely great...
+The prediction of the Permanent Environmental Competition effect is poor. Its variance was estimated at `r var.comp['pec', 'Estimated']`, where the simulated value is `r var.comp['pec', 'True']` (see the table of true and estimated parameters above), and the predictions are shrunk towards zero accordingly.
 
 
 ## Competition #2 | Map of residuals and their variogram

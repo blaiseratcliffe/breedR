@@ -124,6 +124,8 @@ nindividuals <- function(x, ...) UseMethod('nindividuals')
 #' heritability.
 #' 
 #' The spatial unit is the distance between consecutive trees.
+#'
+#' Simulating the spatial field needs the INLA package.
 #' @param meta A metagene object
 #' @param variance A number between 0 and 1. The variance of the spatial field 
 #'   as a proportion of the non-inheritable phenotypic variance. See Details.
@@ -134,5 +136,6 @@ nindividuals <- function(x, ...) UseMethod('nindividuals')
 #'   additional column \code{sp_X} with the spatially structured component of 
 #'   the phenotype, and a 'spatial' list element with coordinates and simulation
 #'   information
+#' @family metagene
 #' @export
 sim.spatial <- function(meta, variance, range, ...) UseMethod('sim.spatial')

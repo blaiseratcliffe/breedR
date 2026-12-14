@@ -2,17 +2,21 @@
 library(breedR)
 library(ggplot2)
 
+
 ## ----dataset, results = 'asis', echo = FALSE----------------------------------
 knitr::kable(head(globulus))
+
 
 ## ----echo = FALSE-------------------------------------------------------------
 cat(attr(globulus, 'comment'), sep ='\n')
 str(globulus, give.attr = FALSE)
 
+
 ## ----provenance-test----------------------------------------------------------
 res <- remlf90(fixed  = phe_X ~ 1,
                random = ~ gg,
                data   = globulus)
+
 
 ## ----mixed-model-varini, eval = FALSE-----------------------------------------
 # res <- remlf90(fixed = phe_X ~ 1,
@@ -20,12 +24,15 @@ res <- remlf90(fixed  = phe_X ~ 1,
 #                var.ini = list(gg = 2, resid = 10),
 #                data = globulus)
 
+
 ## ----summary------------------------------------------------------------------
 summary(res)
+
 
 ## ----extraction-1-------------------------------------------------------------
 fixef(res)
 ranef(res)
+
 
 ## ----extraction-2, fig.width = 3, fig.height = 3------------------------------
 qplot(
@@ -39,21 +46,26 @@ extractAIC(res)
 logLik(res)
 
 
+
 ## ----random-spec--------------------------------------------------------------
 random = ~ gg + factor(mum)  # note that mum is numeric
 
+
 ## ----interaction-standard-----------------------------------------------------
 random = ~ gg * factor(mum)
+
 
 ## ----interaction-workaround---------------------------------------------------
 dat <- transform(globulus,
                  interaction = factor(gg:bl))
 random = ~ gg + bl + interaction
 
+
 ## ----hierarchical-exercise, purl=TRUE, message=FALSE--------------------------
 res.h <- remlf90(fixed = phe_X ~ 1,
                  random = ~ factor(mum) + gg,
                  data = globulus)
+
 
 
 ## ----factorial-exercise, purl=TRUE, message=FALSE-----------------------------
@@ -66,12 +78,15 @@ res.f <- remlf90(fixed = phe_X ~ 1,
                  data = globulus.f)
 
 
+
 ## ----interaction-exercise, purl=TRUE------------------------------------------
 summary(res)
 summary(res.h)
 
+
 ## ----factorial-summary, purl=TRUE---------------------------------------------
 summary(res.f)
+
 
 ## ----AIC-factorial, message=FALSE, purl=TRUE----------------------------------
 ## result without interaction
@@ -81,6 +96,9 @@ res.f0 <- remlf90(fixed  = phe_X ~ 1,
 paste('AIC:', round(extractAIC(res.f0)),
       'logLik:', round(logLik(res.f0)))
 
+
+
+
 ## ----genetic, message = FALSE-------------------------------------------------
 res.animal <- remlf90(fixed  = phe_X ~ 1,
                       random = ~ gg,
@@ -89,8 +107,10 @@ res.animal <- remlf90(fixed  = phe_X ~ 1,
                                      id = 'self'), 
                       data = globulus)
 
+
 ## ----genetic_result-----------------------------------------------------------
 summary(res.animal)
+
 
 ## ----PBV, fig.show = 'hold'---------------------------------------------------
 ## Predicted Breeding Values
@@ -109,6 +129,7 @@ qplot(fitted(res.animal), phe_X,
               col = 'gray')
 
 
+
 ## ----animal-residuals---------------------------------------------------------
 ## Since coordinates have not
 ## been passed before they 
@@ -117,13 +138,16 @@ coordinates(res.animal) <-
   globulus[, c('x', 'y')]
 plot(res.animal, 'resid')
 
+
 ## ----genetic_variogram--------------------------------------------------------
 variogram(res.animal)
+
 
 ## ----variogram-isotropic, echo = FALSE----------------------------------------
 variogram(res.animal, 
           coord = globulus[, c('x', 'y')],
           plot = 'isotropic')
+
 
 ## ----variogram-circle, echo = FALSE-------------------------------------------
 ang <- seq(0, 2*pi, by = pi/6)[- (1+3*(0:4))]
@@ -144,10 +168,12 @@ ggplot(coord, aes(x, y)) +
         axis.title.y = element_blank())
 
 
+
 ## ----variogram-heat, echo = FALSE---------------------------------------------
 variogram(res.animal, 
           coord = globulus[, c('x', 'y')],
           plot = 'heat')
+
 
 ## ----variogram-rect, echo = FALSE---------------------------------------------
 ggplot(coord, aes(x, y)) + 
@@ -161,10 +187,12 @@ ggplot(coord, aes(x, y)) +
         axis.title.y = element_blank())
 
 
+
 ## ----variogram-anisotropic, echo = FALSE--------------------------------------
 variogram(res.animal, 
           coord = globulus[, c('x', 'y')],
           plot = 'aniso')
+
 
 ## ----variogram-direction, echo = FALSE----------------------------------------
 ggplot(coord, aes(x, y)) + 
@@ -176,6 +204,7 @@ ggplot(coord, aes(x, y)) +
   theme_minimal() +
   theme(axis.title.x = element_blank(),
         axis.title.y = element_blank())
+
 
 ## ----spatial-blocks, message = FALSE------------------------------------------
 # The genetic component (DRY)
@@ -191,11 +220,14 @@ res.blk <- remlf90(fixed   = phe_X ~ 1,
                                   id = 'bl'),
                    data    = globulus)
 
+
 ## ----genetic-spatial_result---------------------------------------------------
 summary(res.blk)
 
+
 ## ----genetic-spatial_variogram, fig.width = 6, fig.height = 5, echo = FALSE----
 variogram(res.blk)
+
 
 ## ----splines, message = FALSE-------------------------------------------------
 ## Use the `em` method! `ai` does not like splines
@@ -206,6 +238,7 @@ res.spl  <- remlf90(fixed   = phe_X ~ 1,
                                    coord   = globulus[, c('x','y')]), 
                     data    = globulus, method  = 'em')
 
+
 ## ----globulus-fit, message = FALSE--------------------------------------------
 res.ar1  <- remlf90(fixed   = phe_X ~ 1,
                     random  = ~ gg,
@@ -215,6 +248,7 @@ res.ar1  <- remlf90(fixed   = phe_X ~ 1,
                     data    = globulus)
 
 
+
 ## ----change-residuals, fig.width = 8------------------------------------------
 compare.plots(
   list(`Animal model only` = plot(res.animal, 'residuals'),
@@ -222,10 +256,12 @@ compare.plots(
        `Animal/splines model` = plot(res.spl, 'residuals'),
        `Animal/AR1 model` = plot(res.ar1, 'residuals')))
 
+
 ## ----spatial-components, fig.width = 8----------------------------------------
 compare.plots(list(Blocks  = plot(res.blk, type = 'spatial'),
                    Splines = plot(res.spl, type = 'spatial'),
                    AR1xAR1 = plot(res.ar1, type = 'spatial')))
+
 
 
 ## ----spatial-fullcomponents, fig.width = 8------------------------------------
@@ -234,15 +270,18 @@ compare.plots(list(Blocks  = plot(res.blk, type = 'fullspatial'),
                    AR1xAR1 = plot(res.ar1, type = 'fullspatial')))
 
 
+
 ## ----determine-nknots, fig.width = 5, fig.height = 2, echo = FALSE------------
 ggplot(transform(data.frame(x = 10:1e3),
                  nok = breedR:::determine.n.knots(x)),
        aes(x, nok)) + 
   geom_line()
 
+
 ## ----spatial-exercise, eval = FALSE-------------------------------------------
 # rho.grid <- expand.grid(rho_r = seq(.7, .95, length = 4),
 #                         rho_c = seq(.7, .95, length = 4))
+
 
 ## ----spatial-exercise-1, purl = TRUE, message=FALSE---------------------------
 res.spl99  <- remlf90(fixed  = phe_X ~ 1, random = ~ gg,
@@ -252,15 +291,20 @@ res.spl99  <- remlf90(fixed  = phe_X ~ 1, random = ~ gg,
                                      n.knots = c(9, 9)), 
                       data = globulus, method = 'em')
 
+
 ## ----spatial-exercise-1-results, purl = TRUE, echo = TRUE---------------------
 summary(res.spl)
 summary(res.spl99)
+
 
 ## ----spatial-exercise-2, purl = TRUE------------------------------------------
 qplot(rho_r, rho_c,
       fill = loglik,
       geom = 'tile',
       data = res.ar1$rho)
+
+
+
 
 ## ----spatial-exercise-3, purl = TRUE, message=FALSE---------------------------
 rho.grid <- expand.grid(rho_r = seq(.7, .95, length = 4),
@@ -274,6 +318,7 @@ res.ar.grid  <- remlf90(fixed  = phe_X ~ gg,
                                        rho = rho.grid), 
                         data = globulus)
 summary(res.ar.grid)
+
 
 ## ----competition-data---------------------------------------------------------
 # Simulation parameters
@@ -317,6 +362,7 @@ dat <- subset(simdat,
                 & is.na(simdat$dam)))
 
 
+
 ## ----competition-fit, message = FALSE-----------------------------------------
 system.time(
   res.comp <- remlf90(fixed   = phenotype ~ 1,
@@ -333,6 +379,7 @@ system.time(
                       method = 'em')  # AI diverges
   )
 
+
 ## ----competition-results, results = 'asis', echo = FALSE, fig.width = 3-------
 var.comp <- 
   data.frame(True = c(sigma2_a, sigma2_c, rho, sigma2_s, sigma2_p, sigma2),
@@ -345,6 +392,7 @@ var.comp <-
 
 knitr::kable(var.comp)
 
+
 ## ----competition-results-plot, echo = FALSE-----------------------------------
 labels <- c(paste0(rep('sigma', 5),
                  c('[A]', '[C]', '[S]', '[P]', ''), '^2'),
@@ -355,6 +403,7 @@ ggplot(var.comp, aes(True, Estimated)) +
   geom_abline(intercept = 0, slope = 1, col = 'darkgray') + 
   geom_text(label = labels, parse = TRUE, hjust = -.5) +
   expand_limits(x = 2.4, y = 2.6)
+
 
 
 ## ----competition-exercise-1, purl = TRUE, message=FALSE-----------------------
@@ -370,7 +419,14 @@ pred$direct <- Zd %*% ranef(res.comp)$'genetic_direct'
 ## Otherwise, you get the predicted effect of the neighbours on each
 ## individual.
 pred$comp <- Zd %*% ranef(res.comp)$'genetic_competition'
-pred$pec  <- model.matrix(res.comp)$pec %*% ranef(res.comp)$pec
+
+## Watch out! the pec has one level for each observation, in the order
+## of the data. Take the predictions as they come, to get each
+## individual's own value. If you multiply them by the incidence matrix
+## of the pec, you get the predicted effect of the neighbours on each
+## individual instead.
+pred$pec  <- as.vector(ranef(res.comp)$pec)
+
 
 ## ----competition-exercise-1bis, purl = TRUE, echo = TRUE----------------------
 comp.pred <-
@@ -395,6 +451,9 @@ ggplot(comp.pred,
               col = 'darkgray') +
   facet_grid(~ Component)
 
+
+
+
 ## ----generic-example, message = FALSE-----------------------------------------
 ## Fit a blocks effect using generic
 inc.mat <- model.matrix(~ 0 + bl, globulus)
@@ -404,8 +463,10 @@ res.blg <- remlf90(fixed  = phe_X ~ gg,
                                                cov.mat)),
                    data   = globulus)
 
+
 ## ----summary-generic, echo = FALSE--------------------------------------------
 summary(res.blg)
+
 
 ## ----prediction-remove-measure------------------------------------------------
 rm.idx <- 8
@@ -413,6 +474,7 @@ rm.exp <- with(dat[rm.idx, ],
                phenotype - resid)
 dat.loo <- dat
 dat.loo[rm.idx, 'phenotype'] <- NA
+
 
 ## ----prediction-fit, echo = FALSE, message=FALSE------------------------------
 res.comp.loo <- remlf90(fixed   = phenotype ~ 1,
@@ -427,6 +489,7 @@ res.comp.loo <- remlf90(fixed   = phenotype ~ 1,
                                        rho   = c(.3, .8)),
                         data = dat.loo,
                         method = 'em')  
+
 
 ## ----prediction-validation, echo = FALSE, results='asis'----------------------
 ## compute the predicted effects for the observations
@@ -445,6 +508,7 @@ valid.pred <-
 
 knitr::kable(round(valid.pred, 2))
 
+
 ## ----prediction-exercise-1, purl = TRUE, results = 'asis', echo = -5----------
 pred.BV.mat <- with(ranef(res.comp), 
                     cbind(`genetic_direct`, `genetic_competition`))
@@ -453,6 +517,7 @@ valid.pred$Pred.full <- c(Zd[rm.idx, ] %*% pred.BV.mat,
                           fitted(res.comp)[rm.idx])
 
 knitr::kable(round(valid.pred[,c(1,3,2)], 2))
+
 
 ## ----prediction-exercise-2, purl = TRUE, message = FALSE, echo = 1:4, results = 'asis'----
 rm.idx <- sample(nrow(dat), nrow(dat)/10)
@@ -489,9 +554,11 @@ var.comp <-
 
 knitr::kable(var.comp)
 
+
 ## ----prediction-exercise-3, purl = TRUE---------------------------------------
 true.exp.cv <- with(dat[rm.idx, ], phenotype - resid)
 round(sqrt(mean((fitted(res.comp.cv)[rm.idx] - true.exp.cv)^2)), 2)
+
 
 ## ----multitrait-fit-----------------------------------------------------------
 ## Filter site and select relevant variables
@@ -511,14 +578,17 @@ res <-
     data = dat
   )
 
+
 ## ----multitrait-summary, echo = FALSE-----------------------------------------
 summary(res)
+
 
 ## ----multitrait-genetic-covariances-------------------------------------------
 res$var[["genetic", "Estimated variances"]]
 
 ## Use cov2cor() to compute correlations
 cov2cor(res$var[["genetic", "Estimated variances"]])
+
 
 ## ----multitrait-fixef-ranef---------------------------------------------------
 fixef(res)       ## printed in tabular form, but...
@@ -527,8 +597,10 @@ unclass(fixef(res))  ## actually a matrix of estimates with attribute "se"
 str(ranef(res))
 head(ranef(res)$genetic)
 
+
 ## ----multitrait-blups---------------------------------------------------------
 head(model.matrix(res)$genetic %*% ranef(res)$genetic)
+
 
 ## ----multitrait-var-ini-spec, eval = FALSE------------------------------------
 # initial_covs <- list(
@@ -546,6 +618,7 @@ head(model.matrix(res)$genetic %*% ranef(res)$genetic)
 #     data = dat,
 #     var.ini = list(residual = initial_covs$residual)
 #   )
+
 
 ## ----breedR-options-----------------------------------------------------------
 breedR.getOption()
