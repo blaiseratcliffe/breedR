@@ -1,3 +1,13 @@
+* `coef()` names the levels of the genetic, `pec` and generic effects as
+`ranef()` does: by the code of the individual (for `pec`, of the individual of
+each record) and by the row names of the structure matrix of a generic effect.
+It named them by their row in the backend's solutions file or, in fits that use
+`traits`, by their number within the effect, so looking a breeding value up by
+an individual's code returned the value of another individual. The levels of
+the spatial effect are numbered by position, 1, 2, ..., in the order of the
+columns of its incidence matrix. The values and their order do not change
+(#200)
+
 * `fitted()` names its values by the row names of the data, as `residuals()`
 does, and in multi-trait models also by the names of the traits. It named them
 1, 2, ... by position, so on data whose row names are not 1..n, such as a

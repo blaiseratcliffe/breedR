@@ -431,3 +431,207 @@ test_that("plot() of the random effects draws one point per unnamed level (#177)
   expect_identical(pd$level, 1:3)
   expect_identical(pd$BLUP, c(0.4, 0.5, 0.6))
 })
+
+
+## coef() binds the stored solutions, whose row names are the rows of the
+## backend's solutions file, or 1, 2, ... in a fit that uses `traits`. For
+## the genetic, pec, spatial and generic effects those numbers read as codes
+## of individuals and are not: a lookup of a breeding value by an
+## individual's code returned another individual's value. coef() takes the
+## names of these levels from ranef(), and leaves the values and their order
+## as they were (issue #200).
+
+test_that("coef() names genetic levels by individual and spatial ones by position (#200)", {
+
+  res <- load_res("ped_ar")
+  cf  <- coef(res)
+  rr  <- ranef(res)
+  ng  <- nlevels(res$mf$gg)
+  ni  <- length(rr$genetic)
+  ns  <- ncol(model.matrix(res)$spatial)
+  expect_identical(length(cf), ng + ni + ns)
+
+  ## the same numbers in the same order
+  expect_identical(unname(cf), c(res$fixed$gg[[1]]$value,
+                                 res$ranef$genetic[[1]]$value,
+                                 res$ranef$spatial[[1]]$value))
+
+  ## the fixed effect is named as before
+  expect_identical(names(cf)[seq_len(ng)], paste0('gg.', levels(res$mf$gg)))
+  ## the genetic effect by individual, as in ranef()
+  expect_identical(names(cf)[ng + seq_len(ni)],
+                   paste0('genetic.', names(rr$genetic)))
+  ## and the spatial effect by the position of its levels
+  expect_identical(names(cf)[ng + ni + seq_len(ns)],
+                   paste0('spatial.', seq_len(ns)))
+
+  ## a lookup by an individual's code finds that individual. 'genetic.15'
+  ## used to be the first individual of the pedigree
+  for (id in c('15', '92', '1000', '1'))
+    expect_identical(cf[[paste0('genetic.', id)]], rr$genetic[[id]], info = id)
+})
+
+test_that("coef() keeps the names of a random factor and numbers the spatial levels (#200)", {
+
+  res <- load_res("ar")
+  cf  <- coef(res)
+  gg  <- ranef(res)$gg
+  ns  <- ncol(model.matrix(res)$spatial)
+  expect_identical(length(cf), 1L + length(gg) + ns)
+  expect_identical(unname(cf), c(res$fixed$Intercept[[1]]$value,
+                                 res$ranef$gg[[1]]$value,
+                                 res$ranef$spatial[[1]]$value))
+  expect_identical(names(cf),
+                   c('Intercept', paste0('gg.', levels(res$mf$gg)),
+                     paste0('spatial.', seq_len(ns))))
+})
+
+test_that("coef() names the levels of multi-trait genetic effects by individual (#200)", {
+
+  ## Both fixtures have recoded pedigrees, with two traits
+  for (key in c('mt', 'mtcp')) {
+    res    <- load_res(key)
+    cf     <- coef(res)
+    rr     <- ranef(res)
+    lv     <- levels(res$mf$orig)
+    traits <- names(res$fixed$orig)
+    nf     <- length(traits) * length(lv)
+
+    ## the same numbers in the same order
+    expect_identical(unname(cf),
+                     c(as.vector(fixef(res)$orig),
+                       unlist(lapply(rr, as.vector), use.names = FALSE)),
+                     info = key)
+
+    ## the fixed effect, and the random factor of 'mt', named as before
+    expect_identical(names(cf)[seq_len(nf)],
+                     paste('orig', rep(traits, each = length(lv)), lv,
+                           sep = '.'), info = key)
+
+    ## each random effect: effect, trait, level as in ranef()
+    pos <- nf
+    for (k in names(rr)) {
+      g <- rr[[k]]
+      expect_identical(names(cf)[pos + seq_along(g)],
+                       paste(k, rep(colnames(g), each = nrow(g)), rownames(g),
+                             sep = '.'), info = paste(key, k))
+      pos <- pos + length(g)
+    }
+    expect_identical(pos, length(cf), info = key)
+
+    ## a lookup by an individual's code finds that individual
+    for (k in grep('genetic', names(rr), value = TRUE)) {
+      g <- rr[[k]]
+      for (id in rownames(g)[c(1, 10, nrow(g))])
+        for (tr in traits)
+          expect_identical(cf[[paste(k, tr, id, sep = '.')]], g[id, tr],
+                           info = paste(key, k, tr, id))
+    }
+  }
+})
+
+test_that("coef() names the pec levels by the individual of each record (#200)", {
+
+  for (ntraits in 1:2) {
+    f   <- pec_fit(ntraits)
+    id  <- f$id
+    n   <- length(id)
+    lab <- pedigree_labels(f$ped)
+    p   <- length(lab)
+    cf  <- coef(f$res)
+
+    tr  <- if (ntraits > 1) paste0('y', seq_len(ntraits))
+    nms <- function(k, lev)
+      if (is.null(tr)) paste(k, lev, sep = '.')
+      else paste(k, rep(tr, each = length(lev)), lev, sep = '.')
+    expect_identical(names(cf),
+                     c(nms('genetic_direct', lab),
+                       nms('genetic_competition', lab),
+                       nms('pec', as.character(id))),
+                     info = paste('ntraits', ntraits))
+
+    ## the same numbers in the same order: trait t adds t - 1, computed as
+    ## pec_fit() does
+    by_trait <- function(value)
+      unlist(lapply(seq_len(ntraits), function(t) value + t - 1))
+    expect_identical(unname(cf),
+                     c(by_trait(seq_len(p) / 100), by_trait(seq_len(p) / 10),
+                       by_trait(seq_len(n))),
+                     info = paste('ntraits', ntraits))
+
+    ## tree 26 has the 5th record. 'pec.26' used to be the first record
+    if (ntraits == 1) {
+      expect_identical(cf[['pec.26']], 5)
+    } else {
+      expect_identical(cf[['pec.y1.26']], 5)
+      expect_identical(cf[['pec.y2.26']], 6)
+    }
+  }
+})
+
+test_that("coef() names the levels of a genetic effect restricted by traits by individual (#200)", {
+
+  ## In a fit that uses `traits`, the solutions of each effect are numbered
+  ## 1, 2, ... The pedigree recodes 3, 4, 1, 2 as 1, 2, 3, 4, so each of
+  ## these numbers is the code of another individual.
+  ped <- suppressWarnings(build_pedigree(1:3, data = data.frame(
+    self = c(3, 4, 1, 2), dad = c(0, 0, 3, 3), mum = c(0, 0, 4, 4))))
+  d  <- data.frame(y1 = c(1, 2, 3), y2 = c(3, 2, 4))
+  data <- d   # build.mf() takes the data from a variable called 'data'
+  mf <- build.mf(call('remlf90', fixed = cbind(y1, y2) ~ 1, data = quote(d)))
+  sol <- function(value, rows)
+    data.frame(value = value, s.e. = ifelse(is.na(value), NA_real_, 1),
+               row.names = rows)
+  res <- structure(
+    list(mf = mf,
+         components = list(pedigree = TRUE),
+         effects = list(genetic = effect_group(
+           list(genetic = additive_genetic_animal(ped, c(2, 1, 2))),
+           cov.ini = diag(2), ntraits = 2,
+           trait.active = c(y1 = TRUE, y2 = FALSE))),
+         fixed = list(Intercept = list(y1 = sol(10, '1'), y2 = sol(20, '1'))),
+         ranef = list(genetic = list(
+           y1 = sol(c(0.1, 0.2, 0.3, 0.4), 1:4),
+           y2 = sol(rep(NA_real_, 4), 1:4)))),
+    class = 'remlf90')
+
+  cf <- coef(res)
+  expect_identical(names(cf),
+                   c('Intercept.y1', 'Intercept.y2',
+                     paste('genetic', rep(c('y1', 'y2'), each = 4),
+                           c(3, 4, 1, 2), sep = '.')))
+  expect_identical(unname(cf), c(10, 20, 0.1, 0.2, 0.3, 0.4, NA, NA, NA, NA))
+  expect_identical(cf[['genetic.y1.1']], 0.3)
+})
+
+test_that("coef() names a generic effect by the rows of its structure matrix (#200)", {
+
+  ## Six records on a 3 x 2 grid: a generic effect whose structure matrix
+  ## names its levels, solved in rows 2 to 4, and a spatial effect of a
+  ## single block, whose one coefficient has no level label
+  lv <- c('a', 'b', 'c')
+  cov.mat <- diag(3)
+  dimnames(cov.mat) <- list(lv, lv)
+  coord <- expand.grid(x = 1:3, y = 1:2)
+  res <- structure(
+    list(components = list(pedigree = FALSE, spatial = TRUE),
+         effects = list(
+           g = effect_group(list(generic(incidence = rbind(diag(3), diag(3)),
+                                         covariance = cov.mat)),
+                            cov.ini = 1, ntraits = 1),
+           spatial = effect_group(
+             list(blocks = breedr_blocks(coord, factor(rep(1, 6)))),
+             cov.ini = 1, ntraits = 1)),
+         fixed = list(Intercept = list(
+           data.frame(value = 10, s.e. = 1, row.names = 1))),
+         ranef = list(
+           g = list(data.frame(value = c(0.1, 0.2, 0.3), s.e. = c(1, 2, 3),
+                               row.names = 2:4)),
+           spatial = list(data.frame(value = 0.5, s.e. = 1, row.names = 5)))),
+    class = 'remlf90')
+
+  cf <- coef(res)
+  expect_identical(names(cf), c('Intercept', 'g.a', 'g.b', 'g.c', 'spatial'))
+  expect_identical(unname(cf), c(10, 0.1, 0.2, 0.3, 0.5))
+  expect_identical(cf[['g.b']], 0.2)
+})

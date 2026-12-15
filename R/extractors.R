@@ -95,13 +95,17 @@
 #'   \code{orig.H04.pA}. An effect with a single coefficient, such as the
 #'   intercept or a covariate, has no level label: \code{Intercept},
 #'   \code{x.H04}. For the fixed effects and the terms of \code{random} the
-#'   label is the level of the factor. For the genetic, \code{pec}, spatial
-#'   and generic effects it is a number: the row number of the level in the
-#'   backend's solutions file or, in a fit that uses \code{traits}, the
-#'   number of the level within its effect (1, 2, ...). In neither case is it
-#'   the code of an individual: \code{genetic.15} can be the first individual
-#'   of the pedigree. Use \code{ranef()} to get genetic values by
-#'   individual.}
+#'   label is the level of the factor. For the other random effects it is
+#'   the name of the level in \code{ranef()}: the code of the individual for
+#'   the genetic effects and for \code{pec}, whose levels are the records, so
+#'   that an individual with several records gives its code to each of them;
+#'   the row name of the structure matrix for a generic effect (a generic
+#'   effect whose structure matrix has no row names keeps the row numbers
+#'   \code{ranef()} gives it); and for the spatial effect, whose levels have
+#'   no names in \code{ranef()}, the position of the level (1, 2, ...) in the
+#'   order of the columns of its incidence matrix: \code{genetic.92},
+#'   \code{genetic.H04.92}, \code{spatial.1}. A name that repeats finds its
+#'   first value only.}
 #'
 #'   \item{\code{fitted}}{The fitted values, one per record of \code{data} in
 #'   the order of its rows: a numeric vector, or in multi-trait models a
