@@ -437,7 +437,10 @@ neighbour_residuals <- function(x, decay = 1, coord, z) {
   if (flat(nb.mean[used]))
     stop('The means of the neighbours are all the same: they have no ',
          'correlation with the values.', call. = FALSE)
-  r <- cor(zp[used], nb.mean[used])
+  ## Where long double is no wider than double, cor() warns that the standard
+  ## deviation is zero for values whose squares underflow; the check below
+  ## gives the error for every result that is not a number (#215)
+  r <- suppressWarnings(cor(zp[used], nb.mean[used]))
   if (!is.finite(r))
     stop('The correlation cannot be computed: the values are too small or ',
          'too large for their variance to be a number.', call. = FALSE)
