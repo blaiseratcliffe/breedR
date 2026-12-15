@@ -1,3 +1,10 @@
+* On Linux, downloads of the BLUPF90 programs from UGA no longer need manual
+steps when the system trusts the root of the server's certificate chain. After
+a certificate failure, breedR retries the download once with the intermediate
+certificate that the server leaves out, which it now ships, added to the
+system's CA bundle for that download only. If the download still fails, the
+warning points to docs/linux.md (#116).
+
 * docs/linux.md, the README and `?install_progsf90` describe the UGA server's
 current certificate. Its chain now ends at a root that Linux trust stores
 include, and Linux downloads work once the intermediate certificate the server

@@ -109,31 +109,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # nce.ads.uga.edu sends its certificate without the intermediate that
-      # signed it. Windows fetches the intermediate itself; OpenSSL doesn't, so
-      # every download fails here (#57). Add the issuer the certificate names,
-      # after checking that it chains to a root the runner already trusts.
-      # Does nothing once the server sends the full chain.
-      - name: Trust the UGA server's intermediate certificate
-        run: |
-          host=nce.ads.uga.edu
-          if curl -fsS -o /dev/null "https://$host/"; then
-            echo "The chain already verifies."
-            exit 0
-          fi
-          d=$(mktemp -d)
-          openssl s_client -connect "$host:443" -servername "$host" </dev/null 2>/dev/null |
-            openssl x509 -out "$d/server.pem"
-          url=$(openssl x509 -in "$d/server.pem" -noout -ext authorityInfoAccess |
-            sed -n 's/^ *CA Issuers - URI:\(.*\)$/\1/p' | head -n 1)
-          echo "Issuer: $url"
-          curl -fsSL "$url" -o "$d/issuer.der"
-          openssl x509 -inform DER -in "$d/issuer.der" -out "$d/issuer.pem"
-          openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt "$d/issuer.pem"
-          sudo cp "$d/issuer.pem" /usr/local/share/ca-certificates/uga-issuer.crt
-          sudo update-ca-certificates
-          curl -fsS -o /dev/null "https://$host/"
-
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: release
@@ -161,6 +136,57 @@ jobs:
         shell: Rscript {0}
         run: |
           install.packages(".", repos = NULL, type = "source", INSTALL_opts = "--no-multiarch")
+
+      # Before the fallback below changes the trust store: breedR's own retry
+      # with the intermediate it ships must have made the install-time
+      # download work, and must fetch another program now (#116). Reported as
+      # an error annotation, not a failed step, so the model tests still run.
+      - name: Check breedR's automatic certificate fix
+        shell: Rscript {0}
+        run: |
+          options(warn = 1)
+          bin <- system.file("bin", "blupf90+", package = "breedR")
+          if (!nzchar(bin))
+            cat("::error::The install-time download of blupf90+ failed:",
+                "breedR's certificate retry did not work (#116)\n")
+          d <- tempfile()
+          ok <- breedR:::retrieve_bin_direct(
+            "renumf90",
+            url = file.path(breedR:::breedr_progsf90_repo(), "Linux", "64bit"),
+            dest = d, platform = "linux")
+          if (!isTRUE(ok))
+            cat("::error::retrieve_bin_direct() could not fetch renumf90:",
+                "breedR's certificate retry did not work (#116)\n")
+          if (!is.na(Sys.getenv("CURL_CA_BUNDLE", unset = NA)))
+            cat("::error::CURL_CA_BUNDLE was left set after the download\n")
+          unlink(d, recursive = TRUE)
+
+      # Fallback for when the certificate breedR ships goes stale (#116).
+      # nce.ads.uga.edu sends its certificate without the intermediate that
+      # signed it. Windows fetches the intermediate itself; OpenSSL doesn't, so
+      # every download fails here (#57). Add the issuer the certificate names,
+      # after checking that it chains to a root the runner already trusts, so
+      # the model tests below still run. Does nothing once the server sends
+      # the full chain.
+      - name: Trust the UGA server's intermediate certificate
+        run: |
+          host=nce.ads.uga.edu
+          if curl -fsS -o /dev/null "https://$host/"; then
+            echo "The chain already verifies."
+            exit 0
+          fi
+          d=$(mktemp -d)
+          openssl s_client -connect "$host:443" -servername "$host" </dev/null 2>/dev/null |
+            openssl x509 -out "$d/server.pem"
+          url=$(openssl x509 -in "$d/server.pem" -noout -ext authorityInfoAccess |
+            sed -n 's/^ *CA Issuers - URI:\(.*\)$/\1/p' | head -n 1)
+          echo "Issuer: $url"
+          curl -fsSL "$url" -o "$d/issuer.der"
+          openssl x509 -inform DER -in "$d/issuer.der" -out "$d/issuer.pem"
+          openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt "$d/issuer.pem"
+          sudo cp "$d/issuer.pem" /usr/local/share/ca-certificates/uga-issuer.crt
+          sudo update-ca-certificates
+          curl -fsS -o /dev/null "https://$host/"
 
       - name: Install BLUPF90 binaries (base + genomic + renumf90)
         shell: Rscript {0}

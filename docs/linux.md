@@ -1,10 +1,10 @@
 # breedR on Linux
 
-Two things get in the way of the BLUPF90 programs on Linux: the download from UGA fails until you add a certificate the server leaves out, and most binaries need the Intel MKL runtime to start.
+Two things can get in the way of the BLUPF90 programs on Linux: the UGA server leaves out a certificate that the download needs, and most binaries need the Intel MKL runtime to start.
 
 ## Downloads from UGA fail (TLS)
 
-Downloads from nce.ads.uga.edu fail on Linux with an SSL certificate error, such as `status was 'SSL peer certificate or SSH remote key was not OK'`. This affects the download during package installation, and `install_progsf90()`, `install_genomic_programs()` and `install_renumf90()`. Windows is not affected. macOS is untested. Progress is tracked in [#116](https://github.com/blaiseratcliffe/breedR/issues/116).
+Without help, downloads from nce.ads.uga.edu fail on Linux with an SSL certificate error, such as `status was 'SSL peer certificate or SSH remote key was not OK'`. This affects the download during package installation, and `install_progsf90()`, `install_genomic_programs()` and `install_renumf90()`. breedR now works around it (below), so on most systems you need do nothing. Windows is not affected. macOS is untested. Progress is tracked in [#116](https://github.com/blaiseratcliffe/breedR/issues/116).
 
 The server sends only its own certificate, without the intermediate certificate that links it to a trusted root. Browsers and Windows fetch a missing intermediate themselves. OpenSSL-based clients on Linux, R's `download.file()` among them, do not, so they cannot verify the chain. The chain as checked on 2026-12-14:
 
@@ -14,7 +14,9 @@ nce.ads.uga.edu                                  (expires 2027-05-28)
   issued by: SSL.com TLS RSA Root CA 2022        (in Mozilla's root store)
 ```
 
-The fix is to fetch the intermediate that the server's certificate names, check that it chains to a root your system already trusts, and give it to R. A checked intermediate adds no trust of its own: it is accepted only because a root you already trust signed it. The steps below were checked on Ubuntu 24.04 with R 4.5.3. They need `openssl` (1.1.1 or later) and `curl`.
+breedR ships a copy of `SSL.com TLS Issuing RSA CA R1`. When a download fails with a certificate error, breedR retries it once with a temporary CA bundle made of your system's bundle (or the one `CURL_CA_BUNDLE` names) and that intermediate, but only if the bundle already contains `SSL.com TLS RSA Root CA 2022`. So the retry trusts nothing your system does not already trust, and the host name is still checked. The temporary bundle is used for that one download and then removed; your trust store and `CURL_CA_BUNDLE` are left as they were. breedR looks for the system bundle at `/etc/ssl/certs/ca-certificates.crt`, `/etc/pki/tls/certs/ca-bundle.crt`, `/etc/ssl/ca-bundle.pem` and `/etc/ssl/cert.pem`.
+
+If the download still fails, the warning points to this page. That happens if your system does not trust SSL.com's root, if it keeps its bundle elsewhere, or if UGA has changed certificate authority since this version of breedR. The manual fix is then to fetch the intermediate that the server's certificate names, check that it chains to a root your system already trusts, and give it to R. A checked intermediate adds no trust of its own: it is accepted only because a root you already trust signed it. The steps below were checked on Ubuntu 24.04 with R 4.5.3. They need `openssl` (1.1.1 or later) and `curl`.
 
 ```sh
 host=nce.ads.uga.edu
