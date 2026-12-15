@@ -1,3 +1,6 @@
+* Spatial metagene subsets with no founders can now be converted to data frames
+and subset again. Coordinates also stay aligned when founders are reordered (#182).
+
 * New function `neighbour_residuals()` pairs the residual of each tree of a
 fitted model with the weighted mean of the residuals of its neighbours in the
 eight directions, weighted by distance as in the competition model, and gives

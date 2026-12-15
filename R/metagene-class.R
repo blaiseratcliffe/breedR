@@ -324,6 +324,26 @@ nindividuals.metagene <- function(x, exclude.founders = FALSE, ...) {
 }
 
 
+# Coordinates are stored in non-founder data order. Place the missing rows at
+# the actual founder positions, which may have changed during subsetting.
+metagene_row_coordinates <- function(x) {
+  offspring <- which(x$gen != 0)
+  if (!length(offspring)) {
+    return(matrix(NA_real_, nrow(x$Data), 2L,
+                  dimnames = list(NULL, c("irow", "icol"))))
+  }
+
+  points <- coordinates(x)
+  if (nrow(points) != length(offspring)) {
+    stop("The metagene object holds ", nrow(points), " positions for ",
+         length(offspring), " non-founders.", call. = FALSE)
+  }
+  coord <- matrix(NA_real_, nrow(x$Data), ncol(points),
+                  dimnames = list(NULL, colnames(points)))
+  coord[offspring, ] <- points
+  coord
+}
+
 #' Coerce to a data.frame
 #' 
 #' This function returns the data frame with the pedigree and phenotypes of the
@@ -348,9 +368,7 @@ as.data.frame.metagene <- function(x, ..., exclude.founders = TRUE) {
   
   # If it has a spatial structure, add coordinates as columns
   if('spatial' %in% names(y))
-    dat = data.frame(rbind(matrix(NA, sum(y$gen==0), 2), 
-                           coordinates(y)), 
-                     y$Data)
+    dat = data.frame(metagene_row_coordinates(y), y$Data)
   else dat = y$Data
   
   return(dat)
@@ -392,9 +410,7 @@ NULL
 #' @rdname Extract.metagene
 #' @export
 "[.metagene" <- function(x, ...) {
-  founders.idx <- which(x$gen==0)
-  nothing = matrix(NA, max(founders.idx), 2)
-  coord <- rbind(nothing, coordinates(x))
+  coord <- metagene_row_coordinates(x)
   Data.subset <- "[.data.frame"(cbind(coord, x$Data), ...)
   # update items
   y <- x
