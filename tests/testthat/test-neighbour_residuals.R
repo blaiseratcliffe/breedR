@@ -518,6 +518,24 @@ test_that("inputs that cannot be paired are refused", {
                      silent = TRUE), NA)
 })
 
+test_that("a correlation that cannot be computed gives only breedR's error", {
+  ## Where long double is no wider than double (arm64), the sums of squares
+  ## of values near 1e-200 underflow, and cor() warns that the standard
+  ## deviation is zero before returning NA (#215). Mock that here, as the
+  ## real cor() does not do it on x86-64.
+  local_mocked_bindings(cor = function(x, y, ...) {
+    warning('the standard deviation is zero')
+    NA_real_
+  })
+  coord <- expand.grid(x = 1:6, y = 1:6)
+  set.seed(157)
+  z <- rnorm(36)
+  expect_warning(
+    expect_error(neighbour_residuals(coord = coord, z = z),
+                 'The correlation cannot be computed'),
+    NA)
+})
+
 test_that("positions off the grid are refused, not given other neighbours", {
   ## A position half a step off its line passes the check of regular spacing
   ## on a grid of this size and halves the spacing of the grid that is built
