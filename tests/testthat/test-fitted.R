@@ -2,7 +2,7 @@ context("fitted()")
 
 ## A fit built by hand, without the backend: an intercept and a random
 ## effect of 'group', with given estimates
-fit_group <- function(data, fixed, intercept, u, traits = NULL) {
+fit_group <- function(data, fixed, intercept, u) {
   mf <- build.mf(call('remlf90', fixed = fixed, random = ~ group,
                       data = quote(data)))
   ntraits <- length(intercept)
