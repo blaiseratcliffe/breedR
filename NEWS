@@ -1,3 +1,9 @@
+* docs/linux.md, the README and `?install_progsf90` describe the UGA server's
+current certificate. Its chain now ends at a root that Linux trust stores
+include, and Linux downloads work once the intermediate certificate the server
+leaves out is added; docs/linux.md shows how, for R only or for the whole
+system (#116).
+
 * Spatial metagene subsets with no founders can now be converted to data frames
 and subset again. Coordinates also stay aligned when founders are reordered (#182).
 
