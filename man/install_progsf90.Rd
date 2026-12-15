@@ -35,8 +35,9 @@ OpenMP runtime libraries (\code{libmkl_intel_lp64.so.2},
 \code{libiomp5.so}), which this function does not install. See
 \url{https://github.com/blaiseratcliffe/breedR/blob/main/docs/linux.md}
 for how to obtain them (e.g. from Intel's PyPI wheels) and put them on
-\code{LD_LIBRARY_PATH}. Downloads from the UGA server currently fail on
-Linux with an SSL certificate error, because the server's certificate
-chain ends at a root that most Linux trust stores do not include; see
+\code{LD_LIBRARY_PATH}. Downloads from the UGA server fail on Linux with
+an SSL certificate error, because the server does not send the
+intermediate certificate of its chain. The same page shows how to add it;
+the problem is tracked in
 \url{https://github.com/blaiseratcliffe/breedR/issues/116}.
 }
