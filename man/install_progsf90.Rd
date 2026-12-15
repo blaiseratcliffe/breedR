@@ -35,9 +35,13 @@ OpenMP runtime libraries (\code{libmkl_intel_lp64.so.2},
 \code{libiomp5.so}), which this function does not install. See
 \url{https://github.com/blaiseratcliffe/breedR/blob/main/docs/linux.md}
 for how to obtain them (e.g. from Intel's PyPI wheels) and put them on
-\code{LD_LIBRARY_PATH}. Downloads from the UGA server fail on Linux with
-an SSL certificate error, because the server does not send the
-intermediate certificate of its chain. The same page shows how to add it;
-the problem is tracked in
-\url{https://github.com/blaiseratcliffe/breedR/issues/116}.
+\code{LD_LIBRARY_PATH}. The UGA server does not send the intermediate
+certificate of its chain, so on Linux the download fails with an SSL
+certificate error. breedR then retries it once with that intermediate
+added, if the system's CA bundle already contains the root that signed it
+(SSL.com TLS RSA Root CA 2022). The retry changes neither the system's
+trust store nor \code{CURL_CA_BUNDLE}. If the download still fails, for
+example because UGA has changed certificate authority, the same page shows
+how to add the intermediate by hand
+(\url{https://github.com/blaiseratcliffe/breedR/issues/116}).
 }
