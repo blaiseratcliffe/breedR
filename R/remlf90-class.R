@@ -1534,8 +1534,13 @@ fitted.remlf90 <- function (object, ...) {
   # Linear Predictor / Fitted Values
   ndim <- length(dim(comp.mat))
   eta <- rowSums(comp.mat, dims = ndim - 1)
-  if (restricted)
-    dimnames(eta) <- dimnames(as.matrix(model.response(object$mf)))
+  ## The products above are named by position; name the values by the
+  ## records of the data, as residuals() are (#198)
+  response <- model.response(object$mf)
+  if (is.matrix(eta))
+    dimnames(eta) <- dimnames(as.matrix(response))
+  else
+    names(eta) <- names(response)
 
   return(eta)
 }

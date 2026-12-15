@@ -1,3 +1,9 @@
+* `fitted()` names its values by the row names of the data, as `residuals()`
+does, and in multi-trait models also by the names of the traits. It named them
+1, 2, ... by position, so on data whose row names are not 1..n, such as a
+subset, looking a fitted value up by row name returned the value of another
+record. The values and their order do not change (#198)
+
 * On Linux, downloads of the BLUPF90 programs from UGA no longer need manual
 steps when the system trusts the root of the server's certificate chain. After
 a certificate failure, breedR retries the download once with the intermediate
