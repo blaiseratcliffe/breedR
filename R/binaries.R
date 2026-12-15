@@ -386,6 +386,7 @@ uga_root_b64 <- paste0(
   "r5nsLFR+jM4uElZI7xc7P0peYNLcdDa8pUNjyw9bowJWCZ4kLOGGgYz+qxcs+sji",
   "Mho6/4UIyYOf8kpIEFR3N+2ivEC+5BB09+Rbu7nzifmPQdjH5FCQNYA+HLhNkNPU",
   "98OwoX6EyneSMSy4kLGCenROmxMmtNVQZlR4rmA=")
+
 ## One download.file() call with retrieve_bin_direct()'s arguments. Its
 ## warnings are collected (and muffled) rather than raised, so that the
 ## caller can tell a certificate failure apart and raise the warnings of the
@@ -481,12 +482,17 @@ retrieve_bin_direct <- function(f, url, dest, platform = breedR.os.type()) {
   # The UGA server leaves out the intermediate certificate of its chain
   # (issue #116). After a certificate failure, retry once with it added, if
   # the system already trusts the root that signed it. Not on Windows, where
-  # the system fetches missing intermediates itself.
+  # the system fetches missing intermediates itself. If the retry's bundle
+  # cannot be built (the bundle became unreadable, or tempdir() is not
+  # writable), keep the first attempt's failure.
   if (!is.null(res$error) && is_certificate_failure(res$warnings) &&
       !breedR.os("windows")) {
     base <- trusted_ca_bundle()
     if (!is.na(base))
-      res <- with_uga_ca_bundle(base, download_bin_once(file.path(url, f), destf))
+      res <- tryCatch(
+        suppressWarnings(
+          with_uga_ca_bundle(base, download_bin_once(file.path(url, f), destf))),
+        error = function(e) res)
   }
 
   # Raise the warnings of the attempt kept, as download.file() would have.

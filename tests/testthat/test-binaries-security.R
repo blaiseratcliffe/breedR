@@ -418,3 +418,93 @@ test_that("the shipped certificates are well formed (#116)", {
   expect_gt(nchar(uga_root_b64), 1000)
   expect_match(uga_root_b64, "^[A-Za-z0-9+/]+=*$")
 })
+
+test_that("a retry whose bundle cannot be built falls back to the first failure (#116)", {
+  old <- Sys.getenv("CURL_CA_BUNDLE", unset = NA)
+  Sys.unsetenv("CURL_CA_BUNDLE")
+  on.exit(restore_ca_bundle(old), add = TRUE)
+
+  ## The bundle chosen for the retry is gone by the time it is copied.
+  gone <- tempfile(fileext = ".pem")
+  temp_bundles <- function() list.files(tempdir(), "^breedR-ca-")
+  before <- temp_bundles()
+  state <- new.env()
+  local_mocked_bindings(download.file = fake_curl(state), .package = "utils")
+  local_mocked_bindings(breedR.os = function(type) type == "linux",
+                        trusted_ca_bundle = function() gone,
+                        .package = "breedR")
+
+  dest <- tempfile()
+  on.exit(unlink(dest, recursive = TRUE), add = TRUE)
+  res <- collect_warnings(
+    retrieve_bin_direct("blupf90+", url = "https://example.org",
+                        dest = dest, platform = "linux"))
+
+  expect_false(res$value)
+  expect_equal(state$n, 1L)
+  expect_length(res$warnings, 2)
+  expect_equal(res$messages[1],
+               paste0("URL 'https://example.org/blupf90+': status was '",
+                      cert_status, "'"))
+  expect_match(res$messages[2],
+               "^Download of blupf90\\+ failed: cannot open URL 'https://example.org/blupf90\\+'")
+  expect_match(res$messages[2], "docs/linux.md", fixed = TRUE)
+  expect_true(is.na(Sys.getenv("CURL_CA_BUNDLE", unset = NA)))
+  expect_equal(temp_bundles(), before)
+})
+
+test_that("an empty CURL_CA_BUNDLE is treated as unset, and kept as it was (#116)", {
+  old <- Sys.getenv("CURL_CA_BUNDLE", unset = NA)
+  on.exit(restore_ca_bundle(old), add = TRUE)
+
+  ## On Windows, setting a variable to "" unsets it, so there the variable is
+  ## unset before and after; elsewhere it is set but empty before and after.
+  Sys.setenv(CURL_CA_BUNDLE = "")
+  before <- Sys.getenv("CURL_CA_BUNDLE", unset = NA)
+
+  system_bundle <- fake_ca_bundle(with_root = TRUE)
+  state <- new.env()
+  local_mocked_bindings(download.file = fake_curl(state), .package = "utils")
+  local_mocked_bindings(breedR.os = function(type) type == "linux",
+                        system_ca_bundles = function() system_bundle,
+                        .package = "breedR")
+
+  dest <- tempfile()
+  on.exit(unlink(dest, recursive = TRUE), add = TRUE)
+  res <- collect_warnings(
+    retrieve_bin_direct("blupf90+", url = "https://example.org",
+                        dest = dest, platform = "linux"))
+
+  expect_true(res$value)
+  expect_equal(state$n, 2L)
+  expect_true(any(grepl("MIIBSYSTEMAAAA", state$bundle_text[[2]], fixed = TRUE)))
+  expect_identical(Sys.getenv("CURL_CA_BUNDLE", unset = NA), before)
+  if (.Platform$OS.type != "windows")
+    expect_identical(Sys.getenv("CURL_CA_BUNDLE", unset = NA), "")
+})
+
+test_that("a CURL_CA_BUNDLE naming a missing file falls back to the system bundle (#116)", {
+  old <- Sys.getenv("CURL_CA_BUNDLE", unset = NA)
+  on.exit(restore_ca_bundle(old), add = TRUE)
+
+  missing_bundle <- tempfile(fileext = ".pem")
+  Sys.setenv(CURL_CA_BUNDLE = missing_bundle)
+
+  system_bundle <- fake_ca_bundle(with_root = TRUE)
+  state <- new.env()
+  local_mocked_bindings(download.file = fake_curl(state), .package = "utils")
+  local_mocked_bindings(breedR.os = function(type) type == "linux",
+                        system_ca_bundles = function() system_bundle,
+                        .package = "breedR")
+
+  dest <- tempfile()
+  on.exit(unlink(dest, recursive = TRUE), add = TRUE)
+  res <- collect_warnings(
+    retrieve_bin_direct("blupf90+", url = "https://example.org",
+                        dest = dest, platform = "linux"))
+
+  expect_true(res$value)
+  expect_equal(state$n, 2L)
+  expect_true(any(grepl("MIIBSYSTEMAAAA", state$bundle_text[[2]], fixed = TRUE)))
+  expect_equal(Sys.getenv("CURL_CA_BUNDLE"), missing_bundle)
+})
