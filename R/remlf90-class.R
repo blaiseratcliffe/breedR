@@ -1482,8 +1482,35 @@ coef.remlf90 <- function(object, ...) {
       splat(rbind)(lapply(object$fixed, splat(rbind))),
       splat(rbind)(lapply(object$ranef, splat(rbind)))
     )
+  nm <- rownames(ans)
 
-  return(structure(ans[, "value"], names = rownames(ans)))
+  ## The row names of the random effects are their rows in the solutions
+  ## file, or 1, 2, ... in a fit with `traits`: for the genetic, pec, spatial
+  ## and generic effects they read as codes of individuals and are not. Name
+  ## each level as ranef() does instead, by effect, trait (if several) and
+  ## level, in the order of the rows bound above. Unnamed levels (spatial)
+  ## are numbered by position. A single level has no level label (#200)
+  if (length(object$ranef)) {
+    re <- ranef(object)
+    rnm <- unlist(lapply(names(object$ranef), function(k) {
+      sol  <- object$ranef[[k]]               # one data frame per trait
+      nlev <- nrow(sol[[1]])
+      lab  <- k
+      if (!is.null(names(sol)))
+        lab <- paste(lab, rep(names(sol), each = nlev), sep = '.')
+      if (nlev > 1L) {
+        lev <- if (is.matrix(re[[k]])) rownames(re[[k]]) else names(re[[k]])
+        if (is.null(lev)) lev <- seq_len(nlev)
+        stopifnot(length(lev) == nlev)
+        lab <- paste(lab, rep(lev, length(sol)), sep = '.')
+      }
+      lab
+    }), use.names = FALSE)
+    stopifnot(length(rnm) <= length(nm))
+    nm[length(nm) - length(rnm) + seq_along(rnm)] <- rnm
+  }
+
+  return(structure(ans[, "value"], names = nm))
 }
 
 #' @rdname extractors
