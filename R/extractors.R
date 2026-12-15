@@ -116,10 +116,9 @@
 #'   to that trait. A record with a missing response has a fitted value like
 #'   any other.
 #'
-#'   Take the values by position. Unless the fit uses \code{traits}, they are
-#'   named by the position of the record (1, 2, ...) and not by the row names
-#'   of \code{data}, and the two differ whenever \code{data} is, for example,
-#'   a subset of a larger data frame.}
+#'   The values are named by the row names of \code{data}, as the residuals
+#'   are, and in multi-trait models the matrix has those row names and the
+#'   names of the traits as column names.}
 #'
 #'   \item{\code{residuals}}{The response minus the fitted values, with the
 #'   shape of \code{fitted()}: a numeric vector named by the row names of

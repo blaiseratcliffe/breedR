@@ -318,8 +318,8 @@ test_that("row names of the data other than 1..n do not move the pairs", {
   expect_equal(unname(e), d$phe - 0.25)
   expect_identical(names(e), rownames(d))
   expect_false(identical(names(e), as.character(1:20)))
-  ## fitted() names the same records by position (#198)
-  expect_identical(names(fitted(fit)), as.character(1:20))
+  ## fitted() names the same records by row name (#198)
+  expect_identical(names(fitted(fit)), rownames(d))
 
   nr <- neighbour_residuals(fit, coord = d[, c('x', 'y')])
   expect_pairs(nr, d[, c('x', 'y')], unname(e))
