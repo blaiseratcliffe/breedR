@@ -320,6 +320,40 @@ test_that("postgsf90 works on a fit with OPTION missing (#121)", {
                tolerance = 1e-5)
 })
 
+test_that("a later postgsf90() call does not return an earlier call's windows (#223)", {
+  win_snp <- file.path(tempdir(), "test_gwas_windows_snp.txt")
+  write_snp_file(Gmat, ids = gen_ids, file = win_snp)
+  file.remove(list.files(dirname(win_snp), pattern = "_XrefID$",
+                         full.names = TRUE))
+  res.win <- suppressMessages(
+    remlf90(fixed = phe_X ~ gg,
+            genetic = list(model = 'add_animal',
+                           pedigree = globulus[, 1:3], id = 'self'),
+            genomic = list(snp_file = win_snp, verify_parentage = 0L,
+                           save_ginverse = TRUE),
+            data = globulus))
+  d <- res.win$reml$dir
+
+  ## Asked for windows, postGSf90 writes them: one row per line of its file
+  w <- postgsf90(res.win, windows_variance = 10)
+  expect_gt(NROW(w$windows), 0L)
+  expect_equal(NROW(w$windows),
+               length(readLines(file.path(d, "windows_variance"))))
+  expect_equal(NROW(w$snp_variance), nsnp)
+
+  ## Not asked, it writes none of the window files, and the variance its
+  ## snp_sol attributes to each SNP is 0
+  p <- postgsf90(res.win)
+  sol <- utils::read.table(file.path(d, "snp_sol"), header = TRUE)
+  expect_equal(sol$variance_explained, rep(0, nsnp))
+  expect_false(any(file.exists(
+    file.path(d, c("windows_variance", "windows_segment", "chrsnpvar")))))
+  ## so the earlier call's windows are not returned as this call's
+  expect_null(p$windows)
+  expect_null(p$window_segments)
+  expect_null(p$snp_variance)
+})
+
 test_that("postgsf90 refuses a fit made without save_ginverse", {
   ng_snp <- file.path(tempdir(), "test_nogwas_snp.txt")
   write_snp_file(Gmat, ids = gen_ids, file = ng_snp)

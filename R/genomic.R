@@ -931,9 +931,11 @@ postgsf90 <- function(model,
          "See ?install_genomic_programs", call. = FALSE)
 
   ## Outputs of an earlier call on this model that this one may not rewrite.
-  ## parse_postgsf90() reads chrsnp_pval whenever it exists, predf90() reads
-  ## snp_var_*, and a stale xx_ija would hide a BLUP pass that failed.
-  unlink(c(file.path(tmpdir, c("chrsnp_pval", "xx_ija")),
+  ## parse_postgsf90() reads chrsnp_pval and the windows files whenever they
+  ## exist, predf90() reads snp_var_*, and a stale xx_ija would hide a BLUP pass
+  ## that failed.
+  unlink(c(file.path(tmpdir, c("chrsnp_pval", "xx_ija", "windows_variance",
+                               "windows_segment", "chrsnpvar")),
            list.files(tmpdir, "^snp_var_", full.names = TRUE)))
 
   par_lines <- readLines(file.path(tmpdir, "parameters"))
