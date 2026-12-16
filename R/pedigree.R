@@ -259,9 +259,13 @@ check_pedigree <- function(ped) {
   # otherwise flag genuinely-consecutive codes as non-consecutive.
   # as.integer() cut a code that is not a whole number to its integer part,
   # so 1, 2, 3.5 passed as 1, 2, 3 (#244)
-  codes_consec <- identical(as.integer(ped[ord_codes, 1]),
-                            as.integer(seq(rg_codes[1], rg_codes[2]))) &&
-    rg_codes[1] == 1 && !anyNA(whole_codes(ped[, 1]))
+  # seq() comes last, once the codes are whole and within the integer range:
+  # from a code beyond that range, or a first code that is not whole,
+  # as.integer() of it was a vector as long as the range of the codes, 12 GB
+  # for a code of 3e9, built before the codes were found not consecutive (#254)
+  codes_consec <- rg_codes[1] == 1 && !anyNA(whole_codes(ped[, 1])) &&
+    identical(as.integer(ped[ord_codes, 1]),
+              as.integer(seq(rg_codes[1], rg_codes[2])))
   
   return(c(full_ped     = full_ped,
            offsp_follows = offsp_follows,
