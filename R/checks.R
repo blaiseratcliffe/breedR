@@ -229,6 +229,25 @@ check_genetic <- function(model = c('add_animal', 'competition'),
     mc$coordinates <- normalise_coordinates(coordinates,
                                             where = 'genetic component')
 
+    ## A record without coordinates has no position: it has no neighbours
+    ## and is nobody's neighbour. That leaves the fit unchanged only for a
+    ## record without a phenotype, such as a founder that
+    ## breedR.sample.phenotype() returns (#179). A record with a phenotype
+    ## needs both coordinates, and one with a single coordinate missing is
+    ## refused even without a phenotype: it may stand somewhere and compete.
+    nopos <- !stats::complete.cases(mc$coordinates)
+    half <- xor(is.na(mc$coordinates[[1]]), is.na(mc$coordinates[[2]]))
+    bad <- half
+    if (any(nopos) && NROW(response) == nrow(mc$coordinates))
+      bad <- bad | (nopos & rowSums(!is.na(as.matrix(response))) > 0)
+    if (any(bad)) {
+      rows <- which(bad)
+      stop('In the competition model each record needs both coordinates, ',
+           'or neither if it has no phenotype, but some records have a ',
+           'missing coordinate (rows ', toString(utils::head(rows, 10L)),
+           if (length(rows) > 10L) ', ...', ' of coord).', call. = FALSE)
+    }
+
     ## Each position holds one individual (#191). competition() places one
     ## record per cell, so of the records of different individuals at one
     ## position all but the last would be nobody's neighbour. Repeated

@@ -275,7 +275,12 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   its labels, and a factor label or character value that is not a number is
   refused. Each position holds one individual: records of different
   individuals at the same position are refused, while an individual may
-  have several records (e.g. repeated measures) at its own position.
+  have several records (e.g. repeated measures) at its own position. A
+  record with a phenotype (in a multi-trait model, any trait observed)
+  needs both coordinates. A record without a
+  phenotype has both coordinates or neither: with neither, as the founders
+  that \code{breedR.sample.phenotype()} returns, it has no position, so it
+  has no neighbours and is nobody's neighbour.
   \item \code{competition_decay} a positive 
   number. The intensity of competition is weighted by the distance according 
   to \eqn{1/d^\alpha}. This element specifies the exponent \eqn{\alpha} to be

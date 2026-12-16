@@ -1,4 +1,12 @@
 * A competition model (`genetic = list(model = 'competition')` in `remlf90()` and
+`gibbsf90()`) now accepts records with neither a phenotype nor coordinates, such
+as the founders that `breedR.sample.phenotype()` returns, so its output can be
+fitted as returned: such a record has no neighbours and is nobody's neighbour, so
+it does not change the model fitted to the other records. A record with a
+phenotype and a missing coordinate, or with only one of its two coordinates, is
+refused, and the message names its rows. Both used to stop with "NAs are not
+allowed in subscripted assignments" (#179)
+* A competition model (`genetic = list(model = 'competition')` in `remlf90()` and
 `gibbsf90()`) can now be fitted when the last record of the data is a tree with no
 neighbour. It stopped with "Non conforming incidence and structure matrices", while
 the same records in another order fitted. Fits that ran before are unchanged (#208)
