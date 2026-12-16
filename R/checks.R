@@ -622,7 +622,9 @@ validate_generic_element <- function(incidence,
 #' 
 #' If checks succeed, returns a complete normalised specification.
 #' 
-#' @param x matrix-like object to be checked
+#' @param x matrix-like object to be checked. Factor and character columns are
+#'   read by their values; a value that is not a number is refused, a missing
+#'   or blank one is left NA.
 #' @param where string. Model component where coordinates were specified. For 
 #'   error messages only. E.g. \code{where = 'genetic component'}.
 #'   
@@ -634,6 +636,27 @@ normalise_coordinates <- function (x, where = '') {
   if (inherits(coord, 'try-error') || !is.data.frame(coord))
     stop(paste('Argument coordinates in the', where,
               'not coercible to a data.frame'))
+
+  ## A factor holds the coordinates in its labels: as.numeric() alone returns
+  ## its level codes, which close the gaps of the grid (#139). A label or a
+  ## character value that is not a number is refused. A missing value (NA, or
+  ## a blank string, which as.numeric() reads as NA) is left missing.
+  for (j in seq_along(coord)) {
+    v <- coord[[j]]
+    if (!is.factor(v) && !is.character(v)) next
+    if (is.factor(v)) v <- levels(v)[v]
+    num <- suppressWarnings(as.numeric(v))
+    bad <- is.na(num) & !is.nan(num) & !is.na(v) & !grepl('^[[:space:]]*$', v)
+    if (any(bad)) {
+      bad_v <- unique(v[bad])
+      stop('Argument coordinates in the ', where, ": column '",
+           names(coord)[j], "' has values that are not numbers: ",
+           toString(paste0("'", utils::head(bad_v, 10L), "'")),
+           if (length(bad_v) > 10L) ', ...',
+           call. = FALSE)
+    }
+    coord[[j]] <- num
+  }
 
   ## Recast to data.frame. If nrow(coord) == 1, vapply returns
   ## a named vector, not a data.frame. E.g.:

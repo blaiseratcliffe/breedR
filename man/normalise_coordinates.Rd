@@ -7,7 +7,9 @@
 normalise_coordinates(x, where = "")
 }
 \arguments{
-\item{x}{matrix-like object to be checked}
+\item{x}{matrix-like object to be checked. Factor and character columns are
+read by their values; a value that is not a number is refused, a missing
+or blank one is left NA.}
 
 \item{where}{string. Model component where coordinates were specified. For 
 error messages only. E.g. \code{where = 'genetic component'}.}
