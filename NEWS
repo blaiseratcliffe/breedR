@@ -12,8 +12,14 @@ size of the rounding error and asked for billions of grid lines until memory
 ran out (#209). Both apply to the competition, AR, blocks and splines models,
 `variogram()` and `neighbour_residuals()`. A grid with an empty line and a
 spacing that is not exact in binary, such as 0.7, is now built; it was refused
-with "There is a hole ..." or "factor level ... is duplicated". Other grids
-are built as before, and `autofill = FALSE` is unchanged
+with "There is a hole ..." or "factor level ... is duplicated". A grid that
+would need more than max(1e4, 100 times the number of positions) lines along a
+coordinate is now refused, as are very small spacings at very large
+coordinates, such as x = 1e7 + 0.3 + 0.05 * (0:29); other grids are built as
+before. `autofill = FALSE` is unchanged, except that `plot(fit, 'fullspatial')`
+of a splines fit with `autofill = FALSE` and a position off the grid is now
+refused, because `model.matrix()` rebuilds the splines grid with
+`autofill = TRUE`; the fit itself is unchanged
 * A pedigree given to `remlf90()` or `gibbsf90()` as a `pedigree` object, from
 `pedigreemm::pedigree()`, with a label that is not a whole number, such as 3.5,
 is now refused, and the message names the label, as for a pedigree given as a

@@ -72,13 +72,16 @@ fill_holes <- function(x, label) {
     # positions that differ by rounding error would make a spacing of that
     # size and ask for billions of lines (#209)
     n.lines <- diff(range(x)) / min(dif) + 1
-    if (n.lines > max(MAX_GRID_LINES, MAX_GRID_LINES_PER_POSITION * length(x))) {
+    max.lines <- max(MAX_GRID_LINES, MAX_GRID_LINES_PER_POSITION * length(x))
+    if (n.lines > max.lines) {
       i <- which.min(dif)
-      stop('Two ', label, ' are only ', format(dif[i], digits = 3), ' apart (',
-           x[i], ' and ', x[i + 1], '), which would make a grid of ',
+      stop('The two closest ', label, ', ', x[i], ' and ', x[i + 1], ', are ',
+           format(dif[i], digits = 3), ' apart, so the grid would need ',
            format(n.lines, digits = 3), ' ', label, ' for ', length(x),
-           ' different positions. Positions that differ by rounding error ',
-           'count as different: round the coordinates first.', call. = FALSE)
+           ' different positions, more than the ',
+           format(max.lines, scientific = FALSE), ' that breedR builds. ',
+           'If positions differ only by rounding error, round the coordinates ',
+           'first.', call. = FALSE)
     }
     
     # Check whether there is a "regular spacing"

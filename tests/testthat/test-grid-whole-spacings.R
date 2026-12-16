@@ -32,7 +32,7 @@ rot <- local({
 })
 
 re_off <- 'not a whole number of spacings'
-re_rnd <- 'differ by rounding error count as different: round the coordinates first'
+re_rnd <- 'If positions differ only by rounding error, round the coordinates first'
 
 test_that("the fixtures are what the tests assume", {
   ## the stray passes the check of regular spacing on 30 lines
@@ -113,7 +113,7 @@ test_that("positions that differ by rounding error are refused before any line i
     expect_false(grepl('autofill', msg))
   }
   expect_error(build_grid(rot$origin),
-               'Two rows are only 3.24e-11 apart .* a grid of 6.49e\\+11 rows for 64 different positions')
+               'The two closest rows, .* are 3.24e-11 apart, so the grid would need 6.49e\\+11 rows for 64 different positions')
   co <- rot$origin
   expect_error(loc_grid(co, autofill = TRUE), re_rnd)
   expect_error(competition(co, covariance = Matrix::Diagonal(64), decay = 1), re_rnd)
@@ -138,12 +138,19 @@ test_that("a grid of up to max(1e4, 100 lines per position) is built, a larger o
   ## 151 positions: the bound is 15100 lines
   expect_equal(fill_holes(c(1:150, 15100), 'rows'), 1:15100)
   expect_error(fill_holes(c(1:150, 15102), 'rows'),
-               'a grid of 15102 rows for 151 different positions')
+               'would need 15102 rows for 151 different positions, more than the 15100 that breedR builds')
   ## 10002 lines, above the bound
   expect_error(fill_holes(c(1:5, 10002), 'rows'),
-               paste0('Two rows are only 1 apart \\(1 and 2\\), which would make a ',
-                      'grid of 10002 rows for 6 different positions\\. ',
-                      'Positions that ', re_rnd))
+               paste0('The two closest rows, 1 and 2, are 1 apart, so the grid would ',
+                      'need 10002 rows for 6 different positions, more than the 10000 ',
+                      'that breedR builds\\. ', re_rnd, '\\.'))
+  ## A valid sparse grid above the bound, such as two blocks 15000 lines
+  ## apart, is refused too (main built it); the message gives the size it
+  ## would need, and names rounding error only as a possible cause
+  expect_error(build_grid(expand.grid(x = c(1:20, 15001:15020), y = 1:10)),
+               paste0('^The two closest rows, 1 and 2, are 1 apart, so the grid would ',
+                      'need 15020 rows for 40 different positions, more than the 10000 ',
+                      'that breedR builds\\. ', re_rnd, '\\.$'))
 })
 
 test_that("the rounded coordinates give the trial's grid (#209)", {
