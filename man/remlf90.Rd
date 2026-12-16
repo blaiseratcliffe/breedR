@@ -371,7 +371,17 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   latter condition is actually a limitation of (ai)remlf90 backends, which 
   would in any case return an estimate for each level of the categorical 
   covariates while returning 0 for the intercept. It does not allow 
-  alternative parameterizations. }
+  alternative parameterizations. Character columns count as categorical
+  covariates, as factors do, and so do columns of any other class that is
+  neither numeric nor logical, such as \code{Date}: all of them are fitted
+  as factors.
+
+  The log-likelihood that the backend reports, which \code{logLik()}
+  returns and from which AIC and BIC are computed, depends on the redundant
+  equations among the fixed effects, such as those of two factors in
+  \code{fixed}, which are both coded with all their levels. The
+  log-likelihood, AIC and BIC are therefore comparable only between models
+  with the same fixed effects. }
   
   
   \subsection{Initial variances}{ Initial variance components can also be 
