@@ -1,3 +1,14 @@
+* An element of the genetic or spatial component of `remlf90()` and
+`gibbsf90()` given without a name is now refused, and the message gives its
+position in the list. It was given to the first element that the named ones
+left out, so it was used as another element or ignored without a message: in
+`list(model = 'competition', pedigree = ped, id = 'self', coord = xy, 2)` the 2
+became the competition decay, in `list(model = 'add_animal', pedigree = ped,
+id = 'self', 2)` it was ignored, and in `list(model = 'AR', coord = xy,
+c(.9, .9))` rho was ignored and the default grid of rho values searched. Lists
+with every element named, as in `?remlf90`, are checked as before; lists
+written by position, such as `list('add_animal', ped, 'self')`, which were not
+documented, are now refused (#251)
 * A position that is not a whole number of grid spacings from its neighbours,
 such as a tree at x = 5.5 in a trial planted at x = 1, 2, ..., 30, is now
 refused when the grid is built with `autofill = TRUE` (the default), and the
