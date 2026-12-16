@@ -1,3 +1,15 @@
+* `ranef()` and `coef()` name the levels of a generic effect by the row names
+of its structure matrix, whatever the effect is called. A generic effect whose
+name contained `genetic` (such as `genetic_dom`, or one named `genetic`) was
+named like the genetic effect, by the codes of the individuals in pedigree
+order, so looking an individual up returned another individual's value; with a
+different number of levels, `ranef()`, `coef()`, `fitted()` and `residuals()`
+stopped with an error. One whose name contained `spatial` kept the row numbers
+of the solutions file. A random factor whose name contained `genetic` was named
+the same way, by the codes of the individuals, or made these functions stop
+with an error; it now keeps the names of its levels. The values and their order
+do not change (#231)
+
 * `coef()` names the levels of the genetic, `pec` and generic effects as
 `ranef()` does: by the code of the individual (for `pec`, of the individual of
 each record) and by the row names of the structure matrix of a generic effect.
