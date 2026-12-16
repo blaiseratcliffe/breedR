@@ -1,3 +1,12 @@
+* `build_pedigree()` now stops with a message naming them when a pedigree code
+is not a whole number, such as `3.5`. Codes are stored as integers, and such a
+code was cut to its integer part without a warning: a record with id 3 was
+fitted to the individual entered as 3.5, with its parents, instead of being
+refused as absent from the pedigree, and when the integer part was another
+code the build failed with `all(check_pedigree(pedx)) is not TRUE`. This
+covers a pedigree given as a data frame to the genetic component of
+`remlf90()` and `gibbsf90()` (#243)
+
 * A character column in `fixed` now counts as categorical, as a factor does, so
 `remlf90()` and `gibbsf90()` no longer add an `Intercept` to the model.
 `read.csv()` returns text columns as character by default since R 4.0, so this

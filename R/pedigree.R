@@ -12,8 +12,8 @@
 #' and the pedigree is reordered and recoded if needed. Individual codes below 1
 #' are an error, since 0 marks an unknown parent.
 #' Negative parent codes are an error too (only 0 or NA mark an unknown
-#' parent), and so are codes above \code{.Machine$integer.max}, since codes
-#' are stored as integers.
+#' parent), and so are codes that are not whole numbers or are above
+#' \code{.Machine$integer.max}, since codes are stored as integers.
 #' 
 #' If recoding is needed, the function issues a warning and an attribute 'map' 
 #' is attached to the pedigree, such that \code{map[i] = j} means that code 
@@ -113,6 +113,14 @@ build_pedigree <- function(x, self = x[[1]], sire = x[[2]], dam = x[[3]], data) 
          toString(format(utils::head(sort(big_codes), 10L),
                          scientific = FALSE, trim = TRUE)),
          if( length(big_codes) > 10L ) ", ...")
+
+  # A code that is not a whole number was cut to its integer part when stored
+  # or used as a subscript of the map: the code of another individual (#243)
+  frac_codes <- unique(codes[which(is.na(whole_codes(codes)) & !is.na(codes))])
+  if( length(frac_codes) )
+    stop("Pedigree codes must be whole numbers. Codes that are not: ",
+         toString(utils::head(sort(frac_codes), 10L)),
+         if( length(frac_codes) > 10L ) ", ...")
 
   # 0 is to be interpreted as unknown parent, not as an individual code
   # recode it as NA
