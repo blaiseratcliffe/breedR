@@ -1,3 +1,16 @@
+* An `id` column of the genetic component whose value is not a whole number,
+such as `5.7` or `"5.7"`, or a logical column, is now refused with an error
+naming the value. It was read with `as.integer()`, which truncated `5.7` to 5
+and read `TRUE` as 1, so the record was fitted to another individual without a
+warning; ids given as a vector were already refused. Text that spells a whole
+number, such as `"05"`, is still read as that number. `validate_prediction()`
+reads `validation_ids` the same way: `5.7` masked the phenotypes of animal 5
+and a factor masked the animals numbered by its level positions. Ids that are
+not whole numbers, a missing id, and the path of a file of ids (which
+`validate_prediction()` never documented, as it asks for an integer vector, and
+which masked nothing) are now refused by name before any fit; a factor is read
+by its labels, and validationf90 is given the codes that were masked (#137)
+
 * Additive genetic and competition models, and `breedR.sample.BV()`, no longer
 convert a matrix in a way that the Matrix package has deprecated. The
 conversion was in pedigreemm's `getA()` and `getAInv()`; breedR now builds the

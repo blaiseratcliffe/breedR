@@ -17,7 +17,11 @@ validate_prediction(
 \arguments{
 \item{renum}{output from \code{\link{renumf90}}.}
 
-\item{validation_ids}{integer vector. Renumbered IDs of validation animals.}
+\item{validation_ids}{integer vector. Renumbered codes of the validation
+animals. Text or factor labels that spell a whole number are read as that
+number. A value that is not a whole number, a missing value or the path
+of a file is refused, so a file of ids must be read into a vector first
+(for example with \code{scan()}).}
 
 \item{effect}{integer. Effect number to validate.}
 

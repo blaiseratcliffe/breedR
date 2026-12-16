@@ -178,7 +178,11 @@ validationf90 <- function(par_file,
 #' then runs validationf90. This automates the multi-step validation workflow.
 #'
 #' @param renum output from \code{\link{renumf90}}.
-#' @param validation_ids integer vector. Renumbered IDs of validation animals.
+#' @param validation_ids integer vector. Renumbered codes of the validation
+#'   animals. Text or factor labels that spell a whole number are read as that
+#'   number. A value that is not a whole number, a missing value or the path
+#'   of a file is refused, so a file of ids must be read into a vector first
+#'   (for example with \code{scan()}).
 #' @param effect integer. Effect number to validate.
 #' @param trait integer. Which trait's phenotype to remove for the validation
 #'   animals (the focal trait), indexing the \code{OBSERVATION(S)} positions.
@@ -221,6 +225,18 @@ validate_prediction <- function(renum,
   ## par_content, not par_lines: the file on disk also holds the options of
   ## whatever was fitted from this renum object last (see remlf90_from_renum).
   refuse_hetres_int(c(renum$par_content, progsf90.options))
+
+  ## Renumbered codes, read as in check_genetic() (#137): masking and the ids
+  ## file handed to validationf90 both use these, so they name the same animals.
+  val_codes <- whole_codes(validation_ids)
+  if (anyNA(val_codes)) {
+    bad_ids <- unique(as.character(validation_ids)[is.na(val_codes)])
+    stop("The following values of validation_ids cannot be read as ",
+         "renumbered codes of animals:\n ",
+         toString(paste0("'", utils::head(bad_ids, 10L), "'")),
+         if (length(bad_ids) > 10L) ", ...", call. = FALSE)
+  }
+  validation_ids <- val_codes
 
   # --- Step 1: Fit with WHOLE data ---
   message("Fitting model with full data...")
@@ -290,7 +306,7 @@ validate_prediction <- function(renum,
     }
 
     # Only check the genetic effect column for validation IDs
-    val_ids_int <- as.integer(validation_ids)
+    val_ids_int <- validation_ids
     dat_split <- strsplit(dat, "\\s+")
     n_zeroed <- 0L
     for (i in seq_along(dat_split)) {
