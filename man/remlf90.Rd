@@ -260,10 +260,16 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   
   Optional common components are:
   
-  \itemize{ \item \code{var.ini} a positive initial value for the variance 
-  component(s). For a \code{competition} model, the same initial value is 
-  used for both effects, with a negative initial correlation between them of 
-  half this value.}
+  \itemize{ \item \code{var.ini} the initial value of the variance
+  component(s): a positive number for \code{add_animal}, and a
+  \eqn{2 \times 2}{2 x 2} positive-definite matrix for \code{competition},
+  for the direct and the competition effect in that order. With several
+  traits, it is a matrix with one row and column for each trait, or for
+  each effect and trait (see 'Different random effects by trait'). If it
+  is missing, the default initial variance is used (see
+  \code{\link{breedR.getOption}}): unless that option is changed, half the
+  variance of the response for each effect, with a correlation of 0.1
+  between the direct and the competition effect.}
   
   Finally, for model \code{competition} there are further mandatory and 
   optional elements:
@@ -280,13 +286,13 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   needs both coordinates. A record without a
   phenotype has both coordinates or neither: with neither, as the founders
   that \code{breedR.sample.phenotype()} returns, it has no position, so it
-  has no neighbours and is nobody's neighbour.
-  \item \code{competition_decay} a positive 
-  number. The intensity of competition is weighted by the distance according 
-  to \eqn{1/d^\alpha}. This element specifies the exponent \eqn{\alpha} to be
-  used. Typically \eqn{1} or \eqn{2}. }
-  
-  \item optional elements \itemize{ \item \code{pec} Permanent Environmental 
+  has no neighbours and is nobody's neighbour. }
+
+  \item optional elements \itemize{ \item \code{competition_decay} a
+  positive number, \eqn{1} by default. The intensity of competition is
+  weighted by the distance according to \eqn{1/d^\alpha}. This element
+  specifies the exponent \eqn{\alpha} to be used. Typically \eqn{1} or
+  \eqn{2}. \item \code{pec} Permanent Environmental
   Competition effect. If present, this must be a named list with elements 
   \code{present} which is either \code{TRUE} or \code{FALSE} and (optionally) 
   \code{var.ini} specifying the initial variance for this effect. } }

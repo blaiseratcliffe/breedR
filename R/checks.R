@@ -122,7 +122,26 @@ check_genetic <- function(model = c('add_animal', 'competition'),
   mc <- match.call()
   mc <- mc[!names(mc) %in% c('data', 'response', 'trait.active',
                              'pec.trait.active', 'from_checkpoint')]
-  
+
+  ## The elements of the genetic component are the formals above. The dots
+  ## take only the simulation-only elements of ?simulation, which
+  ## breedR.sample.phenotype() passes along with the rest of its genetic list.
+  ## Any other name is refused: ignored, it would leave its default in place
+  ## and fit another model without notice (#180).
+  dots <- match.call(expand.dots = FALSE)$...
+  dots <- if (is.null(names(dots))) character(length(dots)) else names(dots)
+  unknown <- unique(dots[!dots %in% c('Nparents', 'sigma2_a',
+                                      'check.factorial', 'relations')])
+  if (length(unknown)) {
+    shown <- ifelse(nzchar(unknown), paste0("'", unknown, "'"),
+                    'an element without a name')
+    stop('Unknown element', if (length(unknown) > 1) 's',
+         ' in the genetic component: ', toString(shown), '.',
+         if ('decay' %in% unknown)
+           " The decay of the competition weights is called 'competition_decay'.",
+         call. = FALSE)
+  }
+
   ## Mandatory arguments
   for (arg in c('model', 'pedigree', 'id')) {
     if (eval(call('missing', as.name(arg))) || 
