@@ -184,7 +184,9 @@ build_pedigree <- function(x, self = x[[1]], sire = x[[2]], dam = x[[3]], data) 
 #' Rules are: the pedigree must be full (i.e. all the codes in the pedigree must
 #' appear once in the first column); the codes of the offspring must follow 
 #' their parent's codes; the identity codes must be sorted in ascending order
-#' and this order must be consecutive beginning from 1.
+#' and this order must be consecutive beginning from 1. Codes that are not
+#' whole numbers are not consecutive: \code{codes_consecutive} is \code{FALSE}
+#' for them, and \code{build_pedigree()} refuses them.
 #' 
 #' If any check fails, the pedigree must be recoded/reordered to be used in 
 #' analysis. \code{build_pedigree(1:3, data = ped)} should fix it.
@@ -255,9 +257,11 @@ check_pedigree <- function(ped) {
   # Coerce both sides to integer: range()/seq() return doubles when the id
   # column is stored as double, and identical() is type-strict, which would
   # otherwise flag genuinely-consecutive codes as non-consecutive.
+  # as.integer() cut a code that is not a whole number to its integer part,
+  # so 1, 2, 3.5 passed as 1, 2, 3 (#244)
   codes_consec <- identical(as.integer(ped[ord_codes, 1]),
                             as.integer(seq(rg_codes[1], rg_codes[2]))) &&
-    rg_codes[1] == 1
+    rg_codes[1] == 1 && !anyNA(whole_codes(ped[, 1]))
   
   return(c(full_ped     = full_ped,
            offsp_follows = offsp_follows,
