@@ -1,3 +1,9 @@
+* `postgsf90()` no longer returns the windows of an earlier call on the same
+model. A call that did not ask for windows returned the `windows` and
+`snp_variance` of an earlier call that did, as its own results, while its
+`snp_sol` showed no variance explained by any SNP; they are now `NULL`, as
+`pvalues` is in a call without p-values (#223)
+
 * A fit with a function of (co)variances (`OPTION se_covar_function`, such as
 the default heritability) that the backend reports as `NaN`, `Infinity` or
 `-Infinity` is no longer lost. Reading it stopped with

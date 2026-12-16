@@ -902,6 +902,64 @@ test_that("rounded estimates are checked for positive definiteness", {
 })
 
 
+## -- outputs of an earlier postgsf90() call (#223) --
+
+test_that("postgsf90() does not return the windows of an earlier call (#223)", {
+
+  ## A fit's directory after postgsf90(windows_variance = 10, snp_p_value =
+  ## TRUE, snp_var = TRUE). postGSf90 writes these files only when asked for
+  ## windows, p-values or SNP variances, so a later call without them would
+  ## find the old ones and parse_postgsf90() would return them as its own.
+  wd <- breedR_workdir()
+  on.exit(unlink(wd, recursive = TRUE), add = TRUE)
+  writeLines('solutions of the fit', file.path(wd, 'solutions'))
+  writeLines(c('DATAFILE', 'data'), file.path(wd, 'parameters'))
+  stale <- c(windows_variance = '1 2 2 11 10 1_1 1_1 1_0 100',
+             windows_segment  = 'window 10 1 10 1_0 1_1 1_1',
+             chrsnpvar        = '1 2 1.5 1 1 1',
+             chrsnp_pval      = '1 2 0.4 1 1 1',
+             xx_ija           = '1 1 1.0',
+             snp_var_1_1      = '1 1 1.0')
+  for (f in names(stale)) writeLines(stale[[f]], file.path(wd, f))
+
+  seen <- NULL
+  local_mocked_bindings(
+    check_genomic_programs = function(...) TRUE,
+    ## What postGSf90 1.89 writes in a run without windows or p-values, every
+    ## time: snp_sol (with its header), chrsnp and snp_pred.
+    run_postgsf90 = function(dir, bin_path, par_name) {
+      seen <<- list.files(dir)
+      writeLines(c(paste('trait effect snp chr pos snp_effect weight',
+                         'variance_explained var_a_hat'),
+                   '1 2 1 1 1 -0.0138 0.0927 0 0',
+                   '1 2 2 1 1  0.0472 1.1093 0 0'),
+                 file.path(dir, 'snp_sol'))
+      writeLines(c('1 2 0.31 1 1 1', '1 2 1.05 2 1 1'),
+                 file.path(dir, 'chrsnp'))
+      writeLines('1 0.5 -0.0138', file.path(dir, 'snp_pred'))
+      'postGSf90 ran'
+    }, .package = 'breedR')
+
+  fit <- structure(list(genomic = list(save_ginverse = TRUE),
+                        reml = list(dir = wd)),
+                   class = c('breedR', 'remlf90'))
+  p <- postgsf90(fit)
+
+  ## gone before postGSf90 ran ...
+  expect_identical(intersect(names(stale), seen), character(0))
+  ## ... so not returned as this call's results
+  expect_null(p$windows)
+  expect_null(p$window_segments)
+  expect_null(p$snp_variance)
+  expect_null(p$pvalues)
+  ## what this run wrote is
+  expect_equal(nrow(p$snp_sol), 2L)
+  expect_equal(nrow(p$manhattan), 2L)
+  ## and the fit's own files are left alone
+  expect_true(all(c('solutions', 'parameters') %in% seen))
+})
+
+
 test_that("predf90() requires the directory postgsf90() wrote to", {
 
   ## Nothing writes snp_pred into bare tempdir() now that each fit works in its

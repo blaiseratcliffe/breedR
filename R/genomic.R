@@ -851,8 +851,10 @@ check_xref_file <- function(xref_file, snp_file, pedigree = NULL) {
 #'     \item{manhattan}{data.frame of Manhattan plot data (trait, effect,
 #'       snp_effect, snp, chr, pos)}
 #'     \item{pvalues}{data.frame of p-values (if snp_p_value = TRUE)}
-#'     \item{windows}{data.frame of variance explained by windows}
-#'     \item{snp_variance}{data.frame of per-SNP variance by chromosome}
+#'     \item{windows}{data.frame of variance explained by windows (if
+#'       windows_variance or windows_variance_mbp is set)}
+#'     \item{snp_variance}{data.frame of per-SNP variance by chromosome (if
+#'       windows_variance or windows_variance_mbp is set)}
 #'     \item{output}{character vector of PostGSF90 stdout}
 #'     \item{dir}{the working directory the SNP effects were written to. Pass
 #'       it to \code{\link{predf90}} as its \code{dir}.}
@@ -931,9 +933,11 @@ postgsf90 <- function(model,
          "See ?install_genomic_programs", call. = FALSE)
 
   ## Outputs of an earlier call on this model that this one may not rewrite.
-  ## parse_postgsf90() reads chrsnp_pval whenever it exists, predf90() reads
-  ## snp_var_*, and a stale xx_ija would hide a BLUP pass that failed.
-  unlink(c(file.path(tmpdir, c("chrsnp_pval", "xx_ija")),
+  ## parse_postgsf90() reads chrsnp_pval and the windows files whenever they
+  ## exist, predf90() reads snp_var_*, and a stale xx_ija would hide a BLUP pass
+  ## that failed.
+  unlink(c(file.path(tmpdir, c("chrsnp_pval", "xx_ija", "windows_variance",
+                               "windows_segment", "chrsnpvar")),
            list.files(tmpdir, "^snp_var_", full.names = TRUE)))
 
   par_lines <- readLines(file.path(tmpdir, "parameters"))
