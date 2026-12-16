@@ -635,3 +635,232 @@ test_that("coef() names a generic effect by the rows of its structure matrix (#2
   expect_identical(unname(cf), c(10, 0.1, 0.2, 0.3, 0.5))
   expect_identical(cf[['g.b']], 0.2)
 })
+
+
+## ranef() told the genetic effects, and the generic effects to name by their
+## structure matrix, by searching the names of the effects for 'genetic' and
+## 'spatial'. A generic effect whose name contained either word, a random
+## factor whose name contained 'genetic', or a generic effect renamed
+## generic_genetic or generic_spatial because it was called genetic or
+## spatial, was caught: named by the pedigree, so that a lookup by name
+## returned another level's value or the names did not fit, or left with the
+## row numbers of the solutions file. coef() takes its names from ranef()
+## (issue #231).
+
+## The pedigree of #63: build_pedigree() recodes 3, 4, 1, 2 as 1, 2, 3, 4, so
+## the genetic effect is named '3', '4', '1', '2'
+ped231 <- function()
+  suppressWarnings(build_pedigree(1:3, data = data.frame(
+    self = c(3, 4, 1, 2), dad = c(0, 0, 3, 3), mum = c(0, 0, 4, 4))))
+
+## A generic effect whose structure matrix names its levels lev, and the
+## level of each record
+generic231 <- function(lev, rec) {
+  K <- diag(length(lev))
+  dimnames(K) <- list(lev, lev)
+  effect_group(list(generic(incidence = outer(rec, lev, `==`) * 1,
+                            covariance = K)),
+               cov.ini = 1, ntraits = 1)
+}
+
+## Solutions named by their row in the solutions file
+sol231 <- function(value, rows)
+  list(data.frame(value = value, s.e. = 10 * value, row.names = rows))
+
+intercept231 <- list(Intercept = list(
+  data.frame(value = 10, s.e. = 1, row.names = 1)))
+
+## Each level of the effect k, looked up by its name in the structure matrix
+## (lev), in ranef() and in coef(), has the value and the s.e. of the
+## solution at the position of that name
+expect_levels_by_name <- function(res, k, lev) {
+  sol <- res$ranef[[k]][[1]]
+  g   <- ranef(res)[[k]]
+  cf  <- coef(res)
+  expect_identical(names(g), lev, info = k)
+  expect_identical(names(attr(g, 'se')), lev, info = k)
+  for (i in lev) {
+    expect_identical(g[[i]], sol$value[match(i, lev)], info = paste(k, i))
+    expect_identical(attr(g, 'se')[[i]], sol$s.e.[match(i, lev)],
+                     info = paste(k, i))
+    expect_identical(cf[[paste0(k, '.', i)]], sol$value[match(i, lev)],
+                     info = paste(k, i))
+  }
+}
+
+test_that("a generic named genetic_* next to the genetic effect is named by its structure matrix (#231)", {
+
+  ped <- ped231()
+  lab <- pedigree_labels(ped)
+  expect_identical(lab, c('3', '4', '1', '2'))
+  id  <- c(2, 1, 4, 3)
+  lev <- rev(lab)            # the user's own order of the individuals
+  res <- structure(
+    list(components = list(pedigree = TRUE),
+         effects = list(
+           genetic = effect_group(
+             list(direct = additive_genetic_animal(ped, id)),
+             cov.ini = 1, ntraits = 1),
+           genetic_dom = generic231(lev, as.character(id))),
+         fixed = intercept231,
+         ranef = list(genetic     = sol231(c(0.1, 0.2, 0.3, 0.4), 2:5),
+                      genetic_dom = sol231(c(1, 2, 3, 4), 6:9))),
+    class = 'remlf90')
+
+  ## named in pedigree order, '2' found the value of individual 3
+  expect_levels_by_name(res, 'genetic_dom', lev)
+
+  ## the column each record points to is named by the record's individual
+  rr <- ranef(res)
+  Z  <- as.matrix(res$effects$genetic_dom$effects[[1]]$incidence.matrix)
+  expect_identical(names(rr$genetic_dom)[apply(Z, 1, which.max)],
+                   as.character(id))
+
+  ## the genetic effect is named as before
+  expect_identical(names(rr$genetic), lab)
+  expect_identical(names(attr(rr$genetic, 'se')), lab)
+  expect_identical(as.numeric(rr$genetic), c(0.1, 0.2, 0.3, 0.4))
+  expect_identical(coef(res)[['genetic.1']], 0.3)
+})
+
+test_that("a generic named genetic_* with fewer levels than the pedigree is named by its structure matrix (#231)", {
+
+  ## one level per family, named by the code of the mother: these names
+  ## did not fit the four individuals of the pedigree
+  ped <- ped231()
+  id  <- c(2, 1, 4, 3)
+  lev <- c('7', '4')
+  res <- structure(
+    list(components = list(pedigree = TRUE),
+         effects = list(
+           genetic = effect_group(
+             list(direct = additive_genetic_animal(ped, id)),
+             cov.ini = 1, ntraits = 1),
+           genetic_fam = generic231(lev, c('4', '4', '7', '7'))),
+         fixed = intercept231,
+         ranef = list(genetic     = sol231(c(0.1, 0.2, 0.3, 0.4), 2:5),
+                      genetic_fam = sol231(c(1, 2), 6:7))),
+    class = 'remlf90')
+
+  expect_levels_by_name(res, 'genetic_fam', lev)
+  expect_identical(names(ranef(res)$genetic), pedigree_labels(ped))
+})
+
+test_that("a generic named *spatial* or genetic_* without a pedigree is named by its structure matrix (#231)", {
+
+  lev <- c('a', 'b', 'c')
+  rec <- c('a', 'b', 'c', 'a', 'b', 'c')
+  res <- structure(
+    list(components = list(pedigree = FALSE),
+         effects = list(fam_spatial = generic231(lev, rec),
+                        genetic_fam = generic231(lev, rec)),
+         fixed = intercept231,
+         ranef = list(fam_spatial = sol231(c(1, 2, 3), 2:4),
+                      genetic_fam = sol231(c(4, 5, 6), 5:7))),
+    class = 'remlf90')
+
+  ## both kept the row numbers of the solutions file
+  expect_levels_by_name(res, 'fam_spatial', lev)
+  expect_levels_by_name(res, 'genetic_fam', lev)
+})
+
+test_that("generic effects called genetic and spatial are named by their structure matrix (#231)", {
+
+  ## remlf90() renames them generic_genetic and generic_spatial
+  nm  <- generic_effect_names(list(genetic = 1, spatial = 1))
+  expect_identical(nm, c('generic_genetic', 'generic_spatial'))
+
+  ped <- ped231()
+  id  <- c(2, 1, 4, 3)
+  lev.g <- rev(pedigree_labels(ped))
+  lev.s <- c('a', 'b', 'c')
+  effects <- list(
+    genetic = effect_group(list(direct = additive_genetic_animal(ped, id)),
+                           cov.ini = 1, ntraits = 1),
+    generic231(lev.g, as.character(id)),
+    generic231(lev.s, c('a', 'b', 'c', 'a')))
+  names(effects)[2:3] <- nm
+  ranefs <- list(genetic = sol231(c(0.1, 0.2, 0.3, 0.4), 2:5),
+                 sol231(c(1, 2, 3, 4), 6:9),
+                 sol231(c(5, 6, 7), 10:12))
+  names(ranefs)[2:3] <- nm
+  res <- structure(
+    list(components = list(pedigree = TRUE), effects = effects,
+         fixed = intercept231, ranef = ranefs),
+    class = 'remlf90')
+
+  ## generic_genetic was named in pedigree order, generic_spatial by the
+  ## rows of the solutions file
+  expect_levels_by_name(res, 'generic_genetic', lev.g)
+  expect_levels_by_name(res, 'generic_spatial', lev.s)
+  expect_identical(names(ranef(res)$genetic), pedigree_labels(ped))
+})
+
+test_that("next to genetic, pec and spatial effects, a generic named genetic_* is named by its structure matrix (#231)", {
+
+  ## The competition fit of #177, with a spatial effect of three blocks on
+  ## its grid and a generic effect with one level per individual of the
+  ## pedigree, in the reverse of the pedigree's order
+  f   <- pec_fit()
+  id  <- f$id
+  n   <- length(id)
+  lab <- pedigree_labels(f$ped)
+  p   <- length(lab)
+  lev <- rev(lab)
+  res <- f$res
+  res$components$spatial <- TRUE
+  res$effects$spatial <- effect_group(
+    list(blocks = breedr_blocks(expand.grid(x = 1:3, y = 1:3),
+                                factor(rep(1:3, each = 3)))),
+    cov.ini = 1, ntraits = 1)
+  res$effects$genetic_dom <- generic231(lev, as.character(id))
+  res$fixed <- intercept231
+  res$ranef$spatial <- sol231(c(0.5, 0.6, 0.7), 1 + 2 * p + n + 1:3)
+  res$ranef$genetic_dom <- sol231(100 + seq_len(p), 1 + 2 * p + n + 3 + seq_len(p))
+
+  expect_levels_by_name(res, 'genetic_dom', lev)
+
+  ## the other effects are named as before
+  rr <- ranef(res)
+  expect_identical(names(rr$genetic_direct), lab)
+  expect_identical(names(rr$genetic_competition), lab)
+  expect_identical(names(rr$pec), as.character(id))
+  expect_identical(names(attr(rr$pec, 'se')), as.character(id))
+  expect_null(names(rr$spatial))
+  expect_null(names(attr(rr$spatial, 'se')))
+  for (k in c('genetic_direct', 'genetic_competition', 'pec', 'spatial'))
+    expect_identical(as.numeric(rr[[k]]), res$ranef[[k]][[1]]$value, info = k)
+
+  expect_identical(names(coef(res)),
+                   c('Intercept',
+                     paste0('genetic_direct.', lab),
+                     paste0('genetic_competition.', lab),
+                     paste0('pec.', id),
+                     paste0('spatial.', 1:3),
+                     paste0('genetic_dom.', lev)))
+})
+
+test_that("a random factor named genetic_* keeps its level names (#231)", {
+
+  ## parse_results() names the solutions of a random factor by its levels.
+  ## Four levels, as many as the individuals of the pedigree: they were
+  ## renamed by the pedigree, silently
+  ped <- ped231()
+  id  <- c(2, 1, 4, 3)
+  lv  <- c('f1', 'f2', 'f3', 'f4')
+  res <- structure(
+    list(components = list(pedigree = TRUE),
+         effects = list(
+           genetic = effect_group(
+             list(direct = additive_genetic_animal(ped, id)),
+             cov.ini = 1, ntraits = 1),
+           genetic_x = effect_group(list(diagonal(factor(c(lv, lv)))),
+                                    cov.ini = 1, ntraits = 1)),
+         fixed = intercept231,
+         ranef = list(genetic   = sol231(c(0.1, 0.2, 0.3, 0.4), 2:5),
+                      genetic_x = sol231(c(1, 2, 3, 4), lv))),
+    class = 'remlf90')
+
+  expect_levels_by_name(res, 'genetic_x', lv)
+  expect_identical(names(ranef(res)$genetic), pedigree_labels(ped))
+})

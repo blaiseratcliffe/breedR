@@ -1902,14 +1902,20 @@ ranef.remlf90 <- function (object, ...) {
     structure(set_nm(x), se = set_nm(attr(x, 'se')))
   }
 
-  ## Genetic component: names of individuals
+  ## Genetic component: names of individuals. Its effects (direct and/or
+  ## competition) are told by their class, as get_pedigree() does, not by
+  ## their name: a generic effect or a random factor may be called e.g.
+  ## genetic_dom (#231)
+  is_gen <- vapply(object$effects, function(x)
+    inherits(x, 'effect_group') &&
+      any(vapply(x$effects, inherits, TRUE, 'genetic')), TRUE)
+  gen.nm <- if (object$components$pedigree)
+    get_efnames(object$effects[is_gen]) else character(0)
   if( object$components$pedigree ){
     
-    # Indices (in ranef) of genetic-related effects (direct and/or competition)
-    gen.idx <- grep('genetic', names(ans))
     nm <- pedigree_labels(get_pedigree(object))
     
-    for (k in gen.idx)
+    for (k in gen.nm)
       ans[[k]] <- label_levels(ans[[k]], nm, length(object$ranef[[k]]))
 
     ## Permanent environmental competition: one level per record, in the
@@ -1940,10 +1946,11 @@ ranef.remlf90 <- function (object, ...) {
     ans$spatial <- label_levels(ans$spatial, NULL,
                                 length(object$ranef$spatial))
 
-  ## Other random effects with no particular treatment
-  idx <- grep('genetic|spatial', names(ans), invert = TRUE)
+  ## Other random effects with no particular treatment. A generic effect is
+  ## named by its structure matrix whatever its name (#231)
+  idx <- setdiff(names(ans), gen.nm)
   
-  for(x in names(ans[idx])) {
+  for(x in idx) {
     if("effect_group" %in% class(object$effects[[x]])){
       if("generic" %in% class(object$effects[[x]]$effects[[1]]) &
          ! is.null(rownames(object$effects[[x]]$effects[[1]]$structure.matrix)))
