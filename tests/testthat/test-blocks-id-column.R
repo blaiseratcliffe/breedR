@@ -4,6 +4,7 @@ context("The id of a blocks model given as a column name in data")
 ## Six records on a 3 x 2 grid. The blocks of each record are written out by
 ## hand below, so the incidence matrix is checked against them, not against
 ## check_spatial() or breedr_blocks()
+set.seed(126)
 coord <- expand.grid(x = 1:3, y = 1:2)
 
 blocks_of <- function(column) {
@@ -133,4 +134,44 @@ test_that("a column with some codes not whole is not converted at all", {
                      c(0, 0, 1),
                      c(0, 1, 0)),
                check.attributes = FALSE)
+})
+
+test_that("a NaN code is missing, also among codes that are not whole", {
+  ## 1.5 and 2.5 are blocks; the NaN records (2 and 6) are in no block
+  res <- blocks_of(c(1.5, NaN, 2.5, 1.5, 2.5, NaN))
+  expect_identical(levels(res$id), c('1.5', '2.5'))
+  expect_equal(res$Z,
+               rbind(c(1, 0),
+                     c(0, 0),
+                     c(0, 1),
+                     c(1, 0),
+                     c(0, 1),
+                     c(0, 0)),
+               check.attributes = FALSE)
+  expect_identical(colnames(res$Z), c('1.5', '2.5'))
+  ## and among whole codes
+  res <- blocks_of(c(1, NaN, 2, 1, 2, NaN))
+  expect_identical(levels(res$id), c('1', '2'))
+  expect_equal(unname(res$Z[c(2, 6), ]), matrix(0, 2, 2))
+})
+
+test_that("a Date column is grouped by its dates", {
+  res <- blocks_of(as.Date('2020-01-01') + c(0, 1, 0, 1, 2, 2))
+  expect_identical(levels(res$id),
+                   c('2020-01-01', '2020-01-02', '2020-01-03'))
+  expect_equal(res$Z,
+               rbind(c(1, 0, 0),
+                     c(0, 1, 0),
+                     c(1, 0, 0),
+                     c(0, 1, 0),
+                     c(0, 0, 1),
+                     c(0, 0, 1)),
+               check.attributes = FALSE)
+})
+
+test_that("infinite block codes are refused, naming the column and values", {
+  expect_error(blocks_of(c(1, Inf, 2, -Inf, 1, 2)),
+               "variable 'b' .* non-finite .*Inf, -Inf")
+  expect_error(blocks_of(c(1.5, Inf, 2.5, 1.5, 2.5, NA)),
+               "variable 'b' .* non-finite .*Inf")
 })

@@ -5,8 +5,10 @@ column was read with `as.integer()`, so block codes that are not whole numbers
 fewer blocks without any message, character labels stopped with an unrelated
 error, codes beyond the integer range were left out of every block, and a
 factor lost its labels in `model.matrix()` (the records of block `10` of
-`factor(c('1', '2', '10'))` were labelled `2`). Whole-number codes give the
-same blocks, labels and fit as before (#126)
+`factor(c('1', '2', '10'))` were labelled `2`). Infinite codes in the column
+are now refused with an error, where they were left out of every block.
+Numeric whole-number codes give the same blocks, labels and fit as before
+(#126)
 
 * An `id` column of the genetic component whose value is not a whole number,
 such as `5.7` or `"5.7"`, or a logical column, is now refused with an error
