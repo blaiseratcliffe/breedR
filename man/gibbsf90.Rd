@@ -171,6 +171,12 @@ threshold/categorical traits, heterogeneous residual variances, and
 genomic models (ssGBLUP). Provides posterior distributions for variance
 components and breeding values.
 }
+\details{
+The model is specified as for \code{\link{remlf90}}: see the
+  'Details' of \code{\link{remlf90}} for the \code{fixed} formula, the
+  elements of the \code{genetic}, \code{spatial} and \code{generic}
+  components, and \code{var.ini}.
+}
 \examples{
 \dontrun{
 # Linear model with Gibbs sampling

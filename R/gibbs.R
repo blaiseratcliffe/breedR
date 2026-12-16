@@ -9,6 +9,10 @@
 #' components and breeding values.
 #'
 #' @inheritParams remlf90
+#' @details The model is specified as for \code{\link{remlf90}}: see the
+#'   'Details' of \code{\link{remlf90}} for the \code{fixed} formula, the
+#'   elements of the \code{genetic}, \code{spatial} and \code{generic}
+#'   components, and \code{var.ini}.
 #' @param n_samples integer. Total number of MCMC samples (default 10000).
 #' @param burnin integer. Number of initial samples to discard (default 0).
 #'   Set to 0 for a first run, then inspect convergence with

@@ -865,7 +865,7 @@ summary(res.ar.grid)
 
 >- The `direct` BV affects its **own** phenotype, while the `competition` BV affects its **neghbours'** (as the King moves)
 
->- The effect of the neighbouring `competition` BVs is given by their sum **weighted by** $1/d^\alpha$, where $\alpha$ is a tuning parameter called `decay`
+>- The effect of the neighbouring `competition` BVs is given by their sum **weighted by** $1/d^\alpha$, where $\alpha$ is set by the element `competition_decay` of the genetic component (1 by default)
 
 >- Each set of BVs is modelled as a zero-mean **random effect** with structure matrix given by the **pedigree** and independent **variances** $\sigma^2_a$ and $\sigma^2_c$
 

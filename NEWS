@@ -1,3 +1,22 @@
+* An element of the genetic component of `remlf90()` and `gibbsf90()` that is
+not one of its elements is now refused, and the message names it. It was
+ignored without a message, so a misspelt optional element fell back to its
+default: `decay = 2` or `competition_decy = 2` fitted a competition model with
+decay 1, `PEC` left out the permanent environmental competition effect, and
+`Var.ini` used the default initial variance, or, with the other initial
+variances given, was refused by `remlf90()` as a missing initial variance
+without being named. `decay` is refused with a hint that the element is called
+`competition_decay`. The genetic list of a competition model in
+`breedR.sample.phenotype()` is checked the same way, and still takes the
+elements of `?simulation` (#180)
+* `?remlf90` now lists `competition_decay` among the optional elements of a
+competition model, with its default of 1, as the code does. It said that the
+`var.ini` of a competition model is one number, used for both effects with a
+negative correlation: it is a 2 x 2 matrix, and the default is half the
+variance of the response for each effect with a correlation of 0.1. The source
+of the Overview vignette calls the element `competition_decay` instead of
+`decay`, and `?gibbsf90` refers to `?remlf90` for the model components. No
+code changes (#197)
 * A competition model (`genetic = list(model = 'competition')` in `remlf90()` and
 `gibbsf90()`) now accepts records with neither a phenotype nor coordinates, such
 as the founders that `breedR.sample.phenotype()` returns, so its output can be
