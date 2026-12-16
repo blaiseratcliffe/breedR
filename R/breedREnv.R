@@ -14,6 +14,12 @@ REML_CONV_CRIT <- 1e-12
 SPLINE_BOUNDARY_KNOTS <- 3L
 ## Quantile range used to detect regular grid spacing in fill_holes()
 REGULAR_GRID_QUANTILE_RANGE <- c(.1, .6)
+## Largest grid fill_holes() builds along one coordinate, in lines: the larger
+## of MAX_GRID_LINES and MAX_GRID_LINES_PER_POSITION times the number of
+## different positions. A larger one means positions that differ by rounding
+## error (#209).
+MAX_GRID_LINES <- 1e4
+MAX_GRID_LINES_PER_POSITION <- 100
 
 ## Define the environment for breedR used to store options and the
 ## model-list. Reuse the environment if it is there already.
