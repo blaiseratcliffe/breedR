@@ -28,4 +28,9 @@ Build the minimal regularly-spaced grid containing a given set of points.
 \details{
 Note that \code{autofill = FALSE} virtually removes the empty lines,
 considering the spacing as constant.
+
+With \code{autofill = TRUE}, each coordinate must be a whole number of
+spacings from the previous one, and the spacing is that of most positions; a
+position that is not is refused. So are positions that differ only by
+rounding error, as computed coordinates can: round them first.
 }

@@ -545,7 +545,7 @@ test_that("positions off the grid are refused, not given other neighbours", {
   expect_error(neighbour_residuals(coord = g, z = z), NA)
   g1 <- g
   g1$x[5] <- 5.5
-  expect_identical(unname(build_grid(g1)$step), c(0.5, 1))
+  expect_error(build_grid(g1), 'not a whole number of spacings \\(1\\) apart: 5 and 5\\.5')
   expect_error(neighbour_residuals(coord = g1, z = z),
                'not a whole number of spacings')
   ## beyond the last line

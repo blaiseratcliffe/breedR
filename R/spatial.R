@@ -68,6 +68,22 @@ fill_holes <- function(x, label) {
     # Distance between lines of individuals
     dif <- diff(x)
     
+    # The grid as fine as the two closest positions must not be too large:
+    # positions that differ by rounding error would make a spacing of that
+    # size and ask for billions of lines (#209)
+    n.lines <- diff(range(x)) / min(dif) + 1
+    max.lines <- max(MAX_GRID_LINES, MAX_GRID_LINES_PER_POSITION * length(x))
+    if (n.lines > max.lines) {
+      i <- which.min(dif)
+      stop('The two closest ', label, ', ', x[i], ' and ', x[i + 1], ', are ',
+           format(dif[i], digits = 3), ' apart, so the grid would need ',
+           format(n.lines, digits = 3), ' ', label, ' for ', length(x),
+           ' different positions, more than the ',
+           format(max.lines, scientific = FALSE), ' that breedR builds. ',
+           'If positions differ only by rounding error, round the coordinates ',
+           'first.', call. = FALSE)
+    }
+    
     # Check whether there is a "regular spacing"
     # defined as the spacing between at least 60% of the individuals
     if( !isTRUE(all.equal(diff(quantile(dif, probs = REGULAR_GRID_QUANTILE_RANGE)),
@@ -80,11 +96,22 @@ fill_holes <- function(x, label) {
     # Otherwise, the grid spacing can be defined as the median sepparation
     sep <- median(dif)
     
+    # Every gap must be a whole number (at least one) of spacings (#190)
+    k <- round(dif / sep)
+    off <- which(k < 1 | abs(dif - k * sep) > sqrt(.Machine$double.eps) * dif)
+    if (length(off)) {
+      shown <- head(off, 5L)
+      stop('Some ', label, ' are not a whole number of spacings (', format(sep),
+           ') apart: ', paste(x[shown], 'and', x[shown + 1], collapse = ', '),
+           if (length(off) > 5L) paste0(', and ', length(off) - 5L, ' more'),
+           '. Correct these coordinates.', call. = FALSE)
+    }
+    
     # Check whether there are some "holes"
     if( !isTRUE(all.equal(min(dif), max(dif))) ) {
-      holes <- which(dif > sep)
-      # The hole can be either larger or shorter than the standard sep
-      hole_sizes <- dif[holes]/sep - 1
+      holes <- which(k > 1)
+      # Number of empty lines in each hole
+      hole_sizes <- k[holes] - 1
       
       for( i in seq_along(holes) ) {
         x <- fill_hole(x, holes[i], hole_sizes[i] , sep, label)
@@ -116,6 +143,11 @@ fill_hole <- function(x, idx, n, sep, label) {
 #' 
 #' Note that \code{autofill = FALSE} virtually removes the empty lines,
 #' considering the spacing as constant.
+#' 
+#' With \code{autofill = TRUE}, each coordinate must be a whole number of
+#' spacings from the previous one, and the spacing is that of most positions; a
+#' position that is not is refused. So are positions that differ only by
+#' rounding error, as computed coordinates can: round them first.
 #' 
 #' @param coordinates two-column matrix-like set of row and column coordinates 
 #'   of observational units
