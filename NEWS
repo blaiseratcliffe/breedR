@@ -1,3 +1,12 @@
+* A competition model (`genetic = list(model = 'competition')` in `remlf90()` and
+`gibbsf90()`) on a layout where no tree has all 8 neighbours, such as a trial
+with gaps, now reads each neighbour's weight together with that neighbour. The
+parameter file always reads 8 weights and then 8 neighbours, but the data had
+only as many columns as the most neighbours of any tree: weights were paired
+with the wrong neighbours, neighbour codes were read as weights, and with `pec`
+the columns of the next effect were read too. The fit ran without a warning.
+Fits where some tree has 8 neighbours are unchanged (#207)
+
 * `build_pedigree()` now stops when a pedigree code is not a whole number, such
 as `3.5`, and the message names the codes. Codes are stored as integers, and
 such a code was cut to its integer part without a warning: a record with id 3

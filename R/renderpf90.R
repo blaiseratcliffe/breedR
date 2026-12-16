@@ -77,24 +77,37 @@ renderpf90.diagonal <- function(x, ...) {
 #' For each row, it keeps the non-zero elements and their respective column 
 #' index. The gaps are filled with zeros.
 #' 
-#' @return A matrix with a number of columns equal to twice the maximum number of
-#'   non-zero elements in one row. The first half of the columns are the 
-#'   non-zero values (except for filling-in) while the second half are the 
-#'   column indices.
+#' @param width integer or \code{NULL}. Number of non-zero values to keep room
+#'   for in each row. If \code{NULL} (the default), the maximum number of
+#'   non-zero elements in one row. It is an error if a row has more non-zero
+#'   elements than \code{width}.
+#' @return A matrix with a number of columns equal to twice \code{width} (by 
+#'   default, the maximum number of non-zero elements in one row). The first 
+#'   half of the columns are the non-zero values (except for filling-in) while 
+#'   the second half are the column indices.
 #'   
 #'   For indicator matrices (i.e. each row has at most one non-zero value of 1),
-#'   it returns a one-column matrix of the corresponding column indices.
+#'   it returns a one-column matrix of the corresponding column indices, unless
+#'   \code{width} is given.
 #' @inheritParams renderpf90
 #' @family renderpf90
 #' @import Matrix
 #' @export
-renderpf90.matrix <- function(x, ...) {
+renderpf90.matrix <- function(x, width = NULL, ...) {
   
   ## Effective number of columns
   ## issue #37: excesive memory consumption
   ## using apply(x, 1, fun) where x is sparseMatrix implies
   ## a call to as.matrix(), potentially giving memory problems
   ncol_eff <- max(rowSums(x > 0))
+  
+  ## A fixed width, e.g. the number of columns declared in the parameter file
+  if (!is.null(width)) {
+    if (ncol_eff > width)
+      stop('A row has ', ncol_eff, ' non-zero values, ',
+           'but the width allows at most ', width, '.')
+    ncol_eff <- width
+  }
   idx <- Matrix::which(x > 0, useNames = FALSE)  # non-zero locations
 
   ## non-zero matrix of positions and values sorted by position
@@ -130,7 +143,8 @@ renderpf90.matrix <- function(x, ...) {
   ## Exception: case of indicator matrix
   ## ncol_eff = 1, all values are 1 (or 0 if missing)
   ## return only column with positions
-  if (ncol_eff == 1 && all(ans[, 1] <= 1))
+  ## (not with a fixed width, which must keep the values)
+  if (is.null(width) && ncol_eff == 1 && all(ans[, 1] <= 1))
     ans <- ans[, 2, drop = FALSE]
   
   return(ans)
@@ -213,9 +227,10 @@ renderpf90.effect_group <- function(x, ...) {
   ## Need to check for that.
   
   ## DATA file
-  ## cbind of rendered incidence matrices for each element of the group
+  ## cbind of the data of each element of the group, as rendered above,
+  ## so that it has the widths that the offsets below are computed from
   ## Note: it is not the same as the render of the group incidence matrix!
-  dat.l <- lapply(lapply(x$effects, model.matrix), renderpf90.matrix)
+  dat.l <- lapply(aux, function(x) x$data)
   
   ## Update positions indices
   if ( length(aux) > 1) {
@@ -343,7 +358,7 @@ renderpf90.additive_genetic_competition <- function(x, ...) {
     model     = 'add_animal', # both add_animal or competition
     file_name = 'pedigree',
     file      = ped.dat,
-    data      = renderpf90.matrix(model.matrix(x)))
+    data      = renderpf90.matrix(model.matrix(x), width = n.comp))
   
   return(ans)
 }
@@ -372,7 +387,7 @@ renderpf90.permanent_environmental_competition <- function(x, ...) {
     model     = 'diagonal',
     file_name = '',
     file      = '',
-    data      = renderpf90.matrix(model.matrix(x)))
+    data      = renderpf90.matrix(model.matrix(x), width = n.comp))
   
   return(ans)
 }
