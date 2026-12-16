@@ -12,9 +12,9 @@ frac_msg <- function(codes)
   paste0("Pedigree codes must be whole numbers. Codes that are not: ", codes)
 
 ## Runs `expr` with the vector heap capped 1 GB above its current size, and
-## restores the cap after. On main, check_pedigree() built seq(1, 3e9) as a
-## vector of doubles (24 GB, then 12 GB more as integers) before it found
-## the codes were not consecutive; under the cap that stops at once with
+## restores the cap after. On main, check_pedigree() built as.integer() of
+## seq(1, 3e9), a vector as long as the range of the codes (12 GB), before it
+## found the codes were not consecutive; under the cap that stops at once with
 ## "vector memory limit ... reached" instead of exhausting the machine.
 with_vsize_cap <- function(expr) {
   old <- mem.maxVSize()
@@ -97,7 +97,7 @@ test_that("remlf90() and gibbsf90() refuse a pedigree object with a label above 
   }
 })
 
-## Option A only (the fix in check_pedigree()): drop this test under option B
+## check_pedigree() called directly, as an exported function
 test_that("check_pedigree() reports a code above the integer range as not consecutive, without building a vector of its range", {
   all_true <- c(full_ped = TRUE, offsp_follows = TRUE, codes_sorted = TRUE,
                 codes_consecutive = TRUE)
