@@ -170,7 +170,10 @@
 #'   observations, respectively. This element is necessary even if duplicated in
 #'   a \code{spatial} component. Coordinates are numbers: a factor is read by
 #'   its labels, and a factor label or character value that is not a number is
-#'   refused. \item \code{competition_decay} a positive 
+#'   refused. Each position holds one individual: records of different
+#'   individuals at the same position are refused, while an individual may
+#'   have several records (e.g. repeated measures) at its own position.
+#'   \item \code{competition_decay} a positive 
 #'   number. The intensity of competition is weighted by the distance according 
 #'   to \eqn{1/d^\alpha}. This element specifies the exponent \eqn{\alpha} to be
 #'   used. Typically \eqn{1} or \eqn{2}. }
