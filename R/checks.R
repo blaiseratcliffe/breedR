@@ -184,7 +184,7 @@ check_genetic <- function(model = c('add_animal', 'competition'),
 
   ## The codes in id must correspond to valid codes in the pedigree
   ## possibly recoded. pedigree_index() stops naming those that do not.
-  pedigree_index(mc$pedigree, mc$id)
+  id.internal <- pedigree_index(mc$pedigree, mc$id)
 
   ## flag indicating whether the var.ini was taken by default
   ## or specified by the user
@@ -228,6 +228,24 @@ check_genetic <- function(model = c('add_animal', 'competition'),
     
     mc$coordinates <- normalise_coordinates(coordinates,
                                             where = 'genetic component')
+
+    ## Each position holds one individual (#191). competition() places one
+    ## record per cell, so of the records of different individuals at one
+    ## position all but the last would be nobody's neighbour. Repeated
+    ## records of one individual at its position are accepted. A record
+    ## without a complete position is left out here (#179).
+    if (length(id.internal) == nrow(mc$coordinates)) {
+      ok <- stats::complete.cases(mc$coordinates)
+      key <- paste(mc$coordinates[[1]], mc$coordinates[[2]], sep = '\r')
+      n.ind <- tapply(id.internal[ok], key[ok], function(i) length(unique(i)))
+      if (any(n.ind > 1)) {
+        rows <- which(ok & key %in% names(n.ind)[n.ind > 1])
+        stop('In the competition model each position holds one individual, ',
+             'but records of different individuals share a position ',
+             '(rows ', toString(utils::head(rows, 10L)),
+             if (length(rows) > 10L) ', ...', ' of coord).', call. = FALSE)
+      }
+    }
     
     ## Check pec argument
     # Specification of Permanent Environmental Effect

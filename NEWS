@@ -1,4 +1,11 @@
 * A competition model (`genetic = list(model = 'competition')` in `remlf90()` and
+`gibbsf90()`) now stops when records of different individuals have the same
+coordinates, and the message names their rows. Only the last of those records in
+row order was placed at the position: the others were nobody's neighbour, with a
+column of zeros in the competition incidence, and the fit ran without a warning
+and changed with the order of the rows. Repeated records of one individual at its
+own position, such as repeated measures, are still accepted and fit as before (#191)
+* A competition model (`genetic = list(model = 'competition')` in `remlf90()` and
 `gibbsf90()`) on a layout where no tree has all 8 neighbours, such as a trial
 with gaps, now reads each neighbour's weight together with that neighbour. The
 parameter file always reads 8 weights and then 8 neighbours, but the data had
