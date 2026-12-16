@@ -4,22 +4,28 @@
 \alias{renderpf90.matrix}
 \title{Render a sparse matrix into non-zero values and column indices}
 \usage{
-\method{renderpf90}{matrix}(x, ...)
+\method{renderpf90}{matrix}(x, width = NULL, ...)
 }
 \arguments{
 \item{x}{object of class breedr_modelframe, effect_group or breedr_effect.}
+
+\item{width}{integer or \code{NULL}. Number of non-zero values to keep room
+for in each row. If \code{NULL} (the default), the maximum number of
+non-zero elements in one row. It is an error if a row has more non-zero
+elements than \code{width}.}
 
 \item{...}{further arguments passed to methods (e.g. \code{ntraits},
 \code{weights} for the \code{breedr_modelframe} method).}
 }
 \value{
-A matrix with a number of columns equal to twice the maximum number of
-  non-zero elements in one row. The first half of the columns are the 
-  non-zero values (except for filling-in) while the second half are the 
-  column indices.
+A matrix with a number of columns equal to twice \code{width} (by 
+  default, the maximum number of non-zero elements in one row). The first 
+  half of the columns are the non-zero values (except for filling-in) while 
+  the second half are the column indices.
   
   For indicator matrices (i.e. each row has at most one non-zero value of 1),
-  it returns a one-column matrix of the corresponding column indices.
+  it returns a one-column matrix of the corresponding column indices, unless
+  \code{width} is given.
 }
 \description{
 This function provides a representation of a sparse matrix suited to 
