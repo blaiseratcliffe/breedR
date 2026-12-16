@@ -61,10 +61,15 @@ competition <- function(coordinates,
 # returns a matrix with one row per record and 16 columns: the weights of the
 # neighbours at N, NE, E, SE, S, SW, W and NW, scaled so that their squares
 # add up to one, followed by the row numbers of those neighbours. Both are
-# zero where there is no neighbour. Also used by neighbour_residuals().
+# zero where there is no neighbour. Also used by neighbour_residuals(). A
+# record without a complete position gets a zero row and is nobody's
+# neighbour (#179).
 competition_neighbours <- function(coordinates, decay, autofill = TRUE) {
   
-  grid <- build_grid(coordinates, autofill)
+  ## The grid is that of the records with a complete position, as in
+  ## neighbour_residuals()
+  pos <- which(stats::complete.cases(coordinates))
+  grid <- build_grid(coordinates[pos, , drop = FALSE], autofill)
   
   # Check: is this a regular grid?
   if (!grid$regular)
@@ -90,10 +95,13 @@ competition_neighbours <- function(coordinates, decay, autofill = TRUE) {
   
   # Matrix of trees idx in their respective position
   idx.mat <- matrix(NA, grid$length[1], grid$length[2])
-  idx.mat[grid$idx] <- 1:nrow(coordinates)
+  idx.mat[grid$idx] <- pos
   
-  # idx of neighbour indices at each direction
-  Bneigh <- neighbours.at(idx.mat, dirs)[grid$idx, ]
+  # idx of neighbour indices at each direction, none for a record without
+  # a position
+  Bneigh <- matrix(NA_integer_, nrow(coordinates), length(dirs),
+                   dimnames = list(NULL, dirs))
+  Bneigh[pos, ] <- neighbours.at(idx.mat, dirs)[grid$idx, ]
   
   # IC of neighbouring trees at each direction
   # normalize to make all coefficients-squared add up to one
