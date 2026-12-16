@@ -1,13 +1,16 @@
 * A character column in `fixed` now counts as categorical, as a factor does, so
-`remlf90()` and `gibbsf90()` no longer add an `Intercept` to the model. A
-`remlf90()` fit had an extra `Intercept` with value 0 and standard error 0, and
-a log-likelihood, AIC and BIC different from those of the same model with the
-column stored as a factor, although the other estimates were the same; they are
-now those of the factor form. The same holds for a column of any other class
-that is neither numeric nor logical, such as `Date`, which was already fitted
-as a factor. `read.csv()` returns text columns as character by default since R
-4.0. `?remlf90` now notes that log-likelihoods, AIC and BIC are comparable only
-between models with the same fixed effects (#130)
+`remlf90()` and `gibbsf90()` no longer add an `Intercept` to the model.
+`read.csv()` returns text columns as character by default since R 4.0, so this
+is the usual case for data read from a file. A `remlf90()` fit had an extra
+`Intercept` with value 0 and standard error 0, and a log-likelihood, AIC and
+BIC different from those of the same model with the column stored as a factor,
+although the other estimates were the same; they are now those of the factor
+form. A `gibbsf90()` fit sampled an `Intercept` that is not identified next to
+the factor's levels, so its solutions for the factor's levels change to those
+of the factor form. The same holds for a column of any other class that is
+neither numeric nor logical, such as `Date`, which was already fitted as a
+factor. `?remlf90` now notes that log-likelihoods, AIC and BIC are comparable
+only between models with the same fixed effects (#130)
 
 * A factor given as the coordinates (`coord`) of a spatial (`splines`, `AR`,
 `blocks`) or competition component, in `remlf90()` or `gibbsf90()`, is now read
