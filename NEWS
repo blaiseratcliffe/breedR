@@ -1,3 +1,11 @@
+* A fit with a function of (co)variances (`OPTION se_covar_function`, such as
+the default heritability) that the backend reports as `NaN`, `Infinity` or
+`-Infinity` is no longer lost. Reading it stopped with
+`sum(idx <- !is.na(conv)) == 1 is not TRUE`, and the fixed effects, variance
+components and predictions were discarded with it. The value is now kept in
+`funvars` as `NaN`, `Inf` or `-Inf`, with a warning naming the function, and
+`summary()` prints a note for it (#129)
+
 * `ranef()` and `coef()` name the levels of a generic effect by the row names
 of its structure matrix, whatever the effect is called. A generic effect whose
 name contained `genetic` (such as `genetic_dom`, or one named `genetic`) was

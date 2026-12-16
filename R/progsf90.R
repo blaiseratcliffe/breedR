@@ -526,7 +526,7 @@ parse_results <- function (solfile, effects, mf, reml.out, method, mcout) {
     parse_function <- function(x) {
       pick_nmbr <- function(x) {
         conv <- suppressWarnings(as.numeric(x))
-        stopifnot(sum(idx <- !is.na(conv)) == 1)
+        stopifnot(sum(idx <- !is.na(conv) | is.nan(conv)) == 1)
         return(conv[idx])
       }
       structure(sapply(strsplit(x, ' '), pick_nmbr),
@@ -820,6 +820,13 @@ parse_results <- function (solfile, effects, mf, reml.out, method, mcout) {
     if (is_hetres) hetres[] <- NA
     if (length(funvars)) funvars[] <- NA_real_
   }
+  nonfinite <- funvars_nonfinite(funvars)
+  if (any(nonfinite))
+    warning('The backend reported a non-finite value (NaN, Inf or -Inf) for the ',
+            ngettext(sum(nonfinite), 'function', 'functions'),
+            ' of (co)variances ', paste(names(nonfinite)[nonfinite], collapse = ', '),
+            '. The values are kept as reported in funvars; see summary().',
+            call. = FALSE)
 
   # Fit info
   last.fit <- parse_logl(reml.out)
