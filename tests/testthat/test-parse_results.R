@@ -491,6 +491,25 @@ set_last_round <- function(out, n) {
   out
 }
 
+## The same log with the three lines of its function of (co)variances
+## rewritten, right-justified as BLUPF90+ 2.73 prints them (#129)
+set_function_lines <- function(out, m, sm, sd) {
+  at <- grep('  - Function:', out, fixed = TRUE)
+  out[at + 1:3] <- sprintf(c('  Mean: %13s', '  Sample Mean: %13s',
+                             '  Sample SD: %13s'), c(m, sm, sd))
+  out
+}
+
+## Evaluates expr, collecting (and muffling) the messages of its warnings
+with_warnings <- function(expr) {
+  msgs <- character(0)
+  value <- withCallingHandlers(expr, warning = function(w) {
+    msgs <<- c(msgs, conditionMessage(w))
+    invokeRestart('muffleWarning')
+  })
+  list(value = value, warnings = msgs)
+}
+
 
 test_that('a fit stopped by OPTION maxrounds warns and gives NA variance components (#40)', {
   ## BLUPF90+ marks the stop nowhere: the log of a capped fit reads like a
@@ -608,6 +627,84 @@ test_that('a fit stopped by another rule of the backend is not taken for a cappe
   ## capped fit
   expect_warning(res <- parse_hetres_fixture(2, cbind(y, y3) ~ x), NA)
   expect_true(all(is.finite(res$hetres)))
+})
+
+
+## BLUPF90+ 2.73 prints a function of (co)variances that is not finite as
+## NaN, Infinity or -Infinity (#129). Such a value is kept, with a warning
+## naming the function, and the rest of the fit is read as usual.
+test_that('a function of (co)variances reported as Infinity and NaN is kept (#129)', {
+  out <- drop_cap_echo(readLines(file.path(testdata, 'issue40_capped_ai.log')))
+  ref <- parse_issue40_fixture('issue40_capped_ai', out)
+  edited <- set_function_lines(out, 'Infinity', 'NaN', 'NaN')
+  ans <- with_warnings(parse_issue40_fixture('issue40_capped_ai', edited))
+  p <- ans$value
+  expect_length(ans$warnings, 1L)
+  expect_match(ans$warnings, 'non-finite')
+  expect_identical(lengths(regmatches(ans$warnings,
+                                      gregexpr('ratio', ans$warnings))), 1L)
+  expect_identical(unname(p$funvars[, 'ratio']), c(Inf, NaN, NaN))
+  expect_identical(dimnames(p$funvars), dimnames(ref$funvars))
+  ## the rest of the fit is that of the unedited log
+  expect_identical(p$var, ref$var)
+  expect_identical(p$fixed, ref$fixed)
+  expect_identical(p$ranef, ref$ranef)
+  expect_identical(p$fit, ref$fit)
+})
+
+
+test_that('a function of (co)variances reported as -Infinity is kept (#129)', {
+  out <- drop_cap_echo(readLines(file.path(testdata, 'issue40_capped_ai.log')))
+  edited <- set_function_lines(out, '-Infinity', 'NaN', 'NaN')
+  ans <- with_warnings(parse_issue40_fixture('issue40_capped_ai', edited))
+  expect_length(ans$warnings, 1L)
+  expect_match(ans$warnings, 'non-finite.*ratio')
+  expect_identical(unname(ans$value$funvars[, 'ratio']), c(-Inf, NaN, NaN))
+})
+
+
+test_that('a finite estimate with NaN sampling draws still warns (#129)', {
+  out <- drop_cap_echo(readLines(file.path(testdata, 'issue40_capped_ai.log')))
+  edited <- set_function_lines(out, '0.41316', 'NaN', 'NaN')
+  ans <- with_warnings(parse_issue40_fixture('issue40_capped_ai', edited))
+  expect_length(ans$warnings, 1L)
+  expect_match(ans$warnings, 'non-finite.*ratio')
+  expect_identical(unname(ans$value$funvars[, 'ratio']), c(0.41316, NaN, NaN))
+})
+
+
+test_that('a capped fit with a NaN function warns only that it did not converge (#129)', {
+  ## the cap echo is kept: this log is that of a capped fit, whose functions
+  ## of (co)variances are NA (#40), not values the backend reported
+  out <- readLines(file.path(testdata, 'issue40_capped_ai.log'))
+  edited <- set_function_lines(out, 'Infinity', 'NaN', 'NaN')
+  ans <- with_warnings(parse_issue40_fixture('issue40_capped_ai', edited))
+  cap <- ans$value
+  expect_length(ans$warnings, 1L)
+  expect_match(ans$warnings, 'did not converge')
+  expect_false(grepl('non-finite', ans$warnings))
+  expect_true(all(is.na(cap$funvars)))
+  expect_false(any(is.nan(cap$funvars)))
+})
+
+
+test_that('a function line with no number is still refused (#129)', {
+  out <- drop_cap_echo(readLines(file.path(testdata, 'issue40_capped_ai.log')))
+  at <- grep('  - Function:', out, fixed = TRUE)
+  out[at + 2] <- '  Sample Mean:'
+  expect_error(parse_issue40_fixture('issue40_capped_ai', out))
+})
+
+
+test_that('summary() notes a function of (co)variances that is not finite (#129)', {
+  out <- drop_cap_echo(readLines(file.path(testdata, 'issue40_capped_ai.log')))
+  edited <- set_function_lines(out, 'Infinity', 'NaN', 'NaN')
+  p <- with_warnings(parse_issue40_fixture('issue40_capped_ai', edited))$value
+  class(p) <- c('breedR', 'remlf90')
+  txt <- capture.output(print(summary(p)))
+  expect_true(any(grepl('Note: for ratio the backend reported a non-finite value',
+                        txt, fixed = TRUE)))
+  expect_false(any(grepl('departs from the Estimate', txt, fixed = TRUE)))
 })
 
 

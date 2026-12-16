@@ -133,4 +133,54 @@ test_that("summary() explains why the estimate and the sample mean diverge", {
   ## the note must say *why*, not merely flag the gap
   expect_true(any(grepl("non-linear", out)))
   expect_true(any(grepl("boundary", out)))
+
+  ## and it is not the note for a function that is not finite (#129)
+  expect_false(any(grepl("non-finite", out)))
+})
+
+
+test_that("functions the backend reports as not finite are found (#129)", {
+
+  fv <- function(...) {
+    ans <- cbind(c(...))
+    rownames(ans) <- c('mean', 'sample mean', 'sample sd')
+    colnames(ans) <- 'Heritability'
+    ans
+  }
+
+  ## BLUPF90+ prints NaN, Infinity or -Infinity, read as NaN, Inf and -Inf
+  expect_true(unname(funvars_nonfinite(fv(Inf, NaN, NaN))))
+  expect_true(unname(funvars_nonfinite(fv(-Inf, 0.5, 0.1))))
+  expect_true(unname(funvars_nonfinite(fv(0.5, NaN, NaN))))
+
+  ## NA is not a value the backend reported: a capped fit (#40)
+  expect_false(unname(funvars_nonfinite(fv(0.5, NA, 0.1))))
+  expect_false(unname(funvars_nonfinite(fv(NA_real_, NA_real_, NA_real_))))
+
+  ## no variance functions requested: parse_functions() returns list()
+  expect_identical(funvars_nonfinite(list()), logical(0))
+
+  ## named one per function, also for a single column
+  expect_identical(funvars_nonfinite(fv(Inf, NaN, NaN)),
+                   c(Heritability = TRUE))
+  fv2 <- cbind(a = c(0.5, 0.5, 0.1), b = c(Inf, NaN, NaN))
+  rownames(fv2) <- c('mean', 'sample mean', 'sample sd')
+  expect_identical(funvars_nonfinite(fv2), c(a = FALSE, b = TRUE))
+})
+
+
+test_that("summary() notes a function the backend reports as not finite (#129)", {
+
+  res <- load_res("ped_ar")
+
+  res$funvars[, "Heritability"] <- c(Inf, NaN, NaN)
+  out <- capture.output(print(summary(res)))
+  expect_true(any(grepl(
+    "Note: for Heritability the backend reported a non-finite value",
+    out, fixed = TRUE)))
+
+  ## a capped fit (#40) holds NA, which gets no note at all
+  res$funvars[] <- NA
+  out <- capture.output(print(summary(res)))
+  expect_false(any(grepl("Note", out)))
 })

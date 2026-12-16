@@ -404,6 +404,11 @@
 #'   sampling distribution of the function is skewed, either by the
 #'   non-linearity of the function itself or by the boundary of the parameter
 #'   space, and therefore that the variance components are poorly determined.
+#'   A value the backend reports as not finite (for instance a function whose
+#'   denominator is zero at the estimate) is kept as \code{NaN}, \code{Inf} or
+#'   \code{-Inf}; reading the fit then warns, naming the function, and
+#'   \code{summary()} prints a note. In a fit stopped at its iteration cap all
+#'   three rows are \code{NA} instead (see \code{cont}).
 #'   When no variance functions are requested (e.g. \code{method = 'em'}, or a
 #'   model with no genetic effect), \code{funvars} is an empty list.
 #'
@@ -2193,6 +2198,13 @@ funvars_divergent <- function(funvars, tol = funvars_divergence_tol) {
   stats::setNames(ans, colnames(funvars))
 }
 
+## Which functions has the backend reported as NaN, Inf or -Inf? NA (a capped
+## fit, #40) is not a value the backend reported, so it does not count.
+funvars_nonfinite <- function(funvars) {
+  if (!length(funvars)) return(logical(0))
+  colSums(is.nan(funvars) | is.infinite(funvars)) > 0
+}
+
 
 ## This is modeled a bit after  print.summary.lm :
 #' @method print summary.remlf90
@@ -2260,6 +2272,16 @@ print.summary.remlf90 <- function(x, digits = max(3, getOption("digits") - 3),
           "  Both effects grow with the S.E., so a gap here means the variance\n",
           "  components are poorly determined: read the S.E. as indicative only.\n",
           sep = "")
+    }
+    nf <- funvars_nonfinite(x$funvars)
+    if (any(nf)) {
+      cat("\nNote: for ", paste(names(nf)[nf], collapse = ", "),
+          " the backend reported a non-finite value (NaN, Inf or -Inf).\n",
+          "  An Estimate of Inf or -Inf means the function is infinite at the REML\n",
+          "  solution, e.g. its denominator is zero there. A Sample Mean or S.E. that\n",
+          "  is not finite means the function was undefined or infinite at some draws\n",
+          "  of the variance components, so its S.E. is not available. Check the\n",
+          "  formula given to OPTION se_covar_function.\n", sep = "")
     }
   }
 

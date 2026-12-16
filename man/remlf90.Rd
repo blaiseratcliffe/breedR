@@ -162,6 +162,11 @@ An object of class 'remlf90' that can be further questioned by
   sampling distribution of the function is skewed, either by the
   non-linearity of the function itself or by the boundary of the parameter
   space, and therefore that the variance components are poorly determined.
+  A value the backend reports as not finite (for instance a function whose
+  denominator is zero at the estimate) is kept as \code{NaN}, \code{Inf} or
+  \code{-Inf}; reading the fit then warns, naming the function, and
+  \code{summary()} prints a note. In a fit stopped at its iteration cap all
+  three rows are \code{NA} instead (see \code{cont}).
   When no variance functions are requested (e.g. \code{method = 'em'}, or a
   model with no genetic effect), \code{funvars} is an empty list.
 
