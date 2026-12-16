@@ -100,7 +100,6 @@ matrix.short16 <- function(M) {
   neig = M[, 8+1:8]
   
   n <- nrow(coef)
-  p <- max(neig, na.rm = TRUE)
   
   i <- rep(1:n, 8)
   j <- as.vector(neig)
@@ -109,7 +108,8 @@ matrix.short16 <- function(M) {
   rm.idx <- which(x==0)
   stopifnot( all(x[rm.idx] == 0) )
   
-  Z <- Matrix::spMatrix(nrow = n, ncol = p,
+  # The columns are the records, the rows of M, neighbours or not (#208)
+  Z <- Matrix::spMatrix(nrow = n, ncol = n,
                         i = i[-rm.idx],
                         j = j[-rm.idx],
                         x = x[-rm.idx])

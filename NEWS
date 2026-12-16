@@ -1,4 +1,8 @@
 * A competition model (`genetic = list(model = 'competition')` in `remlf90()` and
+`gibbsf90()`) can now be fitted when the last record of the data is a tree with no
+neighbour. It stopped with "Non conforming incidence and structure matrices", while
+the same records in another order fitted. Fits that ran before are unchanged (#208)
+* A competition model (`genetic = list(model = 'competition')` in `remlf90()` and
 `gibbsf90()`) now stops when records of different individuals have the same
 coordinates, and the message names their rows. Only the last of those records in
 row order was placed at the position: the others were nobody's neighbour, with a
