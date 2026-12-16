@@ -360,7 +360,7 @@ breedR.sample.splines <- function(coord, nkn, sigma2, N = 1){
 breedR.sample.BV <- function(ped, Sigma, N = 1) {
   
   # Precision matrices are more sparse
-  Ainv <- pedigreemm::getAInv(ped)
+  Ainv <- pedigree_getAInv(ped)
   Q <- kronecker(solve(Sigma), Ainv)
   
   # number of genetic effects
