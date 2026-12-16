@@ -1,3 +1,11 @@
+* A pedigree given to `remlf90()` or `gibbsf90()` as a `pedigree` object, from
+`pedigreemm::pedigree()`, with a label that is not a whole number, such as 3.5,
+is now refused, and the message names the label, as for a pedigree given as a
+data frame (#243). `check_pedigree()` read the labels as integers and passed
+labels 1, 2, 3.5, so a record with id 3 was fitted to the individual labelled
+3.5 without a message. `check_pedigree()` now returns
+`codes_consecutive = FALSE` for codes that are not whole numbers. Pedigrees
+with whole codes are checked and fitted as before (#244)
 * An element of the genetic component of `remlf90()` and `gibbsf90()` that is
 not one of its elements is now refused, and the message names it. It was
 ignored without a message, so a misspelt optional element fell back to its
