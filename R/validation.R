@@ -178,7 +178,11 @@ validationf90 <- function(par_file,
 #' then runs validationf90. This automates the multi-step validation workflow.
 #'
 #' @param renum output from \code{\link{renumf90}}.
-#' @param validation_ids integer vector. Renumbered IDs of validation animals.
+#' @param validation_ids integer vector. Renumbered codes of the validation
+#'   animals. Text or factor labels that spell a whole number are read as that
+#'   number. A value that is not a whole number, a missing value or the path
+#'   of a file is refused, so a file of ids must be read into a vector first
+#'   (for example with \code{scan()}).
 #' @param effect integer. Effect number to validate.
 #' @param trait integer. Which trait's phenotype to remove for the validation
 #'   animals (the focal trait), indexing the \code{OBSERVATION(S)} positions.
