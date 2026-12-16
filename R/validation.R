@@ -222,6 +222,18 @@ validate_prediction <- function(renum,
   ## whatever was fitted from this renum object last (see remlf90_from_renum).
   refuse_hetres_int(c(renum$par_content, progsf90.options))
 
+  ## Renumbered codes, read as in check_genetic() (#137): masking and the ids
+  ## file handed to validationf90 both use these, so they name the same animals.
+  val_codes <- whole_codes(validation_ids)
+  if (anyNA(val_codes)) {
+    bad_ids <- unique(as.character(validation_ids)[is.na(val_codes)])
+    stop("The following values of validation_ids cannot be read as ",
+         "renumbered codes of animals:\n ",
+         toString(paste0("'", utils::head(bad_ids, 10L), "'")),
+         if (length(bad_ids) > 10L) ", ...", call. = FALSE)
+  }
+  validation_ids <- val_codes
+
   # --- Step 1: Fit with WHOLE data ---
   message("Fitting model with full data...")
   whole_dir <- file.path(dir, "validation_whole")
@@ -290,7 +302,7 @@ validate_prediction <- function(renum,
     }
 
     # Only check the genetic effect column for validation IDs
-    val_ids_int <- as.integer(validation_ids)
+    val_ids_int <- validation_ids
     dat_split <- strsplit(dat, "\\s+")
     n_zeroed <- 0L
     for (i in seq_along(dat_split)) {

@@ -87,6 +87,19 @@ check_var.ini <- function (x, random, response, traits = NULL,
 }
 
 
+## Codes of individuals written in x, one integer per element (#137). A number,
+## or text that as.numeric() reads as one ("05", "5.0"), is read as that number
+## if it is whole and within the integer range; anything else gives NA, as a
+## missing value does. as.integer() alone would truncate 5.7 to 5 and read
+## TRUE as 1, attaching the record to another individual.
+whole_codes <- function(x) {
+  if (!is.numeric(x)) x <- as.character(x)
+  num <- if (is.numeric(x)) x else suppressWarnings(as.numeric(x))
+  codes <- suppressWarnings(as.integer(num))
+  codes[!is.na(codes) & codes != num] <- NA_integer_
+  codes
+}
+
 ## Checks and completes the specification of a genetic model
 check_genetic <- function(model = c('add_animal', 'competition'),
                           pedigree,
@@ -144,12 +157,14 @@ check_genetic <- function(model = c('add_animal', 'competition'),
   if (length(id) == 1) {
     if (is.character(id) && id %in% names(data)) {
       ids <- data[, id]
-      ## A factor holds the codes in its labels. as.integer() alone returns
-      ## its level codes, which are the codes of other individuals (#125).
-      if (is.factor(ids)) ids <- as.character(ids)
-      codes <- suppressWarnings(as.integer(ids))
-      ## A value that as.integer() cannot convert comes back as NA. A missing
-      ## id is left for pedigree_index() to report below.
+      ## Anything not numeric is read by its text: a factor by its labels,
+      ## since as.integer() alone returns its level codes, which are the codes
+      ## of other individuals (#125); a logical as "TRUE"/"FALSE", which is
+      ## not a code (#137).
+      if (!is.numeric(ids)) ids <- as.character(ids)
+      codes <- whole_codes(ids)
+      ## A value that is not a whole number comes back as NA (#137). A
+      ## missing id is left for pedigree_index() to report below.
       if (any(bad <- is.na(codes) & !is.na(ids))) {
         bad_ids <- unique(ids[bad])
         stop("The following values of the variable '", id, "' in the genetic ",
