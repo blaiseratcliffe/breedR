@@ -112,8 +112,9 @@ test_that("a pedigree object with whole labels fits as the same pedigree given a
   }
 })
 
-## Option A only: check_pedigree() itself no longer passes them
-test_that("check_pedigree() finds the codes of a pedigree object that are not whole not consecutive", {
+## check_pedigree() gives codes_consecutive = FALSE for codes that are not
+## whole numbers, in a pedigree object or a data frame
+test_that("check_pedigree() reports codes that are not whole numbers as not consecutive", {
   all_true <- c(full_ped = TRUE, offsp_follows = TRUE, codes_sorted = TRUE,
                 codes_consecutive = TRUE)
   not_consec <- replace(all_true, 'codes_consecutive', FALSE)
