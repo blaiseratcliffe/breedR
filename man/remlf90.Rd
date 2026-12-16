@@ -320,7 +320,14 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   two numbers strictly between -1 and 1 with the autoregressive parameters 
   for the rows and columns respectively. Alternatively, a matrix or 
   data.frame with two columns where every row contain a combination of 
-  autoregressive parameters to be tried. } }
+  autoregressive parameters to be tried. } \item For model \code{blocks}
+  \itemize{ \item \code{id} the name of a variable in \code{data}, or a
+  vector with one value per observation, giving the block of each
+  observation. Its values may be numbers, which need not be whole,
+  character labels or a factor. Each distinct value is one block and a value
+  is never cut to a whole number; an observation with a missing \code{id} is
+  in no block, and unused levels of a factor variable in \code{data} are
+  dropped. } }
   
   The \emph{internal} knots cover the region with observations at regular 
   intervals (in each dimension). For the splines design, three additional 

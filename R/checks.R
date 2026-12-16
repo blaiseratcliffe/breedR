@@ -348,9 +348,21 @@ check_spatial <- function(model = c('splines', 'AR', 'blocks'),
     ## id must be either a variable name in data
     ## or a vector of codes in the pedigree
     if (length(id) == 1) {
-      if (is.character(id) && id %in% names(data))
-        mc$id <- as.integer(data[, id])
-      else
+      if (is.character(id) && id %in% names(data)) {
+        ids <- data[, id]
+        ## Read the column as it is: as.integer() cut codes such as 1.1 and
+        ## 1.2 to one block, made character labels NA and replaced the labels
+        ## of a factor by its level codes (#126). A double column of whole
+        ## codes within the integer range is made integer first, so that 1e5
+        ## is labelled "100000" rather than "1e+05" (as in #43). Codes that are
+        ## not whole, or are out of range, are kept as they are, never cut.
+        if (is.double(ids) &&
+            all(is.na(ids) | (is.finite(ids) & ids == trunc(ids) &
+                              abs(ids) <= .Machine$integer.max)))
+          ids <- as.integer(ids)
+        ## Only blocks with records are fitted: unused levels are dropped
+        mc$id <- droplevels(as.factor(ids))
+      } else
         stop(paste('The argument id in the block component',
                    'must be either a vector of codes or a variable',
                    'name in the argument data.'))

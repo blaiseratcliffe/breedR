@@ -1,3 +1,13 @@
+* A blocks model with `id` given as the name of a column in `data` now fits
+one block for each distinct value of that column, labelled by that value. The
+column was read with `as.integer()`, so block codes that are not whole numbers
+(such as `1.1`, `1.2`, `2.1`) were cut to their integer part and merged into
+fewer blocks without any message, character labels stopped with an unrelated
+error, codes beyond the integer range were left out of every block, and a
+factor lost its labels in `model.matrix()` (the records of block `10` of
+`factor(c('1', '2', '10'))` were labelled `2`). Whole-number codes give the
+same blocks, labels and fit as before (#126)
+
 * An `id` column of the genetic component whose value is not a whole number,
 such as `5.7` or `"5.7"`, or a logical column, is now refused with an error
 naming the value. It was read with `as.integer()`, which truncated `5.7` to 5
