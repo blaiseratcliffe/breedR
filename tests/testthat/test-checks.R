@@ -955,10 +955,11 @@ test_that('all random component checkers canonicalize restricted covariance', {
   ordinary <- check_var.ini(list(rep = g, residuals = diag(2)), ~ rep,
                             response, list(rep = active))
   expect_equal(ordinary$rep, g)
-  animal <- check_genetic('add_animal', ped, id, var.ini = g,
-                          response = response, trait.active = active)
+  animal <- check_genetic(model = 'add_animal', pedigree = ped, id = id,
+                          var.ini = g, response = response,
+                          trait.active = active)
   expect_equal(animal$var.ini, g)
-  spatial <- check_spatial('AR', coordinates = cbind(1:4, 1:4),
+  spatial <- check_spatial(model = 'AR', coordinates = cbind(1:4, 1:4),
                            rho = c(.5, .5), var.ini = g, response = response,
                            trait.active = active)
   expect_equal(spatial$var.ini, g)
@@ -967,7 +968,8 @@ test_that('all random component checkers canonicalize restricted covariance', {
                             response, traits = list(generic_genetic = active))
   expect_equal(generic$genetic$var.ini, g)
   expect_false('trait.active' %in% names(generic$genetic))
-  comp <- check_genetic('competition', ped, id, var.ini = diag(c(2, 0, 3, 0)),
+  comp <- check_genetic(model = 'competition', pedigree = ped, id = id,
+                        var.ini = diag(c(2, 0, 3, 0)),
                         coordinates = cbind(c(1, 1, 2, 2), c(1, 2, 1, 2)),
                         pec = list(var.ini = diag(c(0, 4))), response = response,
                         trait.active = active, pec.trait.active = !active)

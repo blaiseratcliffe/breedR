@@ -100,6 +100,26 @@ whole_codes <- function(x) {
   codes
 }
 
+## The elements of a component list reach its checker through do.call(), so
+## they are the leading arguments of the checker's call, `call`, in their order
+## in the list. R gives an element without a name to the first argument that
+## the named ones leave free: after them, it was used as another element or
+## ignored without a message, such as an unnamed 2 taken as competition_decay
+## (#251). Such an element is refused, naming its position in the list. A ...
+## in `call`, from a caller that passes its own on, is expanded from `envir`.
+refuse_unnamed_elements <- function(call, envir, component) {
+  call <- match.call(function(...) NULL, call, envir = envir)
+  nm <- names(call)[-1]
+  if (is.null(nm)) nm <- character(length(call) - 1L)
+  pos <- which(!nzchar(nm))
+  if (length(pos))
+    stop(if (length(pos) > 1) 'Elements ' else 'Element ', toString(pos),
+         ' of the ', component, ' component ',
+         if (length(pos) > 1) 'have' else 'has', ' no name. Every element',
+         ' must be named, as in ?remlf90.', call. = FALSE)
+  invisible(TRUE)
+}
+
 ## Checks and completes the specification of a genetic model
 check_genetic <- function(model = c('add_animal', 'competition'),
                           pedigree,
@@ -141,6 +161,9 @@ check_genetic <- function(model = c('add_animal', 'competition'),
            " The decay of the competition weights is called 'competition_decay'.",
          call. = FALSE)
   }
+
+  ## An element without a name (#251)
+  refuse_unnamed_elements(sys.call(), parent.frame(), 'genetic')
 
   ## Mandatory arguments
   for (arg in c('model', 'pedigree', 'id')) {
@@ -388,7 +411,8 @@ check_spatial <- function(model = c('splines', 'AR', 'blocks'),
   mc <- match.call()
   mc <- mc[!names(mc) %in% c('data', 'response', 'trait.active',
                              'from_checkpoint')]
-  
+  refuse_unnamed_elements(sys.call(), parent.frame(), 'spatial')
+
   for (arg in c('model', 'coordinates')) {
     if (eval(call('missing', as.name(arg))))
       stop(paste('Argument', arg, 'required in the spatial component.'))
