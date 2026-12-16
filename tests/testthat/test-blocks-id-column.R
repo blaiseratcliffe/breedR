@@ -175,3 +175,32 @@ test_that("infinite block codes are refused, naming the column and values", {
   expect_error(blocks_of(c(1.5, Inf, 2.5, 1.5, 2.5, NA)),
                "variable 'b' .* non-finite .*Inf")
 })
+
+test_that("NaN is missing and Inf refused also in a classed column", {
+  ## records 2 and 6 are NaN: in no block
+  res <- blocks_of(as.Date('2020-01-01') + c(0, NaN, 1, 0, 1, NaN))
+  expect_identical(levels(res$id), c('2020-01-01', '2020-01-02'))
+  expect_equal(res$Z,
+               rbind(c(1, 0),
+                     c(0, 0),
+                     c(0, 1),
+                     c(1, 0),
+                     c(0, 1),
+                     c(0, 0)),
+               check.attributes = FALSE)
+  res <- blocks_of(I(c(1.5, NaN, 2.5, 1.5, 2.5, NaN)))
+  expect_identical(levels(res$id), c('1.5', '2.5'))
+  expect_equal(res$Z,
+               rbind(c(1, 0),
+                     c(0, 0),
+                     c(0, 1),
+                     c(1, 0),
+                     c(0, 1),
+                     c(0, 0)),
+               check.attributes = FALSE)
+  ## the values are named as numbers, not as dates
+  expect_error(blocks_of(as.Date('2020-01-01') + c(0, Inf, 1, 0, -Inf, 1)),
+               "variable 'b' .* non-finite codes \\(Inf, -Inf\\)")
+  expect_error(blocks_of(I(c(1.5, Inf, 2.5, 1.5, 2.5, 1.5))),
+               "variable 'b' .* non-finite codes \\(Inf\\)")
+})

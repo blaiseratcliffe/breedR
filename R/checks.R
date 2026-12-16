@@ -357,15 +357,17 @@ check_spatial <- function(model = c('splines', 'AR', 'blocks'),
         ## is labelled "100000" rather than "1e+05" (as in #43). Codes that are
         ## not whole, or are out of range, are kept as they are, never cut.
         ## Classed columns, such as dates, are made a factor as they are.
-        if (is.double(ids) && !is.object(ids)) {
+        if (is.double(ids)) {
           ## Infinite codes are refused; NaN is missing, as NA: no block
           if (any(is.infinite(ids)))
             stop(paste0("The variable '", id, "' giving the blocks has ",
                         "non-finite codes (",
-                        paste(unique(ids[is.infinite(ids)]), collapse = ', '),
+                        paste(unique(unclass(ids)[is.infinite(ids)]),
+                              collapse = ', '),
                         "). A block code must be finite or missing."))
           ids[is.nan(ids)] <- NA
-          if (all(is.na(ids) | (ids == trunc(ids) &
+          if (!is.object(ids) &&
+              all(is.na(ids) | (ids == trunc(ids) &
                                 abs(ids) <= .Machine$integer.max)))
             ids <- as.integer(ids)
         }
