@@ -922,13 +922,14 @@ build.mf <- function(call) {
   
 	# Add an intercept manually only if the user requested it
   # *and* there are no other *categorical* fixed effects
+  # (factors, and the classes converted to factors under 'Strings as factors')
   tempmf <- eval(call('model.frame',
                       formula = fxd,
                       data = quote(data)),
                  parent.frame())
   tempt <- stats::terms(tempmf)
   tempc <- attr(tempt, 'dataClasses')[attr(tempt, 'term.labels')]
-  any.cat <- any(tempc %in% c('factor', 'ordered'))
+  any.cat <- any(tempc %in% c('factor', 'ordered', 'character', 'other'))
 	
   if( attr(tfxd, 'intercept') == 1L & !any.cat ) {
 	  fxd <- update(fxd, " ~ Intercept + .")
