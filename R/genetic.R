@@ -50,7 +50,7 @@ additive_genetic <- function(pedigree, incidence) {
   
   
   ## Build the genetic effect, and further specify the additive_genetic class
-  relationship.matrix <- pedigreemm::getA(pedigree)
+  relationship.matrix <- pedigree_getA(pedigree)
   
   ## NOTE:
   ## We could as well use pedigreemm::getAInv(pedigree)

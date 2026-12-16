@@ -1,3 +1,10 @@
+* Additive genetic and competition models, and `breedR.sample.BV()`, no longer
+convert a matrix in a way that the Matrix package has deprecated. The
+conversion was in pedigreemm's `getA()` and `getAInv()`; breedR now builds the
+relationship matrix and its inverse with its own copy of them, which gives the
+identical matrices. They no longer print its deprecation message, and will
+keep working when Matrix removes that conversion. Results are unchanged (#175)
+
 * `postgsf90()` no longer returns the windows of an earlier call on the same
 model. A call that did not ask for windows returned the `windows` and
 `snp_variance` of an earlier call that did, as its own results, while its

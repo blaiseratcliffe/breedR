@@ -13,7 +13,9 @@ Authors@R: c(person("Blaise", "Ratcliffe",
     person("Leopoldo", "Sanchez", role="aut"),
     person("Ignacy", "Misztal", role="ctb"),
     person("Pablo", "Cappa", role="ctb"),
-    person("Timothée", "Flutre", role="ctb")
+    person("Timothée", "Flutre", role="ctb"),
+    person("Douglas", "Bates", role="cph", comment="R/pedigreemm.R, copied from pedigreemm"),
+    person("Ana Ines", "Vazquez", role="cph", comment="R/pedigreemm.R, copied from pedigreemm")
     )
 Author: Blaise Ratcliffe, Facundo Muñoz and Leopoldo Sanchez, with libraries
     by Ignacy Misztal
