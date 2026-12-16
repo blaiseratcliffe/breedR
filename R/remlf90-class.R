@@ -173,7 +173,8 @@
 #'   refused. Each position holds one individual: records of different
 #'   individuals at the same position are refused, while an individual may
 #'   have several records (e.g. repeated measures) at its own position. A
-#'   record with a phenotype needs both coordinates. A record without a
+#'   record with a phenotype (in a multi-trait model, any trait observed)
+#'   needs both coordinates. A record without a
 #'   phenotype has both coordinates or neither: with neither, as the founders
 #'   that \code{breedR.sample.phenotype()} returns, it has no position, so it
 #'   has no neighbours and is nobody's neighbour.
