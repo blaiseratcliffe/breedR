@@ -1,3 +1,22 @@
+* A factor given as the coordinates (`coord`) of a spatial (`splines`, `AR`,
+`blocks`) or competition component, in `remlf90()` or `gibbsf90()`, is now read
+by its labels. Its level codes were taken as the positions with no error or
+warning, so an empty row or column of the trial was closed up and levels not in
+numeric order (such as those of a factor made from text, which sort 1, 10, 2)
+moved rows or columns; for the competition model the codes also made the
+spacing between rows and between columns equal, which changed the weights of
+the neighbours when the two differed. Earlier fits with factor coordinates
+change: with `AR` or `splines` when the grid had a gap or levels out of numeric
+order, and with `competition` also when rows and columns were spaced
+differently. A `blocks` fit does not change, but its coordinates, used by
+`plot()`, `variogram()` and `neighbour_residuals()`, do. On `globulus` with four
+columns removed and `rho` fixed, the `AR` spatial variance was 5.31 where it is
+5.22. A factor or character coordinate with a value that is not a number, such
+as a factor labelled `a`, is now refused with a message naming the column and
+the value; such a factor used to be fitted on its level codes, and such a
+character value became a missing coordinate with only R's coercion warning
+(#139)
+
 * A blocks model with `id` given as the name of a column in `data` now fits
 one block for each distinct value of that column, labelled by that value. The
 column was read with `as.integer()`, so block codes that are not whole numbers

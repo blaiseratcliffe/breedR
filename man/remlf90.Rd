@@ -271,7 +271,9 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   \itemize{ \item mandatory elements \itemize{ \item \code{coord} a matrix, 
   list or data.frame with two columns for the rows and columns of the 
   observations, respectively. This element is necessary even if duplicated in
-  a \code{spatial} component. \item \code{competition_decay} a positive 
+  a \code{spatial} component. Coordinates are numbers: a factor is read by
+  its labels, and a factor label or character value that is not a number is
+  refused. \item \code{competition_decay} a positive 
   number. The intensity of competition is weighted by the distance according 
   to \eqn{1/d^\alpha}. This element specifies the exponent \eqn{\alpha} to be
   used. Typically \eqn{1} or \eqn{2}. }
@@ -308,7 +310,9 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   In both cases, the minimum necessary components in the list are \itemize{ 
   \item \code{model} a string, either \code{splines} or \code{AR} \item 
   \code{coord} a matrix, list or data.frame with two columns for the rows and
-  columns respectively. }
+  columns respectively. Coordinates are numbers: a factor is read by its
+  labels, and a factor label or character value that is not a number is
+  refused. }
   
   Optional common components are \itemize{ \item \code{var.ini} a positive 
   initial value for the variance component }
