@@ -1139,7 +1139,7 @@ test_that('the pairwise default initial variance expands to two-dimensional effe
   y <- designs_71()$sites
   v1 <- default_initial_variance(y, dim = 1, cor.effect = 0.1, digits = 2)
   v2 <- default_initial_variance(y, dim = 2, cor.effect = 0.1, digits = 2)
-  expect_equal(v2, signif(kronecker(v1, matrix(c(1, .1, .1, 1), 2)), 2))
+  expect_equal(v2, signif(kronecker(matrix(c(1, .1, .1, 1), 2), v1), 2))
   expect_error(validate_variance(v2, dimension = c(4, 4)), NA)
   expect_true(all(v2[row(v2) != col(v2)] != 0))
 })
@@ -1154,10 +1154,10 @@ test_that('the pairwise default initial variance stops at degenerate traits (#71
 
 test_that('default initial variances that work today are unchanged (#71)', {
 
-  ## The formula before #71, restated
+  ## The formula before #71, restated, in the effect-major order of #252
   listwise <- function(x, d)
-    signif(kronecker(stats::var(as.matrix(x), na.rm = TRUE)/2,
-                     matrix(0.1, d, d) + diag(1 - 0.1, d, d)), 2)
+    signif(kronecker(matrix(0.1, d, d) + diag(1 - 0.1, d, d),
+                     stats::var(as.matrix(x), na.rm = TRUE)/2), 2)
 
   y <- list(mcar = designs_71()$mcar,
             larix = larix[, c('LAS', 'DOS')],

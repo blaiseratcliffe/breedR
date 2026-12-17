@@ -232,11 +232,15 @@ breedR.setOption <- function(...) {
 #' A function of the response vector or matrix (multi-trait case) returning a
 #' SPD matrix of conforming dimensions.
 #' 
-#' The default initial covariance matrix across traits is computed as half the 
-#' empirical covariance kronecker times a Positive-Definite matrix with Compound
-#' Symmetry Structure with a constant diagonal with value 1 and constant
-#' off-diagonal elements with the positive value given by \code{cor.effect},
-#' i.e. \deqn{\Sigma = Var(x)/2 \%*\% \psi(dim).} This implies that the default
+#' The default initial covariance matrix across traits is computed as the
+#' Kronecker product of a Positive-Definite matrix with Compound Symmetry
+#' Structure with a constant diagonal with value 1 and constant off-diagonal
+#' elements with the positive value given by \code{cor.effect}, and half the
+#' empirical covariance, i.e. \deqn{\Sigma = \psi(dim) \otimes Var(x)/2,}{Sigma
+#' = psi(dim) \%x\% Var(x)/2,} with rows and columns in effect-major,
+#' trait-inner order (for two traits and two effects: effect 1 trait 1, effect 1
+#' trait 2, effect 2 trait 1, effect 2 trait 2), the order of \code{var.ini} in
+#' \code{\link{remlf90}}. This implies that the default
 #' initial \strong{correlations} across traits equal the empirical correlations,
 #' except if \code{cor.trait} is not \code{NULL}.
 #' 
@@ -307,7 +311,10 @@ default_initial_variance <-
       diag((1-rho)*s2, dim, dim)
   }
 
-  sigma <- kronecker(halfvar, exchangeable_covmat(1, cor.effect, dim))
+  ## Effect-major, trait-inner: all the traits of the first effect, then all
+  ## the traits of the next, as BLUPF90+ reads the (CO)VARIANCES of a group of
+  ## effects (#252)
+  sigma <- kronecker(exchangeable_covmat(1, cor.effect, dim), halfvar)
   
   ## Rounding
   if (!is.null(digits)) sigma <- signif(sigma, digits)

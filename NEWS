@@ -1,3 +1,12 @@
+* The default initial variance of a multi-trait competition model now lists the
+direct and the competition effect of each trait in the order BLUPF90+ reads
+them, effect by effect with the traits inside. It was built trait by trait, so
+the 0.1 correlation between the two effects of a trait was placed between the
+direct effects of different traits, and the competition effect of the first
+trait started from the variance of the second. Single-trait and non-competition
+defaults are unchanged. In `remlf90()` only the starting values changed. In
+`gibbsf90()` the default is also the prior scale with `prior`, and the variances
+held fixed with `fixed_var` (#252)
 * `postgsf90()` now ends `snp_sol`, `manhattan`, `pvalues` and `snp_variance` in
 two columns that name the SNP of each row: `snp_col`, its column in the genotype
 file (the `snp` of `$genomic$freq`), and `snp_id`, its SNP_ID in the map
