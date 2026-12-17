@@ -308,12 +308,13 @@
 #'   corresponding effect. By default, the residual covariance between two
 #'   traits that no record observes together (e.g. sites in a site-as-trait
 #'   model) starts, and stays, at zero, since it cannot be estimated. A value
-#'   given for such a covariance in \code{var.ini} is kept as given. The
-#'   backend holds the covariance at zero all the same. Unless the value is
-#'   0, the backend counts the covariance as a parameter in its AIC, and so
-#'   in \code{AIC()}, \code{BIC()}, \code{extractAIC()} and the \code{df}
-#'   of \code{logLik()}, and \code{remlf90()} warns, naming the pairs of
-#'   traits. Give it the value 0 to leave it out. }
+#'   for such a covariance given in \code{var.ini}, or set by a custom
+#'   \code{default.initial.variance} function (see \code{?breedR.option}),
+#'   is kept as given. The backend holds the covariance at zero all the same.
+#'   Unless the value is 0, the backend counts the covariance as a parameter
+#'   in its AIC, and so in \code{AIC()}, \code{BIC()}, \code{extractAIC()}
+#'   and the \code{df} of \code{logLik()}, and \code{remlf90()} warns,
+#'   naming the pairs of traits. Give it the value 0 to leave it out. }
 #'   
 #'   
 #'   \subsection{Inference method}{ AI-REML is usually faster than EM-REML, and 

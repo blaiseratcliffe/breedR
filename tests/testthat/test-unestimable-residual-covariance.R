@@ -227,3 +227,49 @@ test_that("the inverse AI matrix of such a fit is named, with a row for each cou
   R <- res$var[['Residual', 'Estimated variances']]
   expect_true(all(R[row(R) != col(R)] == 0))
 })
+
+## Every trait observed in every record: the data of the fixture
+## inst/testdata/issue214_echo_ai.{log,sol} (see index.json)
+issue214_echo_data <- function() {
+  set.seed(5)
+  fam <- factor(sample(20, 300, replace = TRUE))
+  u <- matrix(rnorm(60), 20)
+  data.frame(fam = fam, y1 = u[as.integer(fam), 1] + rnorm(300),
+             y2 = u[as.integer(fam), 2] + rnorm(300),
+             y3 = u[as.integer(fam), 3] + rnorm(300))
+}
+
+test_that("an echo of the initial residual that cannot be parsed falls back to the estimates (#214)", {
+  ## BLUPF90+ 2.73 fit of issue214_echo_data() from G0 and a residual start
+  ## with 0.05 and -0.05 off the diagonal. The backend echoes it as
+  ## '0.50000E-01-0.50000E-01', which parse.txtmat() cannot split. Every
+  ## estimate is non-zero, so the estimates give the 12 names.
+  data <- issue214_echo_data()
+  mc <- call('remlf90', fixed = quote(cbind(y1, y2, y3) ~ 1),
+             random = ~ fam, data = quote(data))
+  mf <- build.mf(mc)
+  effects <- build.effects(mf, NULL, NULL, NULL, list(fam = G0))
+  out <- readLines(file.path(testdata, 'issue214_echo_ai.log'))
+  at <- grep('Residual (co)variance Matrix', out, fixed = TRUE)
+  expect_identical(out[at + 3L], '-0.50000E-01-0.50000E-01  2.0000    ')
+  ## the premise of this test: if parse.txtmat() learns to split it, this
+  ## fixture no longer exercises the fallback
+  expect_error(suppressWarnings(parse.txtmat(extract_block(at + 1L, out))))
+  res <- NULL
+  expect_warning(
+    res <- parse_results(file.path(testdata, 'issue214_echo_ai.sol'),
+                         effects, mf, out, 'ai', quote(remlf90())),
+    NA)
+  expect_identical(rownames(res$reml$invAI),
+                   c('fam.y1', 'fam.y1_fam.y2', 'fam.y1_fam.y3', 'fam.y2',
+                     'fam.y2_fam.y3', 'fam.y3', 'resid.y1',
+                     'resid.y1_resid.y2', 'resid.y1_resid.y3', 'resid.y2',
+                     'resid.y2_resid.y3', 'resid.y3'))
+  expect_identical(colnames(res$reml$invAI), rownames(res$reml$invAI))
+  ## each variance by its name: its S.E. is the one the backend prints
+  se <- sqrt(diag(res$reml$invAI))
+  expect_equal(unname(se[c('resid.y1', 'resid.y2', 'resid.y3')]),
+               unname(diag(res$var[['Residual', 'S.E.']])), tolerance = 1e-4)
+  expect_equal(unname(se[c('fam.y1', 'fam.y2', 'fam.y3')]),
+               unname(diag(res$var[['fam', 'S.E.']])), tolerance = 1e-4)
+})

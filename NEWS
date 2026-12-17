@@ -1,6 +1,7 @@
 * `remlf90()` now warns, naming the pairs of traits, when the initial residual
-covariance in `var.ini` of two traits that no record observes together, such as
-two sites fitted as traits, is not 0. The backend cannot estimate such a
+covariance of two traits that no record observes together, such as two sites
+fitted as traits, is not 0, whether it is given in `var.ini` or set by a custom
+`default.initial.variance` function. The backend cannot estimate such a
 covariance and holds it at 0, but it counts it as a parameter in its AIC, and so
 in `AIC()`, `extractAIC()`, `BIC()` and the `df` of `logLik()`: 2 more in the AIC
 for each pair. The value is kept as given; an initial value of 0 leaves it out.

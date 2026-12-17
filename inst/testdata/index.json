@@ -176,5 +176,19 @@
     "n_rounds": 7,
     "converged": "TRUE",
     "notes": "Issue #214: three sites as traits, each record observed at one site only, so no record observes two traits. Data: issue214_data() in test-unestimable-residual-covariance.R (set.seed(214); 20 families, 100 records a site). Model cbind(y1, y2, y3) ~ 1 + random fam, initial G = 1 on the diagonal and 0.3 off it, R = 2 on the diagonal and 0.5 off it; OPTION sol se, method VCE. The backend holds the three residual covariances at exactly 0 but counts them: # free parameters= 12, AIC = -2logL + 24, and the 12 x 12 inverse AI matrix has a row of zeros for each of them. Captured 2026-12-16. Binary SHA-256 e446871e91d40eca0a24a48130da270dafdba83a1a12788b24c22eeb98b929e5 (Windows build)."
+  },
+  {
+    "file_name": "issue214_echo_ai.log",
+    "solutions_file": "issue214_echo_ai.sol",
+    "program": "BLUPF90+ 2.73",
+    "data_type": "log",
+    "n_traits": 3,
+    "n_effects": 2,
+    "n_parameters": 12,
+    "n_records": 300,
+    "n_random_effects": 1,
+    "n_rounds": 10,
+    "converged": "TRUE",
+    "notes": "Issue #214 review: the backend's echo of the initial residual has a negative value right after another, with no space between them ('0.50000E-01-0.50000E-01'), which parse.txtmat() cannot split. Data: issue214_echo_data() in test-unestimable-residual-covariance.R (set.seed(5); 20 families, 300 records, every trait observed in every record). Model cbind(y1, y2, y3) ~ 1 + random fam, initial G = 1 on the diagonal and 0.3 off it, R = 2 on the diagonal, 0.05 for y1-y2 and -0.05 for y1-y3 and y2-y3; OPTION sol se, method VCE. # free parameters= 12, and every estimate is non-zero. Captured 2026-12-16 with the lane's BLUPF90+ 2.73 (Windows build)."
   }
 ]

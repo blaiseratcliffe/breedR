@@ -760,9 +760,16 @@ parse_results <- function (solfile, effects, mf, reml.out, method, mcout) {
     initial <- lapply(effects[effect.type == 'random'], function(g) g$cov.ini)
     if (!is_hetres) {
       at <- grep('Residual (co)variance Matrix', reml.out, fixed = TRUE)
-      residual.ini <- if (length(at) == 1L)
-        parse.txtmat(extract_block(at + 1L, reml.out))
-      initial <- if (identical(dim(residual.ini), rep(as.integer(ntraits), 2L)))
+      parse_echo <- function() parse.txtmat(extract_block(at + 1L, reml.out))
+      ## parse.txtmat() cannot split the echo where a negative value follows
+      ## another without a space between them (#214). A fit with traits=
+      ## stops there, as it did; any other falls back to the estimates.
+      residual.ini <- if (length(at) == 1L) {
+        if (restricted) parse_echo()
+        else tryCatch(suppressWarnings(parse_echo()), error = function(e) NULL)
+      }
+      initial <- if (identical(dim(residual.ini), rep(as.integer(ntraits), 2L)) &&
+                     !anyNA(residual.ini))
         c(initial, list(residual.ini))
     }
     free <- unlist(lapply(initial, function(x) {
