@@ -748,31 +748,42 @@ parse_results <- function (solfile, effects, mf, reml.out, method, mcout) {
 
     reml$invAI <- parse_invAI(reml.out)
     
-    ## names of components of inverse AI matrix
-    ## except those not estimated (due to initial value of 0)
-    ## here we check for exact estimated values of 0
+    ## names of components of inverse AI matrix: those the backend
+    ## estimates, which are those whose initial value is not 0 (#8), whatever
+    ## their estimate. A residual covariance of two traits that no record
+    ## observes together is estimated at exactly 0, and still has its row if
+    ## its initial value is not 0 (#214). The initial residual is the one the
+    ## backend read, from its echo of the parameter file.
     comp_names <- unname(unlist(
       mapply(vcnames, names(rangroup.sizes), rangroup.sizes,
              MoreArgs = list(trnames = trait_names), SIMPLIFY = FALSE)))
-    if (restricted) {
-      initial <- lapply(effects[effect.type == 'random'], function(g) g$cov.ini)
-      if (!is_hetres) {
-        at <- grep('Residual (co)variance Matrix', reml.out, fixed = TRUE)
-        if (length(at) != 1L)
-          stop('Backend AI layout does not match the active covariance parameters.',
-               call. = FALSE)
-        residual.ini <- parse.txtmat(extract_block(at + 1L, reml.out))
-        if (!identical(dim(residual.ini), rep(as.integer(ntraits), 2L)))
-          stop('Backend AI layout does not match the active covariance parameters.',
-               call. = FALSE)
-        initial <- c(initial, list(residual.ini))
+    initial <- lapply(effects[effect.type == 'random'], function(g) g$cov.ini)
+    if (!is_hetres) {
+      at <- grep('Residual (co)variance Matrix', reml.out, fixed = TRUE)
+      parse_echo <- function() parse.txtmat(extract_block(at + 1L, reml.out))
+      ## parse.txtmat() cannot split the echo where a negative value follows
+      ## another without a space between them (#214). A fit with traits=
+      ## stops there, as it did; any other falls back to the estimates.
+      residual.ini <- if (length(at) == 1L) {
+        if (restricted) parse_echo()
+        else tryCatch(suppressWarnings(parse_echo()), error = function(e) NULL)
       }
-      free <- unlist(lapply(initial, function(x) {
-        x <- as.matrix(x)
-        x[lower.tri(x, diag = TRUE)] != 0
-      }))
+      initial <- if (identical(dim(residual.ini), rep(as.integer(ntraits), 2L)) &&
+                     !anyNA(residual.ini))
+        c(initial, list(residual.ini))
+    }
+    free <- unlist(lapply(initial, function(x) {
+      x <- as.matrix(x)
+      x[lower.tri(x, diag = TRUE)] != 0
+    }))
+    if (length(free) == length(comp_names)) {
       comp_names <- comp_names[free]
+    } else if (restricted) {
+      stop('Backend AI layout does not match the active covariance parameters.',
+           call. = FALSE)
     } else {
+      ## no usable echo of the initial residual: leave out the components
+      ## estimated at exactly 0
       estvar <- unlist(lapply(varcomp[, 1],
                               function(x) x[lower.tri(x, diag = TRUE)]))
       idx <- vapply(estvar, identical, TRUE, 0)

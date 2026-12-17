@@ -307,7 +307,14 @@
 #'   \code{var.ini} with the initial variance component specification for the 
 #'   corresponding effect. By default, the residual covariance between two
 #'   traits that no record observes together (e.g. sites in a site-as-trait
-#'   model) starts, and stays, at zero, since it cannot be estimated. }
+#'   model) starts, and stays, at zero, since it cannot be estimated. A value
+#'   for such a covariance given in \code{var.ini}, or set by a custom
+#'   \code{default.initial.variance} function (see \code{?breedR.option}),
+#'   is kept as given. The backend holds the covariance at zero all the same.
+#'   Unless the value is 0, the backend counts the covariance as a parameter
+#'   in its AIC, and so in \code{AIC()}, \code{BIC()}, \code{extractAIC()}
+#'   and the \code{df} of \code{logLik()}, and \code{remlf90()} warns,
+#'   naming the pairs of traits. Give it the value 0 to leave it out. }
 #'   
 #'   
 #'   \subsection{Inference method}{ AI-REML is usually faster than EM-REML, and 
@@ -773,6 +780,11 @@ remlf90 <- function(fixed,
   trait_masks <- check_trait_groups(trait_masks, mf, genetic, spatial, generic)
   var.ini <- check_var.ini(var.ini, random, responsem, traits = trait_masks,
                            from_checkpoint = cont)
+  ## Not when resuming, whose residual is the previous run's, nor under
+  ## heterogeneous residual variances, where the backend does not count the
+  ## residual covariances
+  if (!isTRUE(cont) && !any(grepl('^\\s*hetres_pos\\b', progsf90.options)))
+    warn_unestimable_residual(var.ini$residuals, responsem)
 
   ## Whether the initial variances for each component are defaults
   has_var.ini <-
@@ -873,7 +885,7 @@ remlf90 <- function(fixed,
                                   as.numeric(spatial$rho[1, ]))
           mc_first$parallel <- FALSE
           first_result <- tryCatch(
-            suppressMessages(eval(mc_first, envir = caller_env)),
+            suppressMessages(eval_rho_fit(mc_first, envir = caller_env)),
             error = function(e) NULL)
 
           ## Guard on the path, not on the object. first_result is NULL under
@@ -966,7 +978,7 @@ remlf90 <- function(fixed,
             eval.rho.fallback <- function(rho, mc, envir) {
               mc <- ar_rho_call(mc, spatial_arg, rho)
               mc$parallel <- FALSE
-              tryCatch(suppressMessages(eval(mc, envir = envir)),
+              tryCatch(suppressMessages(eval_rho_fit(mc, envir = envir)),
                        error = function(e) NULL)
             }
             ans.rho <- lapply(seq_len(n_rho), function(i) {
@@ -1022,14 +1034,14 @@ remlf90 <- function(fixed,
           mc_best <- ar_rho_call(mc_best, spatial_arg,
                                  as.numeric(spatial$rho[rho.idx, ]))
           mc_best$parallel <- FALSE
-          ans <- suppressMessages(eval(mc_best, envir = caller_env))
+          ans <- suppressMessages(eval_rho_fit(mc_best, envir = caller_env))
 
         } else {
           ## Sequential grid search (default)
           eval.rho <- function(rho, mc, envir) {
             mc <- ar_rho_call(mc, spatial_arg, rho)
             tryCatch(
-              suppressMessages(eval(mc, envir = envir)),
+              suppressMessages(eval_rho_fit(mc, envir = envir)),
               error = function(e) {
                 warning("rho = (", paste(round(rho, 4), collapse = ", "),
                         ") failed: ", conditionMessage(e), call. = FALSE)
@@ -1499,6 +1511,16 @@ ar_rho_call <- function(mc, spatial_arg, rho) {
     mc$spatial <- spatial_arg
   }
   mc
+}
+
+# Evaluates `mc`, the call that fits one rho of an AR grid, in `envir`. The
+# grid's own call has already warned of its residual covariances that cannot
+# be estimated, and every rho shares its residual matrix, so the fit's copy of
+# that warning is muffled: the user sees it once per grid (#214).
+eval_rho_fit <- function(mc, envir) {
+  withCallingHandlers(
+    eval(mc, envir = envir),
+    breedR_unestimable_residual = function(w) invokeRestart('muffleWarning'))
 }
 
 # Index of the rho with the highest log-likelihood, refusing to pick from an

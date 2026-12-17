@@ -1,3 +1,14 @@
+* `remlf90()` now warns, naming the pairs of traits, when the initial residual
+covariance of two traits that no record observes together, such as two sites
+fitted as traits, is not 0, whether it is given in `var.ini` or set by a custom
+`default.initial.variance` function. The backend cannot estimate such a
+covariance and holds it at 0, but it counts it as a parameter in its AIC, and so
+in `AIC()`, `extractAIC()`, `BIC()` and the `df` of `logLik()`: 2 more in the AIC
+for each pair. The value is kept as given; an initial value of 0 leaves it out.
+An AR rho grid warns once. `fit$reml$invAI` of such a fit is now named, with the
+row of zeros that the backend gives each of these covariances, as is that of a
+fit with a variance estimated at exactly 0 from a non-zero start; they had no
+row or column names (#214)
 * `AIC()`, `BIC()` and the AIC and BIC of `summary()` now count each estimated
 covariance once, as the backend's AIC (`extractAIC()`) does: they counted it
 twice, so a multi-trait or a competition model was charged 2 too much per

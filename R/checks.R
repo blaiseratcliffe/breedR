@@ -87,6 +87,38 @@ check_var.ini <- function (x, random, response, traits = NULL,
 }
 
 
+## Pairs of traits that no record observes together, and whose initial
+## residual covariance is not 0. That covariance does not enter the
+## likelihood, and BLUPF90+ holds it at 0, but it counts it among its free
+## parameters, and so in its AIC and in the df of logLik(), unless its initial
+## value is 0 (#8). The value is kept as given, with a warning naming the
+## pairs (#214). The warning has class 'breedR_unestimable_residual', so that
+## the fits of an AR rho grid, which share the residual matrix of the call
+## that has already warned, can muffle it. The pairs are returned, invisibly,
+## as a two-column matrix of trait indices.
+warn_unestimable_residual <- function(residual, response) {
+  response <- as.matrix(response)
+  residual <- as.matrix(residual)
+  never <- crossprod(!is.na(response)) == 0
+  if (!identical(dim(residual), dim(never))) return(invisible(NULL))
+  pairs <- which(never & residual != 0 & upper.tri(never), arr.ind = TRUE)
+  if (!nrow(pairs)) return(invisible(NULL))
+  pairs <- pairs[order(pairs[, 1L], pairs[, 2L]), , drop = FALSE]
+  tr <- colnames(response)
+  if (is.null(tr)) tr <- paste('trait', seq_len(ncol(response)))
+  msg <- paste0('No record observes both traits of ',
+                paste(tr[pairs[, 1L]], 'and', tr[pairs[, 2L]], collapse = ', '),
+                ', so their residual covariance cannot be estimated: the ',
+                'backend holds it at 0. Its initial value is not 0, so it is ',
+                'counted as a parameter in the AIC and in the df of logLik(). ',
+                'An initial value of 0 leaves it out.')
+  warning(structure(class = c('breedR_unestimable_residual', 'warning',
+                              'condition'),
+                    list(message = msg, call = NULL)))
+  invisible(unname(pairs))
+}
+
+
 ## Codes of individuals written in x, one integer per element (#137). A number,
 ## or text that as.numeric() reads as one ("05", "5.0"), is read as that number
 ## if it is whole and within the integer range; anything else gives NA, as a
