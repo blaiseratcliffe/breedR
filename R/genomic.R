@@ -319,9 +319,14 @@ run_pregsf90_pipeline <- function(genomic, genomic_opts, pf90,
     stop("preGSf90 did not produce GimA22i. Check QC reports:\n",
          file.path(tmpdir, "pregsf90.out"), call. = FALSE)
 
-  # Update pf90 options for downstream program
+  # Update pf90 options for downstream program. The map goes in too: it does
+  # not change BLUPF90+'s solutions, but postgsf90() builds postGSf90's
+  # parameter file from this one, and without a map postGSf90 places every SNP
+  # on chromosome 1, position 1 (#222).
   pf90$parameter$options <- c(pf90$parameter$options,
                                paste("SNP_file", basename(genomic$snp_file)),
+                               if (!is.null(genomic$map_file))
+                                 paste("map_file", basename(genomic$map_file)),
                                "readGimA22i")
 
   return(list(pf90 = pf90, pregs_out = pregs_out))
@@ -1055,10 +1060,16 @@ postgsf90 <- function(model,
 ## Rebuild the fit's parameter lines for GWAS. postGSf90 reads the plain
 ## G-inverse (readGInverse) that the fit saved via saveGInverse; it does NOT use
 ## the blupf90+ ssGBLUP option readGimA22i (that is the G-inverse minus
-## A22-inverse correction, a different matrix). Keep SNP_file, translate the
-## map to chrinfo, drop the REML-solver options and readGimA22i, then add the
-## G-inverse read option and the GWAS options (`postgs_opts`, without the
-## OPTION prefix).
+## A22-inverse correction, a different matrix). Keep SNP_file and map_file (the
+## key postGSf90 1.89 reads the map from; without a map_file it refuses the
+## deprecated chrinfo and stops), drop the REML-solver options and readGimA22i,
+## then add the G-inverse read option and the GWAS options (`postgs_opts`,
+## without the OPTION prefix).
+##
+## A map_file among `postgs_opts` replaces the fit's: postGSf90 reads the first
+## OPTION map_file and ignores later ones, and the fit's would come first. A
+## chrinfo there replaces it too, so that postGSf90 never places the SNPs by a
+## map other than the one the user named (1.89 refuses chrinfo and stops).
 ##
 ## 'missing' goes too: postGSf90 rejects the key, and progsf90() adds it to any
 ## fit whose response spans 0 (#121). postGSf90 never uses the observations,
@@ -1068,8 +1079,8 @@ postgs_parameters <- function(par, postgs_opts) {
   drop <- paste0("^OPTION (sol se|method|EM-REML|se_covar_function|",
                  "maxrounds|conv_crit|use_yams|readGimA22i|missing)\\b")
   kept <- par[!grepl(drop, par)]
-  # map_file -> chrinfo (postGSf90 uses chrinfo for chromosome/position info)
-  kept <- sub("^OPTION map_file ", "OPTION chrinfo ", kept)
+  if (any(grepl("^\\s*(map_file|chrinfo)\\b", postgs_opts)))
+    kept <- kept[!grepl("^OPTION map_file\\b", kept)]
   c(kept, "OPTION readGInverse", paste("OPTION", postgs_opts))
 }
 
