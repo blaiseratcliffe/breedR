@@ -900,6 +900,49 @@ random_group_names <- function(mf, genetic, spatial, generic) {
     if (!is.null(spatial)) 'spatial', generic_effect_names(generic))
 }
 
+## remlf90() names each effect of the fit: a fixed or random term by its label, the
+## components genetic (genetic_direct and genetic_competition in the competition
+## model), pec and spatial, and each generic element by generic_effect_names().
+## The extractors look the effects up by these names and take the first of two,
+## and an effect named genetic is taken for the genetic component whether there is
+## one or not (components$pedigree, the default heritability). The names of the
+## effects must be distinct, and genetic, spatial and pec are not names of terms
+## (#204).
+refuse_effect_name_clashes <- function(mf, genetic, spatial, generic) {
+  terms <- names(attr(attr(mf, 'terms'), 'term.types'))
+  competition <- identical(genetic$model, 'competition')
+  component <- c(
+    if (!is.null(genetic)) 'genetic',
+    if (competition) c('genetic_direct', 'genetic_competition'),
+    if (competition && isTRUE(genetic$pec$present)) 'pec',
+    if (!is.null(spatial)) 'spatial')
+  quoted <- function(x) toString(paste0("'", x, "'"))
+  bad <- terms[terms %in% c('genetic', 'spatial', 'pec', component)]
+  if (length(bad))
+    stop('Fixed or random terms cannot take the name of a component of the ',
+         'model, which remlf90() gives to its effect: ', quoted(bad),
+         '. Rename the variable in data, and in the formula.', call. = FALSE)
+  gen <- generic_effect_names(generic)
+  bad <- names(generic)[gen %in% component]
+  if (length(bad))
+    stop('Generic elements cannot take the name of a component of the model, ',
+         'which remlf90() gives to its effect: ', quoted(bad),
+         '. Rename the element.', call. = FALSE)
+  bad <- terms[terms %in% gen]
+  if (length(bad))
+    stop('Fixed or random terms cannot take the name of an element of the ',
+         'generic component: ', quoted(bad),
+         '. Rename the variable, or the element.', call. = FALSE)
+  dup <- unique(gen[duplicated(gen)])
+  if (length(dup))
+    stop(paste0('The generic elements ',
+                vapply(dup, function(x) paste(paste0("'", names(generic)[gen == x], "'"),
+                                              collapse = ' and '), ''),
+                ' are both stored as ', paste0("'", dup, "'"), collapse = '; '),
+         '. Rename one of them.', call. = FALSE)
+  invisible(TRUE)
+}
+
 check_effect_traits <- function(traits, response) {
   if (is.null(traits) || (is.list(traits) && !length(traits))) return(NULL)
   nm <- names(traits)

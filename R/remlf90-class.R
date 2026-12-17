@@ -112,6 +112,17 @@
 #'   Optionally, an initial variance for the REML algorithm can be specified in 
 #'   a third argument \code{var.ini}.
 #'
+#'   A fixed or random term cannot be called \code{genetic}, \code{spatial} or
+#'   \code{pec}, whether or not the model has that component, nor
+#'   \code{genetic_direct} or \code{genetic_competition} in a competition model,
+#'   nor take the name of a generic element; a generic element cannot be called
+#'   \code{pec} next to a \code{pec} effect, nor \code{genetic_direct} or
+#'   \code{genetic_competition} in a competition model. \code{remlf90()} stops
+#'   and asks to rename the variable or the element. Generic elements called
+#'   \code{genetic} or \code{spatial} are stored as \code{generic_genetic} and
+#'   \code{generic_spatial}, and two elements stored under one name are
+#'   refused.
+#'
 #'   \subsection{Different random effects by trait}{
 #'   \code{traits} omits a random-effect group from unselected responses.
 #'   All members of a correlated group share one selection; for competition,
@@ -762,6 +773,9 @@ remlf90 <- function(fixed,
     generic <- check_generic(generic, response = responsem, traits = trait_masks,
                              from_checkpoint = cont)
   }
+
+  ## A term or a generic element named as another effect of the model (#204)
+  refuse_effect_name_clashes(mf, genetic, spatial, generic)
 
   ## Genomic specification
   if (!is.null(genomic)) {
