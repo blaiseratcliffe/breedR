@@ -915,7 +915,7 @@ test_that("postgsf90() does not return the windows of an earlier call (#223)", {
   writeLines('solutions of the fit', file.path(wd, 'solutions'))
   writeLines(c('DATAFILE', 'data'), file.path(wd, 'parameters'))
   stale <- c(windows_variance = '1 2 2 11 10 1_1 1_1 1_0 100',
-             windows_segment  = 'window 10 1 10 1_0 1_1 1_1',
+             windows_segments = 'window 10 1 10 1_0 1_1 1_1',
              chrsnpvar        = '1 2 1.5 1 1 1',
              chrsnp_pval      = '1 2 0.4 1 1 1',
              xx_ija           = '1 1 1.0',

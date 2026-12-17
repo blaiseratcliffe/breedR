@@ -197,7 +197,7 @@ Defaults: tau=1, alpha=0.95, beta=0.05, gamma=0, delta=0, omega=1
 | chrsnp | trait, effect, abs(SNP_i)/SD(SNP), SNP, Chr, Pos |
 | chrsnp_pval | trait, effect, -log10(p-value), SNP, Chr, Pos |
 | chrsnpvar | trait, effect, variance, SNP, Chr, Pos |
-| windows_segment | label, window_size, start_SNP, end_SNP, window_id, start_pos, end_pos |
+| windows_segments | label, window_size, start_SNP, end_SNP, window_id, start_pos, end_pos |
 | windows_variance | trait, effect, start_SNP, end_SNP, window_size, start_pos, end_pos, window_id, variance |
 | snp_pred | allele frequencies + SNP effects |
 

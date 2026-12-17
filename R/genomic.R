@@ -895,6 +895,9 @@ check_xref_file <- function(xref_file, snp_file, pedigree = NULL) {
 #'     \item{pvalues}{data.frame of p-values (if snp_p_value = TRUE)}
 #'     \item{windows}{data.frame of variance explained by windows (if
 #'       windows_variance or windows_variance_mbp is set)}
+#'     \item{window_segments}{data.frame of the windows used (label,
+#'       window_size, start_snp, end_snp, window_id, start_pos, end_pos), if
+#'       windows_variance or windows_variance_mbp is set}
 #'     \item{snp_variance}{data.frame of per-SNP variance by chromosome (if
 #'       windows_variance or windows_variance_mbp is set)}
 #'     \item{output}{character vector of PostGSF90 stdout}
@@ -983,7 +986,7 @@ postgsf90 <- function(model,
   ## after the run then catches it rather than returning an earlier call's
   ## results (#237).
   unlink(c(file.path(tmpdir, c("snp_sol", "chrsnp", "snp_pred", "chrsnp_pval",
-                               "xx_ija", "windows_variance", "windows_segment",
+                               "xx_ija", "windows_variance", "windows_segments",
                                "chrsnpvar")),
            list.files(tmpdir, "^snp_var_", full.names = TRUE)))
 
@@ -1342,7 +1345,7 @@ parse_postgsf90 <- function(dir) {
   }
 
   # Window segment definitions
-  winseg_file <- file.path(dir, "windows_segment")
+  winseg_file <- file.path(dir, "windows_segments")
   if (file.exists(winseg_file) && file.info(winseg_file)$size > 0) {
     ws <- utils::read.table(winseg_file, fill = TRUE)
     ws_names <- c("label", "window_size", "start_snp", "end_snp",
