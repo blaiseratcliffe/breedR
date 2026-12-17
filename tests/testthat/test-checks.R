@@ -5,6 +5,7 @@
 context("Checks for model components")
 
 ## Model add_animal ##
+set.seed(1)
 dat <- data.frame(id   = 1:4,
                   sire = c(11, 11, 2, 3),
                   dam  = c(12, NA, 1, 12),

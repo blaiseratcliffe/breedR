@@ -244,6 +244,10 @@ breedR.setOption <- function(...) {
 #' initial \strong{correlations} across traits equal the empirical correlations,
 #' except if \code{cor.trait} is not \code{NULL}.
 #' 
+#' Rounding is entry by entry, which for strongly correlated traits can make
+#' a positive definite matrix indefinite: it then keeps as many more
+#' significant digits (up to 15) as it needs to stay positive definite.
+#' 
 #' \eqn{\psi(dim)} is intended to model correlated random effects within
 #' traits, and only has an effect when \code{dim} > 1.
 #' 
@@ -270,8 +274,9 @@ breedR.setOption <- function(...) {
 #' @param cor.effect a number strictly in (0, 1). The initial value for the
 #'   correlation across the different dimensions of the random effect. Default
 #'   is 0.1.
-#' @param digits numeric. If not NULL (as default), the resulting matrix is rounded up
-#'   to 2 significant digits.
+#' @param digits numeric. If not NULL, the matrix is rounded to \code{digits}
+#'   significant digits, or to the fewest more that keep it positive
+#'   definite. Default NULL: no rounding.
 #' @examples 
 #'    ## Initial covariance matrix for a bidimensional random effect
 #'    ## acting independently over three traits
@@ -316,8 +321,22 @@ default_initial_variance <-
   ## effects (#252)
   sigma <- kronecker(exchangeable_covmat(1, cor.effect, dim), halfvar)
   
-  ## Rounding
-  if (!is.null(digits)) sigma <- signif(sigma, digits)
+  ## Rounding each entry on its own can leave the matrix not positive
+  ## definite, for strongly correlated traits: round to the fewest
+  ## significant digits, from `digits` up to 15, that keep it so (#201). A
+  ## matrix that is not positive definite even then is rounded to `digits`
+  ## as before, and refused by validate_variance().
+  if (!is.null(digits)) {
+    rounded <- signif(sigma, digits)
+    for (d in seq.int(digits, max(digits, 15))) {
+      candidate <- signif(sigma, d)
+      if (all(eigen(candidate, symmetric = TRUE, only.values = TRUE)$values > 0)) {
+        rounded <- candidate
+        break
+      }
+    }
+    sigma <- rounded
+  }
   
   return(sigma)
 }
