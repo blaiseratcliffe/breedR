@@ -10,7 +10,9 @@
 #' 
 #' With the package's default initial variance, the default residual
 #' covariance of two traits that no record observes together is an exact 0.
-#' 
+#' So is, given \code{mf}, the default covariance of two traits in a term of
+#' \code{random} none of whose levels has records of both.
+#'
 #' @return A list with initial covariance matrices for all random effects in the
 #'   model. A logical attribute `var.ini.default` is TRUE if values were set by
 #'   default.
@@ -22,9 +24,12 @@
 #' @param from_checkpoint logical. Whether \code{remlf90()} is resuming from a
 #'   progress file, which replaces every initial variance: defaults are then
 #'   placeholders.
+#' @param mf the model frame, with a column for each term of \code{random}, or
+#'   NULL. Without it the default covariances of the random terms are not
+#'   zeroed.
 #' @return  matrix of observation values.
 check_var.ini <- function (x, random, response, traits = NULL,
-                           from_checkpoint = FALSE) {
+                           from_checkpoint = FALSE, mf = NULL) {
   
   
   ## terms in the random component + 'residual'
@@ -59,12 +64,27 @@ check_var.ini <- function (x, random, response, traits = NULL,
     ## Residual covariances of traits that no record observes together do not
     ## enter the likelihood. Start them at an exact 0: BLUPF90+ holds them
     ## there anyway, and a zero keeps them out of its parameter count, and so
-    ## out of logLik()'s df (#71, #8). Other effects keep the non-zero seed.
+    ## out of logLik()'s df (#71, #8). Other effects keep the non-zero seed,
+    ## but for the random terms below.
     never <- crossprod(!is.na(as.matrix(response))) == 0
     if (!isTRUE(from_checkpoint) && any(never) &&
         identical(div_fun, quote(default_initial_variance)))
       x$residuals <- pairwise_halfvar(as.matrix(response), digits = 2,
                                       zero = never)
+    ## The covariance in a random term of two traits that share none of its
+    ## levels does not enter the likelihood either, and BLUPF90+ estimates
+    ## it from no information unless its initial value is 0 (#213). Start
+    ## it at an exact 0, as the residual one; bending keeps the result
+    ## positive definite.
+    if (!isTRUE(from_checkpoint) && !is.null(mf) &&
+        identical(div_fun, quote(default_initial_variance))) {
+      for (term in setdiff(random.terms, 'residuals')) {
+        apart <- unlinked_traits(mf[[term]], response)
+        if (any(apart))
+          x[[term]] <- pairwise_halfvar(as.matrix(response), digits = 2,
+                                        zero = apart)
+      }
+    }
     attr(x, 'var.ini.default') <- TRUE
   }
   
@@ -116,6 +136,52 @@ warn_unestimable_residual <- function(residual, response) {
                               'condition'),
                     list(message = msg, call = NULL)))
   invisible(unname(pairs))
+}
+
+
+## Pairs of traits that share no level of the random term f: no level has a
+## record of both. A record of a trait is a value of the response that is not
+## missing, and a record whose value of f is missing has no level. A logical
+## matrix, TRUE off the diagonal for such a pair (#213).
+unlinked_traits <- function(f, response) {
+  observed <- !is.na(as.matrix(response))
+  f <- as.factor(f)
+  keep <- !is.na(f)
+  by_level <- rowsum(1 * observed[keep, , drop = FALSE], f[keep]) > 0
+  ans <- crossprod(by_level) == 0
+  diag(ans) <- FALSE
+  ans
+}
+
+## Random terms whose initial covariance of two traits that share none of
+## their levels is not 0: one warning per term, naming the pairs (#213). The
+## warning has class 'breedR_unestimable_covariance', muffled in the fits of
+## an AR rho grid as the residual one is.
+warn_unestimable_covariance <- function(var.ini, mf, response) {
+  response <- as.matrix(response)
+  tt <- attr(attr(mf, 'terms'), 'term.types')
+  tr <- colnames(response)
+  if (is.null(tr)) tr <- paste('trait', seq_len(ncol(response)))
+  for (term in names(tt)[tt == 'random']) {
+    v <- as.matrix(var.ini[[term]])
+    apart <- unlinked_traits(mf[[term]], response)
+    if (!identical(dim(v), dim(apart))) next
+    pairs <- which(apart & v != 0 & upper.tri(apart), arr.ind = TRUE)
+    if (!nrow(pairs)) next
+    pairs <- pairs[order(pairs[, 1L], pairs[, 2L]), , drop = FALSE]
+    msg <- paste0("No level of the random term '", term, "' has records of ",
+                  "both traits of ",
+                  paste(tr[pairs[, 1L]], 'and', tr[pairs[, 2L]], collapse = ', '),
+                  ", so their covariance in '", term, "' cannot be ",
+                  "estimated. Its initial value is not 0, so the backend ",
+                  "estimates it from no information and counts it as a ",
+                  "parameter in the AIC and in the df of logLik(). An initial ",
+                  "value of 0 holds it at 0.")
+    warning(structure(class = c('breedR_unestimable_covariance', 'warning',
+                                'condition'),
+                      list(message = msg, call = NULL)))
+  }
+  invisible(NULL)
 }
 
 

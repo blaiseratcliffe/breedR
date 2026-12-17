@@ -4,7 +4,14 @@
 \alias{check_var.ini}
 \title{Check initial variances specification}
 \usage{
-check_var.ini(x, random, response, traits = NULL, from_checkpoint = FALSE)
+check_var.ini(
+  x,
+  random,
+  response,
+  traits = NULL,
+  from_checkpoint = FALSE,
+  mf = NULL
+)
 }
 \arguments{
 \item{x}{list. user specification of var.ini (or NULL)}
@@ -18,6 +25,10 @@ check_var.ini(x, random, response, traits = NULL, from_checkpoint = FALSE)
 \item{from_checkpoint}{logical. Whether \code{remlf90()} is resuming from a
 progress file, which replaces every initial variance: defaults are then
 placeholders.}
+
+\item{mf}{the model frame, with a column for each term of \code{random}, or
+NULL. Without it the default covariances of the random terms are not
+zeroed.}
 }
 \value{
 A list with initial covariance matrices for all random effects in the
@@ -34,4 +45,6 @@ values.
 \details{
 With the package's default initial variance, the default residual
 covariance of two traits that no record observes together is an exact 0.
+So is, given \code{mf}, the default covariance of two traits in a term of
+\code{random} none of whose levels has records of both.
 }

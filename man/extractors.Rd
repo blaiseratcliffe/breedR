@@ -105,8 +105,10 @@ error.}
     \code{# free parameters=}): an estimated covariance between two traits,
     or between the direct and the competition genetic effects, counts
     once. Entries that are not estimated are not counted: a covariance
-    held at zero by its initial value, and the variances and covariances
-    of a trait excluded with \code{traits}. The backend does count one
+    held at zero by its initial value (by default, that of two traits in a
+    term of \code{random} none of whose levels has records of both), and
+    the variances and covariances of a trait excluded with \code{traits}.
+    The backend does count one
     entry that it does not estimate: the residual covariance of two traits
     that no record observes together, such as two sites fitted as traits,
     if its initial value is not 0. It holds that covariance at 0 but counts

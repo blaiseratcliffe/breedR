@@ -438,7 +438,19 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   Unless the value is 0, the backend counts the covariance as a parameter
   in its AIC, and so in \code{AIC()}, \code{BIC()}, \code{extractAIC()}
   and the \code{df} of \code{logLik()}, and \code{remlf90()} warns,
-  naming the pairs of traits. Give it the value 0 to leave it out. }
+  naming the pairs of traits. Give it the value 0 to leave it out.
+  Likewise, by default, the covariance of two traits in a term of
+  \code{random} none of whose levels has records of both traits (e.g. a
+  block nested in the sites of a site-as-trait model) starts at zero, and
+  the backend holds it there: the likelihood does not depend on it, so any
+  estimate of it would be arbitrary. A level has records of a trait if a
+  record with that level has a value of the trait that is not missing; a
+  record whose value of the term is missing has no level. A value for such a
+  covariance given in \code{var.ini}, or set by a custom
+  \code{default.initial.variance} function, is kept as given. Unless it is
+  0, the backend estimates the covariance from no information and counts
+  it as a parameter, and \code{remlf90()} warns, naming the term and the
+  pairs of traits. Genetic, spatial and generic effects are not affected. }
   
   
   \subsection{Inference method}{ AI-REML is usually faster than EM-REML, and 
