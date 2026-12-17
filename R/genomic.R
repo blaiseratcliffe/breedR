@@ -390,7 +390,14 @@ run_pregsf90 <- function(dir, bin_path) {
 #'   in the pedigree. Otherwise the reports are returned as written.
 #' @return A list with components: freq, excluded_snp, excluded_animals,
 #'   conflicts, freq_raw, n_snp_total, n_snp_passed, n_snp_excluded,
-#'   n_animals_excluded.
+#'   n_animals_excluded. freq has a row for every SNP, with columns snp,
+#'   frequency (\code{NA} for a SNP dropped by QC), exclusion_code (0 for a SNP
+#'   kept, else the position of the reason in preGSf90's list: 1 Call Rate,
+#'   2 MAF, 3 Monomorphic, 4 Excluded_by_user, 5 Mendelian_error, 6 HWE,
+#'   7 High_Correlation, 8 Same_Position, 9 LD, 10 H2_Gene_Content_Test) and
+#'   exclusion_reason (\code{"passed"} for a SNP kept, else the reason as
+#'   preGSf90 names it). excluded_snp holds the rows of the SNPs dropped, and
+#'   is \code{NULL} when none was. The frequencies before QC are in freq_raw.
 parse_pregsf90_qc <- function(dir, pedigree = NULL) {
 
   result <- list()
@@ -399,28 +406,42 @@ parse_pregsf90_qc <- function(dir, pedigree = NULL) {
   ## already are the user's ids
   lab <- if (!is.null(attr(pedigree, 'map'))) pedigree_labels(pedigree)
 
-  # Allele frequencies after QC. preGSf90 writes two columns (snp index,
-  # frequency); some versions/options add a third exclusion-code column. Handle
-  # both rather than assume three (which errors when only two are present).
+  # Allele frequencies after QC. preGSf90 writes a row for every SNP: its index
+  # and frequency, then, on the row of a SNP that QC dropped only, the reason
+  # by name ("Call Rate", "MAF", "Mendelian_error", ...). So rows have two,
+  # three or four fields, and read.table() cannot read them (#270). The code of
+  # a reason is its position in preGSf90's own list of reasons; a row giving
+  # the code instead of the name (the layout of the preGSf90 documentation) is
+  # read as such.
   freq_file <- file.path(dir, "freqdata.count.after.clean")
   if (file.exists(freq_file)) {
-    freq <- utils::read.table(freq_file)
-    if (ncol(freq) >= 3) {
-      names(freq)[1:3] <- c("snp", "frequency", "exclusion_code")
+    snp_exclusion_reasons <- c("Call Rate", "MAF", "Monomorphic",
+                               "Excluded_by_user", "Mendelian_error", "HWE",
+                               "High_Correlation", "Same_Position", "LD",
+                               "H2_Gene_Content_Test")
+    lines <- trimws(readLines(freq_file))
+    lines <- lines[nzchar(lines)]
+    fields <- regmatches(lines, regexec("^(\\S+)\\s+(\\S+)\\s*(.*)$", lines))
+    field <- function(k) vapply(fields, `[`, "", k + 1L)
 
-      # Map exclusion codes to labels by name (code 0 = passed). Indexing a
-      # plain vector with code 0 silently drops that element and misaligns
-      # every subsequent label, so key the lookup by the code itself.
-      exclusion_labels <- c("0" = "passed",
-                            "1" = "Call Rate", "2" = "MAF", "3" = "Monomorphic",
-                            "4" = "Excluded by request", "5" = "Mendelian error",
-                            "6" = "HWE", "7" = "High correlation")
-      freq$exclusion_reason <- unname(
-        exclusion_labels[as.character(freq$exclusion_code)])
-      result$excluded_snp <- freq[freq$exclusion_code > 0, ]
-    } else {
-      names(freq)[1:2] <- c("snp", "frequency")
-    }
+    reason <- field(3L)
+    code <- match(reason, snp_exclusion_reasons)
+    code[reason == ""] <- 0L
+    is_code <- grepl("^[0-9]+$", reason)
+    code[is_code] <- as.integer(reason[is_code])
+    label <- c("passed", snp_exclusion_reasons)[code[is_code] + 1L]
+    reason[is_code] <- ifelse(is.na(label), reason[is_code], label)
+    reason[reason == ""] <- "passed"
+
+    freq <- data.frame(snp = as.integer(field(1L)),
+                       frequency = as.numeric(field(2L)),
+                       exclusion_code = code,
+                       exclusion_reason = reason,
+                       stringsAsFactors = FALSE)
+    # preGSf90 writes 0 as the frequency of most dropped SNPs; none was used
+    dropped <- freq$exclusion_reason != "passed"
+    freq$frequency[dropped] <- NA_real_
+    if (any(dropped)) result$excluded_snp <- freq[dropped, ]
     result$freq <- freq
   }
 
@@ -451,19 +472,14 @@ parse_pregsf90_qc <- function(dir, pedigree = NULL) {
     names(result$freq_raw) <- c("snp", "frequency")
   }
 
-  # Summary statistics. freqdata.count.after.clean lists the SNPs that passed
-  # QC; freqdata.count is the raw set. With the 2-column format there is no
-  # per-SNP exclusion code, so passed = rows in the after-clean file and the
-  # totals come from the raw file.
+  # Summary statistics. freqdata.count.after.clean lists every SNP, those QC
+  # dropped included; freqdata.count is the raw set.
   n_raw  <- if (!is.null(result$freq_raw)) nrow(result$freq_raw) else NULL
-  n_pass <- if (!is.null(result$freq)) {
-    if (!is.null(result$freq$exclusion_code))
-      sum(result$freq$exclusion_code == 0)
-    else nrow(result$freq)
-  } else NULL
+  n_pass <- if (!is.null(result$freq))
+    sum(result$freq$exclusion_reason == "passed") else NULL
 
   result$n_snp_total <- if (!is.null(n_raw)) n_raw
-    else if (!is.null(n_pass)) n_pass else NA
+    else if (!is.null(result$freq)) nrow(result$freq) else NA
   result$n_snp_passed <- if (!is.null(n_pass)) n_pass else NA
   result$n_snp_excluded <- if (!is.null(result$excluded_snp))
       nrow(result$excluded_snp)

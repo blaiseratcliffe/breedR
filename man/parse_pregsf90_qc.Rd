@@ -19,7 +19,14 @@ in the pedigree. Otherwise the reports are returned as written.}
 \value{
 A list with components: freq, excluded_snp, excluded_animals,
   conflicts, freq_raw, n_snp_total, n_snp_passed, n_snp_excluded,
-  n_animals_excluded.
+  n_animals_excluded. freq has a row for every SNP, with columns snp,
+  frequency (\code{NA} for a SNP dropped by QC), exclusion_code (0 for a SNP
+  kept, else the position of the reason in preGSf90's list: 1 Call Rate,
+  2 MAF, 3 Monomorphic, 4 Excluded_by_user, 5 Mendelian_error, 6 HWE,
+  7 High_Correlation, 8 Same_Position, 9 LD, 10 H2_Gene_Content_Test) and
+  exclusion_reason (\code{"passed"} for a SNP kept, else the reason as
+  preGSf90 names it). excluded_snp holds the rows of the SNPs dropped, and
+  is \code{NULL} when none was. The frequencies before QC are in freq_raw.
 }
 \description{
 Reads the quality control reports produced by PREGSF90 and returns
