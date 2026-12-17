@@ -1,0 +1,272 @@
+ name of parameter file?
+parameters
+     BLUPF90+ ver. 2.73
+
+ Parameter file:             parameters
+ Data file:                  data
+ Number of Traits             3
+ Number of Effects            2
+ Position of Observations      1  2  3
+ Position of Weights           0  0  0
+ Value of Missing Trait/Observation           0
+
+EFFECTS
+ #  type                position (2)        levels   [positions for nested]
+    1  covariable             4    4    4         1
+    2  cross-classified       5    5    5        20
+
+ Residual (co)variance Matrix
+  2.0000     0.50000     0.50000    
+ 0.50000      2.0000     0.50000    
+ 0.50000     0.50000      2.0000    
+
+ Random Effect(s)    2
+ Type of Random Effect:      diagonal
+ trait   effect    (CO)VARIANCES
+  1       2     1.000      0.3000      0.3000    
+  2       2    0.3000       1.000      0.3000    
+  3       2    0.3000      0.3000       1.000    
+
+ REMARKS
+  (1) Weight position 0 means no weights utilized
+  (2) Effect positions of 0 for some effects and traits means that such
+      effects are missing for specified traits
+ 
+
+ * The default number of OpenMP threads by "OMP_NUM_THREADS" = 1
+
+ * BLUPF90+ sparse operations version
+ 
+ * START JOB (BLUPF90): 12-16-2026  18h 48m 44s 200
+ 
+ *** Statistical method from OPTION VCE                 
+ * store solutions and s.e. *** se                  
+ 
+ IJA4 version
+ Data record length =            5
+ # free parameters=          12
+ # parameters=          18
+ # random effects=           1
+ # elements for random effects=           6
+ # maximum (ntrait*random)**2=           9
+ # (co)variance matrices=           1
+
+Read 300 records in .30 s,  121 nonzeroes
+
+
+finished peds (VCE) in .30 s,  182 nonzeroes
+
+ rank=          63
+               **************
+               **** FSPAK ***
+               **************
+               MPE / IM / MAE
+                   Jun 1994
+
+              SPARSE STATISTICS
+      DIMENSION OF MATRIX     =                       63
+      RANK                    =                       63
+      STORAGE AVAILABLE       =                     1599
+      MAXIMUM NEEDED          =                     1599
+      NZE IN UPPER TRIANGULAR =                      245
+      NZE IN FACTOR           =                      180
+      NO. OF CALLS NUM FACT   =                        1
+      NO. OF CALLS SOLVE      =                        1
+      NO. OF CALLS SPARS SOLV =                        0
+      NO. OF CALLS DET / LDET =                        1
+      NO. OF CALLS SPARS INV  =                        1
+      TOTAL CPU TIME IN FSPAK =                 0.000000
+      TIME FOR FINDING ORDER  =                 0.000000
+      TIME FOR SYMBOLIC FAC   =                 0.000000
+      TIME FOR NUMERICAL FAC  =                 0.000000
+      TIME FOR SOLVE          =                 0.000000
+      TIME FOR SPARSE SOLVE   =                 0.000000
+      TIME FOR SPARSE INVERSE =                 0.000000
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+-2logL =     1175.39621365897     : AIC =     1199.39621365897    logL convergence   0.914922297000885    
+  In round            1  convergence=  0.176092389233510     
+  delta convergence=  0.208532552381494     
+ new R
+   2.1017       0.0000       0.0000    
+   0.0000       1.8573       0.0000    
+   0.0000       0.0000       2.5404    
+ new G
+   1.1917      0.81829      0.83521    
+  0.81829       1.3923      0.33223    
+  0.83521      0.33223       1.0479    
+ * START ITERATION: 12-16-2026  18h 48m 44s 499
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+-2logL =     1165.13321792959     : AIC =     1189.13321792959    logL convergence   0.880843121558428E-02
+  In round            2  convergence=  4.482405195807703E-002
+  delta convergence=  0.139670267320617     
+ new R
+   2.1221       0.0000       0.0000    
+   0.0000       1.8640       0.0000    
+   0.0000       0.0000       2.7172    
+ new G
+   1.5442       1.0833       1.0317    
+   1.0833       1.7098      0.49653    
+   1.0317      0.49653       1.2244    
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+-2logL =     1163.96674672209     : AIC =     1187.96674672209    logL convergence   0.100215163547546E-02
+  In round            3  convergence=  3.515932334699545E-003
+  delta convergence=  3.678143813742323E-002
+ new R
+   2.1251       0.0000       0.0000    
+   0.0000       1.8648       0.0000    
+   0.0000       0.0000       2.7311    
+ new G
+   1.6358       1.1723       1.0870    
+   1.1723       1.7977      0.55452    
+   1.0870      0.55452       1.2660    
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+-2logL =     1163.93050311059     : AIC =     1187.93050311059    logL convergence   0.311389812850393E-04
+  In round            4  convergence=  1.564372520471779E-005
+  delta convergence=  2.092512997917741E-003
+ new R
+   2.1259       0.0000       0.0000    
+   0.0000       1.8649       0.0000    
+   0.0000       0.0000       2.7314    
+ new G
+   1.6374       1.1790       1.0889    
+   1.1790       1.8059      0.55904    
+   1.0889      0.55904       1.2672    
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+-2logL =     1163.93028793883     : AIC =     1187.93028793883    logL convergence   0.184866536301342E-06
+  In round            5  convergence=  7.628090318354033E-008
+  delta convergence=  1.290249052667881E-004
+ new R
+   2.1259       0.0000       0.0000    
+   0.0000       1.8649       0.0000    
+   0.0000       0.0000       2.7314    
+ new G
+   1.6375       1.1795       1.0889    
+   1.1795       1.8064      0.55925    
+   1.0889      0.55925       1.2671    
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+-2logL =     1163.93028660127     : AIC =     1187.93028660127    logL convergence   0.114917786397939E-08
+  In round            6  convergence=  4.599303570244472E-010
+  delta convergence=  1.074314031549695E-005
+ new R
+   2.1259       0.0000       0.0000    
+   0.0000       1.8649       0.0000    
+   0.0000       0.0000       2.7314    
+ new G
+   1.6375       1.1796       1.0889    
+   1.1796       1.8065      0.55927    
+   1.0889      0.55927       1.2671    
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+quadr_ija: OpenMP threads=  1  1        20 OMP= F
+-2logL =     1163.93028659228     : AIC =     1187.93028659228    logL convergence   0.772061928278056E-11
+  In round            7  convergence=  3.549392370622175E-012
+  delta convergence=  9.401294949976541E-007
+ new R
+   2.1259       0.0000       0.0000    
+   0.0000       1.8649       0.0000    
+   0.0000       0.0000       2.7314    
+ new G
+   1.6375       1.1796       1.0889    
+   1.1796       1.8065      0.55927    
+   1.0889      0.55927       1.2671    
+ * END ITERATION: 12-16-2026  18h 48m 44s 526
+ solutions and s.e. stored in file: solutions
+
+Final Estimates
+ Genetic variance(s) for effect  2       
+   1.6375       1.1796       1.0889    
+   1.1796       1.8065      0.55927    
+   1.0889      0.55927       1.2671    
+   correlations
+   1.0000      0.68583      0.75599    
+  0.68583       1.0000      0.36966    
+  0.75599      0.36966       1.0000    
+   eigenvectors
+ -0.73568      0.19309      0.64922    
+  0.34167     -0.72182      0.60186    
+  0.58483      0.66460      0.46506    
+  eigenvalues
+  0.22399      0.97602       3.5110    
+ Residual variance(s)
+   2.1259       0.0000       0.0000    
+   0.0000       1.8649       0.0000    
+   0.0000       0.0000       2.7314    
+   correlations
+   1.0000       0.0000       0.0000    
+   0.0000       1.0000       0.0000    
+   0.0000       0.0000       1.0000    
+   eigenvectors
+   0.0000       1.0000       0.0000    
+   1.0000       0.0000       0.0000    
+   0.0000       0.0000       1.0000    
+  eigenvalues
+   1.8649       2.1259       2.7314    
+ inverse of AI matrix (Sampling Variance)
+  0.46074      0.25447      0.24539      0.14145      0.12939      0.12401     -0.16430E-01   0.0000       0.0000     -0.56851E-03   0.0000      0.48453E-03
+  0.25447      0.33939      0.13076      0.29790      0.17014      0.63681E-01  0.30194E-02   0.0000       0.0000     -0.39609E-03   0.0000      0.30612E-03
+  0.24539      0.13076      0.27519      0.68444E-01  0.13860      0.20424      0.33782E-02   0.0000       0.0000     -0.31311E-03   0.0000      0.12378E-02
+  0.14145      0.29790      0.68444E-01  0.55064      0.14240      0.33335E-01  0.87574E-03   0.0000       0.0000     -0.17372E-01   0.0000      0.47120E-05
+  0.12939      0.17014      0.13860      0.14240      0.25024      0.10590      0.21328E-03   0.0000       0.0000     -0.19461E-04   0.0000     -0.77615E-03
+  0.12401      0.63681E-01  0.20424      0.33335E-01  0.10590      0.35026     -0.83534E-03   0.0000       0.0000      0.37678E-04   0.0000     -0.29761E-01
+ -0.16430E-01  0.30194E-02  0.33782E-02  0.87574E-03  0.21328E-03 -0.83534E-03  0.11044       0.0000       0.0000      0.40848E-04   0.0000      0.87722E-04
+   0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000    
+   0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000    
+ -0.56851E-03 -0.39609E-03 -0.31311E-03 -0.17372E-01 -0.19461E-04  0.37678E-04  0.40848E-04   0.0000       0.0000      0.85749E-01   0.0000      0.27363E-05
+   0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000    
+  0.48453E-03  0.30612E-03  0.12378E-02  0.47120E-05 -0.77615E-03 -0.29761E-01  0.87722E-04   0.0000       0.0000      0.27363E-05   0.0000      0.18044    
+ Correlations from inverse of AI matrix
+   1.0000      0.64352      0.68915      0.28083      0.38107      0.30871     -0.72839E-01   0.0000       0.0000     -0.28602E-02   0.0000      0.16805E-02
+  0.64352       1.0000      0.42786      0.68910      0.58381      0.18470      0.15596E-01   0.0000       0.0000     -0.23218E-02   0.0000      0.12370E-02
+  0.68915      0.42786       1.0000      0.17583      0.52815      0.65787      0.19378E-01   0.0000       0.0000     -0.20383E-02   0.0000      0.55550E-02
+  0.28083      0.68910      0.17583       1.0000      0.38362      0.75905E-01  0.35513E-02   0.0000       0.0000     -0.79946E-01   0.0000      0.14949E-04
+  0.38107      0.58381      0.52815      0.38362       1.0000      0.35771      0.12829E-02   0.0000       0.0000     -0.13285E-03   0.0000     -0.36526E-02
+  0.30871      0.18470      0.65787      0.75905E-01  0.35771       1.0000     -0.42473E-02   0.0000       0.0000      0.21741E-03   0.0000     -0.11838    
+ -0.72839E-01  0.15596E-01  0.19378E-01  0.35513E-02  0.12829E-02 -0.42473E-02   1.0000       0.0000       0.0000      0.41976E-03   0.0000      0.62143E-03
+   0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000    
+   0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000    
+ -0.28602E-02 -0.23218E-02 -0.20383E-02 -0.79946E-01 -0.13285E-03  0.21741E-03  0.41976E-03   0.0000       0.0000       1.0000       0.0000      0.21998E-04
+   0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000       0.0000    
+  0.16805E-02  0.12370E-02  0.55550E-02  0.14949E-04 -0.36526E-02 -0.11838      0.62143E-03   0.0000       0.0000      0.21998E-04   0.0000       1.0000    
+ SE for G
+  0.67878      0.58257      0.52459    
+  0.58257      0.74205      0.50024    
+  0.52459      0.50024      0.59182    
+ SE for R
+  0.33232       0.0000       0.0000    
+   0.0000      0.29283       0.0000    
+   0.0000       0.0000      0.42478    
+ *** Statistical Method: VCE                 
+ * FINISHED (BLUPF90): 12-16-2026  18h 48m 44s 534

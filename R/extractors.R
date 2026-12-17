@@ -142,10 +142,15 @@
 #'     or between the direct and the competition genetic effects, counts
 #'     once. Entries that are not estimated are not counted: a covariance
 #'     held at zero by its initial value, and the variances and covariances
-#'     of a trait excluded with \code{traits}. The coefficients of the fixed
-#'     effects are not counted. If the output does not report the number, as
-#'     with earlier versions of the backend, \code{df} is the character
-#'     string \code{"unknown"}.}
+#'     of a trait excluded with \code{traits}. The backend does count one
+#'     entry that it does not estimate: the residual covariance of two traits
+#'     that no record observes together, such as two sites fitted as traits,
+#'     if its initial value is not 0. It holds that covariance at 0 but counts
+#'     it, and \code{remlf90()} warns (see Initial variances in
+#'     \code{?remlf90}). Its default initial value is 0. The coefficients of
+#'     the fixed effects are not counted. If the output does not report the
+#'     number, as with earlier versions of the backend, \code{df} is the
+#'     character string \code{"unknown"}.}
 #'     \item{\code{nall}}{the number of values of the response in the
 #'     likelihood, as given by \code{nobs()}.}
 #'     \item{\code{nobs}}{\code{nall - p}, where \code{p} is the rank of the
@@ -170,9 +175,9 @@
 #'   \item{\code{extractAIC}}{A single number, where the generic
 #'   \code{\link[stats]{extractAIC}} returns the pair \code{c(edf, AIC)}: the
 #'   AIC reported by the backend (\code{object$fit$AIC}), which is
-#'   \code{-2logL} plus twice the number of variances and covariances
-#'   estimated. \code{scale} and \code{k} are ignored, so the penalty for
-#'   each parameter is always 2.}
+#'   \code{-2logL} plus twice the number of variances and covariances that
+#'   the backend counts, the \code{df} of \code{logLik()}. \code{scale} and
+#'   \code{k} are ignored, so the penalty for each parameter is always 2.}
 #'
 #'   \item{\code{nobs}}{The number of values of the response that enter the
 #'   likelihood. A record with a missing response or with a weight of zero is

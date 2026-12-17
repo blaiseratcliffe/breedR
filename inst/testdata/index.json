@@ -162,5 +162,19 @@
     "n_rounds": 2,
     "converged": "FALSE",
     "notes": "Issue #40: a two-trait EM-REML fit stopped by OPTION maxrounds 2 at convergence 1.83e-3. Same data as issue40_capped_ai.log plus set.seed(41); y2 = 5 + 0.3 y + rnorm(300). Model cbind(y, y2) ~ x + random g, initial G = R = [3.4 .92; .92 .76], OPTION sol se, method VCE, EM-REML, maxrounds 2. No inverse AI or variance SE. Captured 2026-09-25. Deterministic model reconstruction in parse_issue40_fixture() in test-parse_results.R."
+  },
+  {
+    "file_name": "issue214_unestimable_ai.log",
+    "solutions_file": "issue214_unestimable_ai.sol",
+    "program": "BLUPF90+ 2.73",
+    "data_type": "log",
+    "n_traits": 3,
+    "n_effects": 2,
+    "n_parameters": 12,
+    "n_records": 300,
+    "n_random_effects": 1,
+    "n_rounds": 7,
+    "converged": "TRUE",
+    "notes": "Issue #214: three sites as traits, each record observed at one site only, so no record observes two traits. Data: issue214_data() in test-unestimable-residual-covariance.R (set.seed(214); 20 families, 100 records a site). Model cbind(y1, y2, y3) ~ 1 + random fam, initial G = 1 on the diagonal and 0.3 off it, R = 2 on the diagonal and 0.5 off it; OPTION sol se, method VCE. The backend holds the three residual covariances at exactly 0 but counts them: # free parameters= 12, AIC = -2logL + 24, and the 12 x 12 inverse AI matrix has a row of zeros for each of them. Captured 2026-12-16. Binary SHA-256 e446871e91d40eca0a24a48130da270dafdba83a1a12788b24c22eeb98b929e5 (Windows build)."
   }
 ]
