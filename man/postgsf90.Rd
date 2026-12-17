@@ -54,17 +54,33 @@ effects, which \code{\link{predf90}} needs to compute reliabilities with
 \value{
 A list with components:
   \describe{
-    \item{snp_sol}{data.frame of SNP solutions, weights, and variance}
+    \item{snp_sol}{data.frame of SNP solutions, weights, and variance: a row
+      per SNP, for each trait and effect, in the order of the SNP columns of
+      the genotype file. Its last two columns name the SNP: \code{snp_col},
+      its column in the genotype file (the SNP that \code{model$genomic$freq}
+      and \code{excluded_snp} call \code{snp}), and \code{snp_id}, its SNP_ID
+      in the map postGSf90 read (the fit's \code{map_file}, or one given in
+      \code{extra_options}), as \code{windows} names SNPs; NA without a map.
+      \code{snp} is postGSf90's number for the SNP: its place in the map
+      sorted by chromosome, position and SNP_ID, which is the genotype column
+      only for a map in that order. Join tables on \code{snp_col}.}
     \item{manhattan}{data.frame of Manhattan plot data (trait, effect,
-      snp_effect, snp, chr, pos)}
-    \item{pvalues}{data.frame of p-values (if snp_p_value = TRUE)}
+      snp_effect, snp, chr, pos, snp_col, snp_id), named as in snp_sol}
+    \item{pvalues}{data.frame of p-values (trait, effect, neg_log10_pval,
+      snp, chr, pos, snp_col, snp_id), if snp_p_value = TRUE}
     \item{windows}{data.frame of variance explained by windows (if
-      windows_variance or windows_variance_mbp is set)}
+      windows_variance or windows_variance_mbp is set). Its start_snp and
+      end_snp name the first and last SNP of a window by the map's SNP_ID
+      (snp_id), and by number without a map.}
     \item{window_segments}{data.frame of the windows used (label,
       window_size, start_snp, end_snp, window_id, start_pos, end_pos), if
+      windows_variance or windows_variance_mbp is set. start_snp and
+      end_snp number SNPs as snp_sol$snp does: the window holds the SNPs
+      whose snp is from start_snp to end_snp, and snp_sol gives their
+      snp_col.}
+    \item{snp_variance}{data.frame of per-SNP variance by chromosome
+      (trait, effect, variance, snp, chr, pos, snp_col, snp_id), if
       windows_variance or windows_variance_mbp is set}
-    \item{snp_variance}{data.frame of per-SNP variance by chromosome (if
-      windows_variance or windows_variance_mbp is set)}
     \item{output}{character vector of PostGSF90 stdout}
     \item{dir}{the working directory the SNP effects were written to. Pass
       it to \code{\link{predf90}} as its \code{dir}.}

@@ -1,3 +1,12 @@
+* `postgsf90()` now ends `snp_sol`, `manhattan`, `pvalues` and `snp_variance` in
+two columns that name the SNP of each row: `snp_col`, its column in the genotype
+file (the `snp` of `$genomic$freq`), and `snp_id`, its SNP_ID in the map
+postGSf90 read (`NA` without a map), as `$windows` names SNPs. Their `snp`, and
+the `start_snp` and `end_snp` of `window_segments`, are postGSf90's number for
+the SNP: its place in the map sorted by chromosome, position and SNP_ID, the
+genotype column only for a map in that order. Joined to `$genomic$freq` or to
+the genotypes on `snp`, the results of one SNP were attached to another. A map
+that disagrees with postGSf90's `snp_sol` is now an error (#277)
 * `postgsf90()` now refuses a `postgs_trt_eff` that names no trait and effect
 with SNP effects in the model: a trait it does not have, or any effect but its
 genetic one. The error names the value and the valid pairs. postGSf90 wrote an

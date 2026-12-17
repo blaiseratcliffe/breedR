@@ -902,17 +902,33 @@ check_xref_file <- function(xref_file, snp_file, pedigree = NULL) {
 #'
 #' @return A list with components:
 #'   \describe{
-#'     \item{snp_sol}{data.frame of SNP solutions, weights, and variance}
+#'     \item{snp_sol}{data.frame of SNP solutions, weights, and variance: a row
+#'       per SNP, for each trait and effect, in the order of the SNP columns of
+#'       the genotype file. Its last two columns name the SNP: \code{snp_col},
+#'       its column in the genotype file (the SNP that \code{model$genomic$freq}
+#'       and \code{excluded_snp} call \code{snp}), and \code{snp_id}, its SNP_ID
+#'       in the map postGSf90 read (the fit's \code{map_file}, or one given in
+#'       \code{extra_options}), as \code{windows} names SNPs; NA without a map.
+#'       \code{snp} is postGSf90's number for the SNP: its place in the map
+#'       sorted by chromosome, position and SNP_ID, which is the genotype column
+#'       only for a map in that order. Join tables on \code{snp_col}.}
 #'     \item{manhattan}{data.frame of Manhattan plot data (trait, effect,
-#'       snp_effect, snp, chr, pos)}
-#'     \item{pvalues}{data.frame of p-values (if snp_p_value = TRUE)}
+#'       snp_effect, snp, chr, pos, snp_col, snp_id), named as in snp_sol}
+#'     \item{pvalues}{data.frame of p-values (trait, effect, neg_log10_pval,
+#'       snp, chr, pos, snp_col, snp_id), if snp_p_value = TRUE}
 #'     \item{windows}{data.frame of variance explained by windows (if
-#'       windows_variance or windows_variance_mbp is set)}
+#'       windows_variance or windows_variance_mbp is set). Its start_snp and
+#'       end_snp name the first and last SNP of a window by the map's SNP_ID
+#'       (snp_id), and by number without a map.}
 #'     \item{window_segments}{data.frame of the windows used (label,
 #'       window_size, start_snp, end_snp, window_id, start_pos, end_pos), if
+#'       windows_variance or windows_variance_mbp is set. start_snp and
+#'       end_snp number SNPs as snp_sol$snp does: the window holds the SNPs
+#'       whose snp is from start_snp to end_snp, and snp_sol gives their
+#'       snp_col.}
+#'     \item{snp_variance}{data.frame of per-SNP variance by chromosome
+#'       (trait, effect, variance, snp, chr, pos, snp_col, snp_id), if
 #'       windows_variance or windows_variance_mbp is set}
-#'     \item{snp_variance}{data.frame of per-SNP variance by chromosome (if
-#'       windows_variance or windows_variance_mbp is set)}
 #'     \item{output}{character vector of PostGSF90 stdout}
 #'     \item{dir}{the working directory the SNP effects were written to. Pass
 #'       it to \code{\link{predf90}} as its \code{dir}.}
@@ -1077,7 +1093,7 @@ postgsf90 <- function(model,
   }
 
   # Parse output files
-  result <- parse_postgsf90(tmpdir)
+  result <- parse_postgsf90(tmpdir, postgs_map_file(new_par, tmpdir))
   result$output <- postgs_out
   ## Where the SNP effects landed, so predf90() can be pointed at them without
   ## guessing at the session's tempdir().
@@ -1375,9 +1391,13 @@ run_postgsf90 <- function(dir, bin_path, par_name = 'parameters_postgs') {
 #' structured R data.frames.
 #'
 #' @param dir directory containing PostGSF90 output files.
+#' @param map_file path of the map postGSf90 read (see
+#'   \code{postgs_map_file()}), or NULL if it read none.
 #' @return A list with components: snp_sol, manhattan, pvalues, windows,
-#'   window_segments, snp_variance.
-parse_postgsf90 <- function(dir) {
+#'   window_segments, snp_variance. snp_sol, manhattan, pvalues and
+#'   snp_variance end in snp_col, the SNP's genotype column, and snp_id, its
+#'   SNP_ID in the map (NA without a map).
+parse_postgsf90 <- function(dir, map_file = NULL) {
 
   result <- list()
 
@@ -1391,7 +1411,21 @@ parse_postgsf90 <- function(dir) {
     if (ncol(sol) >= 8) base_names <- c(base_names, "variance")
     if (ncol(sol) >= 9) base_names <- c(base_names, "var_solution")
     names(sol) <- base_names[seq_len(ncol(sol))]
+    sol$snp_col <- snp_sol_columns(sol)
     result$snp_sol <- sol
+  }
+  ## The genotype column of each row of the other SNP files, by their SNP
+  ## number, from snp_sol's pairing of the two (#277).
+  snp_col_of <- function(x) {
+    if (is.null(result$snp_sol)) return(x)
+    sol <- result$snp_sol
+    k <- match(paste(x$trait, x$effect, x$snp),
+               paste(sol$trait, sol$effect, sol$snp))
+    if (anyNA(k))
+      stop("postGSf90 numbered SNPs in ", dir, " that snp_sol does not have, ",
+           "so their genotype column is unknown.", call. = FALSE)
+    x$snp_col <- sol$snp_col[k]
+    x
   }
 
   # Manhattan plot data
@@ -1400,7 +1434,7 @@ parse_postgsf90 <- function(dir) {
     mh <- utils::read.table(chrsnp_file)
     names(mh) <- c("trait", "effect", "snp_effect",
                     "snp", "chr", "pos")[seq_len(ncol(mh))]
-    result$manhattan <- mh
+    result$manhattan <- snp_col_of(mh)
   }
 
   # P-values
@@ -1409,7 +1443,7 @@ parse_postgsf90 <- function(dir) {
     pv <- utils::read.table(pval_file)
     names(pv) <- c("trait", "effect", "neg_log10_pval",
                     "snp", "chr", "pos")[seq_len(ncol(pv))]
-    result$pvalues <- pv
+    result$pvalues <- snp_col_of(pv)
   }
 
   # Variance by windows (non-overlapping, sums to 100%)
@@ -1439,7 +1473,15 @@ parse_postgsf90 <- function(dir) {
     cv <- utils::read.table(chrsnpvar_file)
     names(cv) <- c("trait", "effect", "variance",
                     "snp", "chr", "pos")[seq_len(ncol(cv))]
-    result$snp_variance <- cv
+    result$snp_variance <- snp_col_of(cv)
+  }
+
+  ## The map's SNP_ID of each row, by its genotype column (#277).
+  if (!is.null(result$snp_sol)) {
+    ids <- snp_map_ids(map_file, result$snp_sol)
+    for (tab in c("snp_sol", "manhattan", "pvalues", "snp_variance"))
+      if (!is.null(result[[tab]]))
+        result[[tab]]$snp_id <- ids[result[[tab]]$snp_col]
   }
 
   # SNP predictions (allele freq + effects)
@@ -1451,6 +1493,78 @@ parse_postgsf90 <- function(dir) {
   return(result)
 }
 
+
+## postGSf90 writes the rows of snp_sol in the order of the SNP columns of the
+## genotype file -- row k of each trait and effect is column k, the SNP that
+## $genomic$freq calls snp k -- and numbers each SNP (its snp) by its place in
+## the map sorted by chromosome, position and SNP_ID. The two differ for a map
+## not in that order (#277). The genotype column of each row, after checking
+## that the numbers of each trait and effect name each SNP once.
+snp_sol_columns <- function(sol) {
+  blocks <- split(sol$snp, list(sol$trait, sol$effect), drop = TRUE)
+  if (!all(vapply(blocks, function(b) identical(sort(as.integer(b)),
+                                                seq_along(b)), NA)))
+    stop("postGSf90 did not number the SNPs of snp_sol once each, so their ",
+         "genotype column is unknown.", call. = FALSE)
+  as.integer(stats::ave(seq_len(nrow(sol)), sol$trait, sol$effect,
+                        FUN = seq_along))
+}
+
+## The map postGSf90 read, from the parameter file it was handed: the first
+## OPTION map_file (postGSf90 1.89 reads the first and ignores later ones; one
+## in extra_options has replaced the fit's, see postgs_parameters()), relative
+## to `dir`, where postGSf90 runs. NULL without one. A chrinfo is no map:
+## postGSf90 1.89 refuses it and stops, and its file has no SNP_ID.
+postgs_map_file <- function(par, dir) {
+  m <- regmatches(par, regexec("^OPTION\\s+map_file\\s+(\\S+)", par))
+  m <- Filter(length, m)
+  if (!length(m)) return(NULL)
+  f <- m[[1]][2]
+  if (grepl("^([A-Za-z]:)?[/\\\\]", f)) f else file.path(dir, f)
+}
+
+## A map as postGSf90 1.89 reads it: a header naming SNP_ID, CHR and POS in any
+## order and case (other columns allowed), then one row per genotype column, in
+## the order of the columns. Lines starting with '#' are skipped, and a '#'
+## ends the fields of a row. Fields are separated by spaces (postGSf90 does
+## not read a map separated by tabs). All columns as text.
+read_snp_map <- function(file) {
+  if (!file.exists(file))
+    stop("Map file not found: ", file, call. = FALSE)
+  lines <- readLines(file, warn = FALSE)
+  lines <- sub("#.*", "", lines[!grepl("^#", lines)])
+  fields <- strsplit(trimws(lines), "[[:space:]]+")
+  col <- if (length(fields))
+    match(c("SNP_ID", "CHR", "POS"), toupper(fields[[1]])) else NA
+  if (anyNA(col))
+    stop("The map ", file, " has no header naming SNP_ID, CHR and POS.",
+         call. = FALSE)
+  field <- function(j) vapply(fields[-1], function(f) f[j], "")
+  data.frame(SNP_ID = field(col[1]), CHR = field(col[2]),
+             POS = field(col[3]), stringsAsFactors = FALSE)
+}
+
+## The SNP_ID of the SNP in each genotype column, from the map postGSf90 read
+## (map row k is column k), after checking that the map places every row of
+## snp_sol where postGSf90 did: an ID read from a map other than postGSf90's,
+## or read otherwise than postGSf90 read it, would name another SNP (as would
+## one postGSf90 itself misplaced: 1.89 gives a SNP whose SNP_ID holds a '#'
+## the chromosome and position of the row before). Without a map, NA: the
+## genotype file names no SNP.
+snp_map_ids <- function(map_file, sol) {
+  n <- max(0L, sol$snp_col)
+  if (is.null(map_file)) return(rep(NA_character_, n))
+  if (!n) return(character(0))
+  map <- read_snp_map(map_file)
+  at <- sol$snp_col
+  num <- function(x) suppressWarnings(as.numeric(x))
+  if (nrow(map) != n ||
+      !isTRUE(all(num(map$CHR[at]) == sol$chr & num(map$POS[at]) == sol$pos)))
+    stop("The map ", map_file, " and postGSf90's snp_sol disagree: the map ",
+         "does not place the SNPs where snp_sol does, so their SNP_ID is ",
+         "unknown.", call. = FALSE)
+  map$SNP_ID
+}
 
 ### PREDF90 — Predict DGV for new genotyped animals ###
 
