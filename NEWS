@@ -1,3 +1,9 @@
+* `predf90()` no longer returns the predictions of an earlier call in the same
+directory when predf90 stops without writing any, as it does for a SNP file with
+another number of SNPs than the fit's: the earlier call's animals and DGV were
+returned as this call's, with no error. The earlier call's predictions file is
+now removed before each run, and such a call stops with "predf90 did not produce
+output file" (#273)
 * `postgsf90()` now gives postGSf90 the SNP map given at fit time
 (`genomic = list(map_file = ...)`). It never reached postGSf90, which gave every
 SNP chromosome 1 and position 1 in `snp_sol`, `manhattan` and `pvalues`:
