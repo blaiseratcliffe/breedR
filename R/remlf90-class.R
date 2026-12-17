@@ -45,6 +45,11 @@
 #'     \item{verify_parentage}{0-3. Mendelian conflict handling (default 3)}
 #'     \item{saveG}{logical. Save G matrix to file (default FALSE)}
 #'     \item{saveA22}{logical. Save A22 matrix to file (default FALSE)}
+#'     \item{saveAscii}{logical. Have preGSf90 write the matrices it saves
+#'       (GimA22i, and G or A22 when saved) as text rather than binary (default
+#'       FALSE); the backend is told to read GimA22i as text.
+#'       \code{remlf90()} refuses it together with \code{save_ginverse}:
+#'       postGSf90 reads the G-inverse in binary only}
 #'     \item{save_ginverse}{logical. Save the genomic G-inverse (default
 #'       FALSE). Required to run a later GWAS with \code{\link{postgsf90}};
 #'       set \code{TRUE} at fit time to make the model GWAS-ready}
@@ -785,6 +790,11 @@ remlf90 <- function(fixed,
       stop("'genomic' requires a 'genetic' component (e.g. add_animal model).",
            call. = FALSE)
     genomic <- check_genomic(genomic)
+    ## postgsf90(), the only use of save_ginverse, cannot read the text
+    ## G-inverse that saveAscii makes preGSf90 write (#269)
+    if (isTRUE(genomic$saveAscii) && isTRUE(genomic$save_ginverse))
+      stop("'genomic$saveAscii' cannot be combined with 'save_ginverse': ",
+           "postGSf90 reads the G-inverse in binary only.", call. = FALSE)
     if (!is.null(trait_masks[['genetic']]) && any(!trait_masks[['genetic']]))
       stop("Trait restrictions on 'genetic' are not supported with 'genomic'.",
            call. = FALSE)
