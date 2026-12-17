@@ -332,7 +332,19 @@
 #'   Unless the value is 0, the backend counts the covariance as a parameter
 #'   in its AIC, and so in \code{AIC()}, \code{BIC()}, \code{extractAIC()}
 #'   and the \code{df} of \code{logLik()}, and \code{remlf90()} warns,
-#'   naming the pairs of traits. Give it the value 0 to leave it out. }
+#'   naming the pairs of traits. Give it the value 0 to leave it out.
+#'   Likewise, by default, the covariance of two traits in a term of
+#'   \code{random} none of whose levels has records of both traits (e.g. a
+#'   block nested in the sites of a site-as-trait model) starts at zero, and
+#'   the backend holds it there: the likelihood does not depend on it, so any
+#'   estimate of it would be arbitrary. A level has records of a trait if a
+#'   record with that level has a value of the trait that is not missing; a
+#'   record whose value of the term is missing has no level. A value for such a
+#'   covariance given in \code{var.ini}, or set by a custom
+#'   \code{default.initial.variance} function, is kept as given. Unless it is
+#'   0, the backend estimates the covariance from no information and counts
+#'   it as a parameter, and \code{remlf90()} warns, naming the term and the
+#'   pairs of traits. Genetic, spatial and generic effects are not affected. }
 #'   
 #'   
 #'   \subsection{Inference method}{ AI-REML is usually faster than EM-REML, and 
@@ -805,12 +817,13 @@ remlf90 <- function(fixed,
   ## default initial variances for all random effects + residuals
   trait_masks <- check_trait_groups(trait_masks, mf, genetic, spatial, generic)
   var.ini <- check_var.ini(var.ini, random, responsem, traits = trait_masks,
-                           from_checkpoint = cont)
+                           from_checkpoint = cont, mf = mf)
   ## Not when resuming, whose residual is the previous run's, nor under
   ## heterogeneous residual variances, where the backend does not count the
   ## residual covariances
   if (!isTRUE(cont) && !any(grepl('^\\s*hetres_pos\\b', progsf90.options)))
     warn_unestimable_residual(var.ini$residuals, responsem)
+  if (!isTRUE(cont)) warn_unestimable_covariance(var.ini, mf, responsem)
 
   ## Whether the initial variances for each component are defaults
   has_var.ini <-
@@ -1546,7 +1559,8 @@ ar_rho_call <- function(mc, spatial_arg, rho) {
 eval_rho_fit <- function(mc, envir) {
   withCallingHandlers(
     eval(mc, envir = envir),
-    breedR_unestimable_residual = function(w) invokeRestart('muffleWarning'))
+    breedR_unestimable_residual = function(w) invokeRestart('muffleWarning'),
+    breedR_unestimable_covariance = function(w) invokeRestart('muffleWarning'))
 }
 
 # Index of the rho with the highest log-likelihood, refusing to pick from an
