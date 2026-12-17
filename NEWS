@@ -5,9 +5,10 @@ by default, as the residual covariance does (#71). The likelihood does not
 depend on that covariance: from the non-zero default the backend returned an
 arbitrary value for it and counted it as a parameter. Such fits now have fewer
 parameters, and so a lower `AIC()`, `BIC()`, `extractAIC()` and `df` of
-`logLik()`, usually take another number of rounds, and their `ranef()` and
-`fitted()` give 0 for a level in the traits it has no record of; the estimates
-that the data identify are unchanged. A non-zero value for such a covariance
+`logLik()`, usually take another number of rounds, and their `ranef()` gives 0
+for a level in the traits it has no record of, and that level contributes 0 to
+`fitted()` for those traits; the estimates that the data identify are
+unchanged. A non-zero value for such a covariance
 given in `var.ini` is kept, with a warning naming the term and the traits.
 Genetic, spatial and generic effects are not affected (#213)
 * The default initial variances of strongly correlated traits are now positive
