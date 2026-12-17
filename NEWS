@@ -1,3 +1,15 @@
+* `remlf90()` now refuses a fixed or random term named `genetic`, `spatial` or
+`pec`, asking to rename the variable. This includes a `spatial` or `pec` term in
+a model without a spatial or competition component, which fitted before and is
+now an error. With the component, the fit had two effects of one name:
+`ranef()`, `fitted()`, `residuals()`, `vcov()` and `plot()` stopped or returned
+the other effect, and next to an animal model the default heritability was that
+of the term; a `genetic` term without a genetic component was taken for one.
+Also refused: a term or a generic element named `genetic_direct` or
+`genetic_competition` in a competition model, a generic element named `pec` next
+to a `pec` effect, a term with the name of a generic element, for which
+`fitted()` silently used the solutions of one effect for both, and two generic
+elements stored under one name, such as `genetic` and `generic_genetic` (#204)
 * `remlf90()` now warns, naming the pairs of traits, when the initial residual
 covariance of two traits that no record observes together, such as two sites
 fitted as traits, is not 0, whether it is given in `var.ini` or set by a custom
