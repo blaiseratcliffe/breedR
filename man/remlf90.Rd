@@ -179,6 +179,9 @@ An object of class 'remlf90' that can be further questioned by
   \code{a0.y2}, \code{a1.y1}, ...). Other fits have no \code{hetres}
   element.
 
+  \code{weights} holds the argument \code{weights} when it is given, and
+  is \code{NULL} otherwise.
+
   \code{res$reml$dir} is the working directory of this particular fit, a
   fresh subdirectory of \code{tempdir()} holding its parameter file, data,
   structure files and solutions. Every fit gets its own, so a later fit in

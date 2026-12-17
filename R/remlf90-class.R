@@ -457,6 +457,9 @@
 #'   \code{a0.y2}, \code{a1.y1}, ...). Other fits have no \code{hetres}
 #'   element.
 #'
+#'   \code{weights} holds the argument \code{weights} when it is given, and
+#'   is \code{NULL} otherwise.
+#'
 #'   \code{res$reml$dir} is the working directory of this particular fit, a
 #'   fresh subdirectory of \code{tempdir()} holding its parameter file, data,
 #'   structure files and solutions. Every fit gets its own, so a later fit in
@@ -1423,6 +1426,8 @@ remlf90 <- function(fixed,
       ## a breedR.qget() recovery, which rebuilds the object by calling
       ## parse_results() directly -- immaterial while remote fits are refused.
       ans$reml$dir <- tmpdir
+      ## Kept for nobs(), which leaves out records of weight zero (#202)
+      ans$weights <- weights
       if (!is.null(progress_file)) ans$reml$progress_file <- progress_file
       if (!is.null(resumed_round)) ans$reml$resumed_from <- resumed_round
     } else {
@@ -1653,36 +1658,143 @@ fixef.remlf90 <- function (object, ...) {
 #' @method logLik remlf90
 #' @export
 logLik.remlf90 <- function (object, REML = TRUE, ...) {
-  # TODO: Revise this, N parameters, df, N obs.
-  # I set up things such that the AIC gives what REMLF90 says
-  # But I am not sure if it is the right way.
+  ## The backend computes the restricted log-likelihood only (#203)
+  if (!isTRUE(REML))
+    stop("Only the restricted (REML) log-likelihood is available: the ",
+         "backend does not compute the maximum likelihood one.",
+         call. = FALSE)
   reml.out <- object$reml$output
 
-  ## Number of (estimated) parameters (a.k.a. degrees of freedom)
-  npar.idx <- grep('# parameters=', reml.out)
-  npar <- ifelse(identical(length(npar.idx), 1L),
-                 as.numeric(strsplit(reml.out[npar.idx],
-                                     split=' # parameters= +')[[1]][2]),
-                 'unknown')
-  
-  ## Rank
-  ## From stats:::logLik.lm it turns out that 
-  ## df = rank + 1
-  rank <- ifelse( npar != 'unknown', npar - 1, 'unknown')
-  
-  ## Number of obervations
-  N  <- nobs(object)
-  N0 <- N
-  if( REML & rank != 'unknown' ) {
-    N <- N - rank
-  }
-  
-  ans = -object$fit[['-2logL']]/2
-  attr(ans, 'nall') <- N0
-  attr(ans, 'nobs') <- N
+  ## Number of variances and covariances estimated, as the backend counts
+  ## them for its own AIC: each covariance once. The line '# parameters='
+  ## counts both triangles of each matrix (#199).
+  npar.idx <- grep('# free parameters=', reml.out, fixed = TRUE)
+  npar <- if (identical(length(npar.idx), 1L))
+    first_number(sub('.*# free parameters=', '', reml.out[npar.idx]))
+  else NA
+  if (is.na(npar)) npar <- 'unknown'
+
+  ## The restricted likelihood is that of n - p error contrasts, with p the
+  ## rank of the design of the fixed effects (#203)
+  N <- nobs(object)
+  ans <- -object$fit[['-2logL']]/2
+  attr(ans, 'nall') <- N
+  attr(ans, 'nobs') <- N - fixed_rank(object)
   attr(ans, 'df') <- npar
-  class(ans) ='logLik'
+  class(ans) <- 'logLik'
   ans
+}
+
+## Values of the response that enter the likelihood: a logical matrix with a
+## row per record and a column per trait, FALSE for a missing response and
+## for a record of weight zero (#202)
+observed_values <- function(object) {
+  ans <- !is.na(as.matrix(model.response(object$mf)))
+  if (!is.null(w <- object$weights)) ans <- ans & (w != 0)
+  ans
+}
+
+## Rank of the design of the fixed effects over the values that enter the
+## likelihood. As the backend found it, if its output says (see
+## backend_fixed_rank()); otherwise computed here. Every trait has its own
+## levels of each fixed effect, so the ranks of the traits add up (#203).
+fixed_rank <- function(object) {
+  fix <- vapply(object$effects, effect_type, '') == 'fixed'
+  if (!any(fix)) return(0L)
+  x <- lapply(object$effects[fix], `[[`, 'incidence.matrix')
+  ans <- backend_fixed_rank(object, x)
+  if (!is.na(ans)) return(ans)
+  sum(apply(observed_values(object), 2, function(o) design_rank(x, o)))
+}
+
+## The backend factorises the mixed model equations and prints, in the
+## statistics of FSPAK, their number (DIMENSION OF MATRIX) and how many are
+## not singular (RANK); the last of each is taken. The equations of the fixed
+## effects are one per level and trait; the rest are those of the random
+## effects, which are not singular when their covariance matrices are not,
+## and then the rank of the fixed ones is RANK minus the random ones. That
+## does not hold for an effect excluded from a trait, whose equations of that
+## trait are empty, nor for a generic effect given by a precision matrix,
+## which can be singular: NA for them, as for an output without the lines
+## (e.g. OPTION use_yams) or a count out of range.
+backend_fixed_rank <- function(object, x) {
+  rnd <- object$effects[vapply(object$effects, effect_type, '') == 'random']
+  singular <- vapply(rnd, function(g)
+    !is.null(g$trait.active) ||
+      any(vapply(g$effects, function(e)
+        inherits(e, 'generic') && identical(e$structure.type, 'precision'),
+        NA)), NA)
+  if (any(singular)) return(NA_integer_)
+  out <- object$reml$output
+  last <- function(pattern) {
+    i <- grep(pattern, out)
+    if (length(i)) first_number(sub('.*=', '', out[i[length(i)]]))
+    else NA_real_
+  }
+  nfixed <- NCOL(model.response(object$mf)) *
+    sum(vapply(x, function(v) if (is.factor(v)) nlevels(v) else 1L, 1L))
+  ans <- last('^ *RANK *=') - (last('DIMENSION OF MATRIX *=') - nfixed)
+  if (is.na(ans) || ans < 0 || ans > nfixed) NA_integer_ else as.integer(ans)
+}
+
+## Rank, over the records o, of the columns that renderpf90.fixed() gives the
+## backend for the fixed effects x: one per level of a factor, or the
+## covariate. Not model.matrix(), which fails on a factor with a single level.
+## When the column of ones is in their span (a factor, or a constant
+## covariate such as the Intercept) the covariates are centred, which leaves
+## the span as it is. The factor with the most levels adds its levels with
+## records; the other columns add the rank of their cross-products once that
+## factor is absorbed, by a pivoted Cholesky decomposition, each scaled by the
+## norm of its column so that a pivot is the square of the part of a column
+## outside the span of the others, relative to its norm. A dense matrix is
+## built only for the columns that are not of the largest factor, one row
+## and column per column (#203).
+design_rank <- function(x, o) {
+  if (!any(o)) return(0L)
+  x <- lapply(x, function(v)
+    if (is.factor(v)) droplevels(v[o]) else as.numeric(v)[o])
+  isf <- vapply(x, is.factor, NA)
+  const <- vapply(x, function(v)
+    !is.factor(v) && all(v == v[1L]) && v[1L] != 0, NA)
+  ans <- 0L
+  if (any(isf) || any(const)) {
+    x[!isf] <- lapply(x[!isf], function(v) v - mean(v))
+    ## Without a factor the constant covariates span the column of ones, to
+    ## which the centred covariates are orthogonal
+    if (!any(isf)) ans <- 1L
+    x <- x[!const]
+    isf <- isf[!const]
+  }
+  m <- sum(o)
+  g <- NULL
+  if (any(isf)) {
+    nl <- vapply(x, function(v) if (is.factor(v)) nlevels(v) else 0L, 0L)
+    g <- as.integer(x[[big <- which.max(nl)]])
+    ans <- ans + nl[[big]]
+    x <- x[-big]
+  }
+  if (!length(x)) return(ans)
+  X <- do.call(cbind, lapply(x, function(v)
+    if (is.factor(v))
+      Matrix::sparseMatrix(i = seq_len(m), j = as.integer(v), x = 1,
+                           dims = c(m, nlevels(v)))
+    else Matrix::Matrix(v, m, 1L, sparse = TRUE)))
+  norm2 <- Matrix::colSums(X^2)
+  X <- X[, norm2 > 0, drop = FALSE]
+  norm2 <- norm2[norm2 > 0]
+  if (!length(norm2)) return(ans)
+  G <- as.matrix(Matrix::crossprod(X))
+  if (!is.null(g)) {
+    B <- Matrix::crossprod(
+      Matrix::sparseMatrix(i = seq_len(m), j = g, x = 1), X)
+    G <- G - as.matrix(Matrix::crossprod(
+      B, Matrix::Diagonal(x = 1 / tabulate(g)) %*% B))
+  }
+  G <- G / sqrt(outer(norm2, norm2))
+  tol <- 1e-12
+  ## LAPACK's pivoted Cholesky takes its first pivot whatever the tolerance
+  if (max(diag(G)) <= tol) return(ans)
+  ans + attr(suppressWarnings(chol(G, pivot = TRUE, tol = tol)), 'rank')
 }
 
 #' @rdname extractors
@@ -1699,10 +1811,7 @@ model.frame.remlf90 <- function (formula, ...) {
 #' @method nobs remlf90
 #' @export
 nobs.remlf90 <- function (object, ...) {
-  if(!is.null(w <- object$weights))
-    sum(w != 0)
-  else
-    NROW(model.response(object$mf))
+  sum(observed_values(object))
 }
 
 

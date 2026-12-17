@@ -40,10 +40,9 @@
 
 \item{scale, k}{ignored.}
 
-\item{REML}{logical. If \code{TRUE} (default), the \code{nobs} attribute of
-the result is reduced as described under Value; if \code{FALSE} it is the
-number of records. The log-likelihood returned is the restricted one in
-both cases.}
+\item{REML}{logical. Only \code{TRUE} (default) is accepted: the backend
+computes the restricted log-likelihood only, so \code{REML = FALSE} is an
+error.}
 }
 \value{
 \describe{
@@ -97,31 +96,40 @@ both cases.}
 
   \item{\code{logLik}}{An object of class \code{logLik}: the restricted
   log-likelihood at the estimates, which is minus one half of the
-  \code{-2logL} reported by the backend (\code{object$fit}). It is the
-  restricted log-likelihood whatever the value of \code{REML}. It has three
-  attributes:
+  \code{-2logL} reported by the backend (\code{object$fit}). The backend
+  computes no maximum likelihood, so \code{REML = FALSE} is an error. It
+  has three attributes:
   \describe{
-    \item{\code{df}}{the number of parameters that the backend reports in
-    its output. That number counts every estimated entry of each
-    covariance matrix, so an estimated covariance between two traits, or
-    between the direct and the competition genetic effects, is counted
-    twice. Entries that are not estimated are not counted: a covariance
+    \item{\code{df}}{the number of variances and covariances estimated, as
+    the backend counts them for its own AIC (its output line
+    \code{# free parameters=}): an estimated covariance between two traits,
+    or between the direct and the competition genetic effects, counts
+    once. Entries that are not estimated are not counted: a covariance
     held at zero by its initial value, and the variances and covariances
-    of a trait excluded with \code{traits}. If the output does not report
-    the number, as with earlier versions of the backend, \code{df} is the
-    character string \code{"unknown"}.}
-    \item{\code{nall}}{the number of records, as given by \code{nobs()}.}
-    \item{\code{nobs}}{\code{nall - (df - 1)} if \code{REML = TRUE}, and
-    \code{nall} if \code{REML = FALSE} or \code{df} is unknown. The number
-    of coefficients of the fixed effects is not subtracted.}
+    of a trait excluded with \code{traits}. The coefficients of the fixed
+    effects are not counted. If the output does not report the number, as
+    with earlier versions of the backend, \code{df} is the character
+    string \code{"unknown"}.}
+    \item{\code{nall}}{the number of values of the response in the
+    likelihood, as given by \code{nobs()}.}
+    \item{\code{nobs}}{\code{nall - p}, where \code{p} is the rank of the
+    design of the fixed effects over those values, summed over the traits:
+    the number of error contrasts whose likelihood is the restricted
+    likelihood. \code{p} is the number of equations of the fixed effects
+    that the backend found not singular when it factorised the mixed
+    model equations, as ASReml counts it: the rank it reports less the
+    number of random equations. So a covariate that the backend takes as
+    redundant, as it does with one far from 0 for its spread, is not
+    counted. Where that count does not hold or the output does not give
+    it (an effect excluded from a trait with \code{traits}, a generic
+    effect given by a precision matrix, \code{OPTION use_yams}), \code{p}
+    is computed from the design.}
   }
   \code{\link[stats]{AIC}} and \code{\link[stats]{BIC}} of a fit are
   computed from these attributes, as \code{-2 logLik + 2 df} and
-  \code{-2 logLik + log(nobs) df}. That AIC is greater than the one of the
-  backend, which \code{extractAIC()} returns, by 2 for each estimated
-  covariance, because the backend counts a covariance once; without
-  estimated covariances the two are equal. Both functions fail if
-  \code{df} is unknown.}
+  \code{-2 logLik + log(nobs) df}. That AIC equals the one of the backend,
+  which \code{extractAIC()} returns. Both functions fail if \code{df} is
+  unknown.}
 
   \item{\code{extractAIC}}{A single number, where the generic
   \code{\link[stats]{extractAIC}} returns the pair \code{c(edf, AIC)}: the
@@ -130,10 +138,10 @@ both cases.}
   estimated. \code{scale} and \code{k} are ignored, so the penalty for
   each parameter is always 2.}
 
-  \item{\code{nobs}}{The number of records in \code{data}, which is the
-  number of rows of the model frame. Records with a missing response or
-  with a weight of zero are counted, and a record of a multi-trait model
-  counts once, whatever the number of traits observed in it.}
+  \item{\code{nobs}}{The number of values of the response that enter the
+  likelihood. A record with a missing response or with a weight of zero is
+  left out, and in a multi-trait model each trait observed in a record
+  counts, so that a record counts once for each of its observed traits.}
 
   \item{\code{model.frame}}{The data frame kept in the fit
   (\code{object$mf}), with one row per record of \code{data}, in the same
@@ -214,7 +222,8 @@ The functions that apply to a fitted model \code{object} are:
   each effect.}
   \item{\code{model.frame(object)}}{the data frame with the response and the
   variables of the \code{fixed} and \code{random} formulas.}
-  \item{\code{nobs(object)}}{the number of records.}
+  \item{\code{nobs(object)}}{the number of values of the response that
+  enter the likelihood.}
   \item{\code{logLik(object)}, \code{extractAIC(object)}}{the restricted
   log-likelihood, and the AIC as one number.}
   \item{\code{\link[=vcov.remlf90]{vcov}(object, effect)}}{the covariance
