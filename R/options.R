@@ -246,7 +246,9 @@ breedR.setOption <- function(...) {
 #' 
 #' Rounding is entry by entry, which for strongly correlated traits can make
 #' a positive definite matrix indefinite: it then keeps as many more
-#' significant digits (up to 15) as it needs to stay positive definite.
+#' significant digits (up to 15) as it needs to stay positive definite. If
+#' none does, it is rounded to \code{digits} as before, and refused as not a
+#' SPD matrix.
 #' 
 #' \eqn{\psi(dim)} is intended to model correlated random effects within
 #' traits, and only has an effect when \code{dim} > 1.
