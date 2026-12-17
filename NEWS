@@ -2,8 +2,9 @@
 with an error such as "line 12 did not have 2 elements" when preGSf90's quality
 control drops a SNP. preGSf90 names the reason (`MAF`, `Call Rate`,
 `Mendelian_error`, ...) on the row of a dropped SNP only, and breedR could not
-read that; when every dropped SNP failed call rate the fit completed with a SNP
-too many in `$genomic$freq`, its columns as text and -1 SNPs dropped.
+read that; when every dropped SNP failed call rate the fit completed with a row
+too many in `$genomic$freq` for each such SNP, its columns as text and a
+negative count of SNPs dropped.
 `$genomic$freq` now has a row for every SNP, with its `exclusion_code` and
 `exclusion_reason` (`"passed"` for a SNP kept, else preGSf90's name for the
 reason) and frequency `NA` for a SNP dropped, and `$genomic$excluded_snp` has

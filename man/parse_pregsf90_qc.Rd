@@ -25,8 +25,11 @@ A list with components: freq, excluded_snp, excluded_animals,
   2 MAF, 3 Monomorphic, 4 Excluded_by_user, 5 Mendelian_error, 6 HWE,
   7 High_Correlation, 8 Same_Position, 9 LD, 10 H2_Gene_Content_Test) and
   exclusion_reason (\code{"passed"} for a SNP kept, else the reason as
-  preGSf90 names it). excluded_snp holds the rows of the SNPs dropped, and
-  is \code{NULL} when none was. The frequencies before QC are in freq_raw.
+  preGSf90 names it). A reason not in that list (e.g. from a later
+  preGSf90) is kept as written, with exclusion_code \code{NA}, and the SNP
+  is still counted as dropped. excluded_snp holds the rows of the SNPs
+  dropped, and is \code{NULL} when none was. The frequencies before QC are
+  in freq_raw.
 }
 \description{
 Reads the quality control reports produced by PREGSF90 and returns
