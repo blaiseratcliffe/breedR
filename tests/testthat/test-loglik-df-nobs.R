@@ -2,7 +2,9 @@ context("logLik(), nobs(), AIC() and BIC() of a fit (#199, #202, #203)")
 
 ## A fit built by hand, without the backend: the given fixed effects and a
 ## random effect of 'group', with the two parameter-count lines of BLUPF90+
-## (an I12 field, as the backend prints them) and the given -2logL.
+## (an I12 field, as the backend prints them) and the given -2logL. Its
+## output has no statistics of FSPAK, so the rank of the fixed effects is
+## computed in R.
 fit_by_hand <- function(data, fixed, free, total, m2logL = 100,
                         weights = NULL) {
   mf <- build.mf(call('remlf90', fixed = fixed, random = ~ group,
@@ -216,4 +218,63 @@ test_that("columns in the span of the largest factor add nothing to the rank (#2
   ## u alone, with the intercept: rank 2
   fit <- fit_by_hand(d, y ~ u, free = 2, total = 2)
   expect_identical(attr(logLik(fit), 'nobs'), 9L - 2L)
+})
+
+
+## The lines of the statistics of FSPAK that give the rank, as BLUPF90+ 2.73
+## prints them
+fspak <- function(dimension, rank)
+  c('              SPARSE STATISTICS',
+    sprintf('      DIMENSION OF MATRIX     =%24d', dimension),
+    sprintf('      RANK                    =%24d', rank),
+    '      STORAGE AVAILABLE       =                      919')
+
+test_that("the rank of the fixed effects is the backend's when its output gives it (#203)", {
+  ## y ~ a + u: 3 levels and a covariate 1e5 + x, rank 4 in R. 4 levels of
+  ## group: 4 random equations, 8 in all. The backend took u as redundant
+  ## (as BLUPF90+ does with a covariate this far from 0 for its spread) and
+  ## found 3 + 4 equations not singular: the rank is 3.
+  d <- transform(dat12, u = 1e5 + x)
+  fit <- fit_by_hand(d, y ~ a + u, free = 2, total = 2)
+  expect_identical(attr(logLik(fit), 'nobs'), 12L - 4L)
+  out <- fit$reml$output
+  fit$reml$output <- c(out, fspak(8, 7))
+  expect_identical(attr(logLik(fit), 'nobs'), 12L - 3L)
+  ## the last statistics count
+  fit$reml$output <- c(out, fspak(8, 8), fspak(8, 7))
+  expect_identical(attr(logLik(fit), 'nobs'), 12L - 3L)
+  ## a count the fixed equations cannot have, or a missing line (as with
+  ## OPTION use_yams, which prints only ' rank='), leaves it to R
+  fit$reml$output <- c(out, fspak(8, 9))
+  expect_identical(attr(logLik(fit), 'nobs'), 12L - 4L)
+  fit$reml$output <- c(out, fspak(8, 3))
+  expect_identical(attr(logLik(fit), 'nobs'), 12L - 4L)
+  fit$reml$output <- c(out, ' rank=           7')
+  expect_identical(attr(logLik(fit), 'nobs'), 12L - 4L)
+
+  ## two traits, no missing values: 3 + 3 fixed and 8 random equations
+  d$y2 <- d$y + d$x
+  fit <- fit_by_hand(d, cbind(y, y2) ~ a, free = 6, total = 8)
+  fit$reml$output <- c(fit$reml$output, fspak(14, 14))
+  expect_identical(attr(logLik(fit), 'nobs'), 24L - 6L)
+})
+
+test_that("the rank is computed in R where the random equations can be singular (#203)", {
+  d <- transform(dat12, y2 = y + x)
+  ## group excluded from the second trait: its 4 equations of that trait are
+  ## empty, and the backend counts 6 + 4 not singular of 14
+  fit <- fit_by_hand(d, cbind(y, y2) ~ a, free = 4, total = 4)
+  fit$effects$group$trait.active <- c(TRUE, FALSE)
+  fit$reml$output <- c(fit$reml$output, fspak(14, 10))
+  expect_identical(attr(logLik(fit), 'nobs'), 24L - 6L)
+
+  ## a generic effect given by a precision matrix, which can be singular:
+  ## a backend count of 2 + 4 of 7 would give a rank of 2, not 3
+  fit <- fit_by_hand(d, y ~ a, free = 2, total = 2)
+  g <- fit$effects$group$effects[[1]]
+  class(g) <- c('generic', class(g))
+  g$structure.type <- 'precision'
+  fit$effects$group$effects[[1]] <- g
+  fit$reml$output <- c(fit$reml$output, fspak(7, 6))
+  expect_identical(attr(logLik(fit), 'nobs'), 12L - 3L)
 })

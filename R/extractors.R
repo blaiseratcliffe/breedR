@@ -151,7 +151,15 @@
 #'     \item{\code{nobs}}{\code{nall - p}, where \code{p} is the rank of the
 #'     design of the fixed effects over those values, summed over the traits:
 #'     the number of error contrasts whose likelihood is the restricted
-#'     likelihood.}
+#'     likelihood. \code{p} is the number of equations of the fixed effects
+#'     that the backend found not singular when it factorised the mixed
+#'     model equations, as ASReml counts it: the rank it reports less the
+#'     number of random equations. So a covariate that the backend takes as
+#'     redundant, as it does with one far from 0 for its spread, is not
+#'     counted. Where that count does not hold or the output does not give
+#'     it (an effect excluded from a trait with \code{traits}, a generic
+#'     effect given by a precision matrix, \code{OPTION use_yams}), \code{p}
+#'     is computed from the design.}
 #'   }
 #'   \code{\link[stats]{AIC}} and \code{\link[stats]{BIC}} of a fit are
 #'   computed from these attributes, as \code{-2 logLik + 2 df} and

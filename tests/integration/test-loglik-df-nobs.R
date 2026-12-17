@@ -125,3 +125,76 @@ test_that("the competition model counts the genetic covariance once (#199)", {
   expect_equal(fit$fit$AIC - fit$fit[['-2logL']], 2 * 5)
   expect_equal(AIC(fit), fit$fit$AIC)
 })
+
+
+## The rank of the fixed effects from the backend's factorisation, against a
+## count by hand, on several kinds of model. Three blocks of globulus: 208
+## records, all observed; gg has 14 levels, and gg2 is a copy of it.
+g3 <- droplevels(subset(globulus, bl %in% levels(bl)[1:3]))
+g3$gg2 <- g3$gg
+fitq <- function(...) suppressWarnings(suppressMessages(remlf90(...)))
+fspak_line <- function(fit, pattern) {
+  out <- fit$reml$output
+  first_number(sub('.*=', '', tail(grep(pattern, out, value = TRUE), 1)))
+}
+rank_of <- function(fit) attr(logLik(fit), 'nall') - attr(logLik(fit), 'nobs')
+
+test_that("the rank of the fixed effects is the backend's on the usual models (#203)", {
+  expect_identical(nlevels(g3$gg), 14L)
+  expect_false(anyNA(g3$phe_X))
+  ped <- globulus[, 1:3]
+  fits <- list(
+    random = fitq(phe_X ~ gg + gg2, random = ~ bl, data = g3),
+    em = fitq(phe_X ~ gg + gg2, random = ~ bl, data = g3, method = 'em'),
+    animal = fitq(phe_X ~ gg, data = g3,
+                  genetic = list(model = 'add_animal', pedigree = ped,
+                                 id = 'self')),
+    AR = fitq(phe_X ~ gg, data = g3,
+              spatial = list(model = 'AR', coord = g3[, c('x', 'y')],
+                             rho = c(.8, .8))),
+    splines = fitq(phe_X ~ gg, data = g3, method = 'em',
+                   spatial = list(model = 'splines',
+                                  coord = g3[, c('x', 'y')],
+                                  n.knots = c(3, 3))),
+    blocks = fitq(phe_X ~ gg, data = g3,
+                  spatial = list(model = 'blocks', coord = g3[, c('x', 'y')],
+                                 id = 'bl')))
+  for (nm in names(fits)) {
+    fit <- fits[[nm]]
+    ## the backend's own count: rank of the equations less the random ones
+    nfixed <- if (nm %in% c('random', 'em')) 28 else 14
+    random <- fspak_line(fit, 'DIMENSION OF MATRIX *=') - nfixed
+    expect_identical(fspak_line(fit, '^ *RANK *=') - random, 14, info = nm)
+    expect_identical(rank_of(fit), 14L, info = nm)
+  }
+  ## two traits with missing values in one: 9 levels of orig in each
+  expect_identical(rank_of(fit_dg(dg)), 18L)
+})
+
+test_that("the rank is computed in R where the backend's count does not hold (#203)", {
+  inc <- model.matrix(~ 0 + bl, g3)
+  ## a singular precision (a first-order random walk on the three blocks):
+  ## the backend finds one random equation singular too, 16 of 17
+  Q <- matrix(c(1, -1, 0, -1, 2, -1, 0, -1, 1), 3)
+  fit <- fitq(phe_X ~ gg, generic = list(bl = list(inc, precision = Q)),
+              data = g3)
+  expect_identical(fspak_line(fit, '^ *RANK *='), 16)
+  expect_identical(rank_of(fit), 14L)
+
+  ## an effect excluded from a trait: its equations of that trait are empty
+  a <- c(-3, -2, -1, 1, 2, 3)
+  d51 <- data.frame(rep = factor(rep(seq_along(a), each = 4)),
+                    y1 = 10 + rep(a, each = 4) + rep(c(-1, 1, -1, 1), 6),
+                    y2 = 20 + rep(c(-2, -2, 2, 2), 6))
+  fit <- fitq(cbind(y1, y2) ~ 1, random = ~ rep, data = d51,
+              traits = list(rep = 'y1'),
+              var.ini = list(rep = diag(c(5, 0)), residuals = diag(c(1, 4))))
+  expect_identical(fspak_line(fit, '^ *RANK *='), 8)
+  expect_identical(rank_of(fit), 2L)
+
+  ## OPTION use_yams prints no statistics of FSPAK
+  fit <- fitq(phe_X ~ gg + gg2, random = ~ bl, data = g3,
+              progsf90.options = 'use_yams')
+  expect_false(any(grepl('DIMENSION OF MATRIX', fit$reml$output)))
+  expect_identical(rank_of(fit), 14L)
+})
