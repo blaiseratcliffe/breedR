@@ -93,6 +93,10 @@ test_that("df is read from '# free parameters=', and unknown without it (#199)",
   expect_identical(attr(logLik(fit), 'df'), 'unknown')
   expect_error(AIC(logLik(fit)))
   expect_equal(summary(fit)$model.fit$AIC, fit$fit$AIC)
+
+  ## and neither has a free count without a number
+  fit$reml$output <- c(fit$reml$output, ' # free parameters= ******')
+  expect_identical(attr(logLik(fit), 'df'), 'unknown')
 })
 
 
@@ -191,4 +195,25 @@ test_that("the rank counts the columns the backend gets for each fixed effect (#
   ## A logical covariate is one column of 0 and 1: with a, rank 4
   fit <- fit_by_hand(d, y ~ a + l, free = 2, total = 2)
   expect_identical(attr(logLik(fit), 'nobs'), 12L - 4L)
+})
+
+
+test_that("columns in the span of the largest factor add nothing to the rank (#203)", {
+  ## Nine records, three in each level of f. z is constant within the levels
+  ## of f, and its mean in a level of three records of 0.1 is not exactly
+  ## 0.1; h is nested in f; u varies within the levels and is far from 0.
+  ## Rank: 3 for f, 0 for z and h, 1 for u.
+  d <- data.frame(y = c(5, 3, 8, 1, 9, 2, 6, 4, 7),
+                  f = factor(rep(c('f1', 'f2', 'f3'), each = 3)),
+                  group = factor(rep(1:3, 3)))
+  d$z <- c(0.1, 0.7, 0.3)[d$f]
+  d$h <- factor(c('h1', 'h1', 'h2')[d$f])
+  d$u <- 1e5 + c(0.2, 1.1, 0.5, 0.9, 0.4, 1.3, 0.8, 0.1, 0.6)
+  fit <- fit_by_hand(d, y ~ f + z + h, free = 2, total = 2)
+  expect_identical(attr(logLik(fit), 'nobs'), 9L - 3L)
+  fit <- fit_by_hand(d, y ~ f + z + h + u, free = 2, total = 2)
+  expect_identical(attr(logLik(fit), 'nobs'), 9L - 4L)
+  ## u alone, with the intercept: rank 2
+  fit <- fit_by_hand(d, y ~ u, free = 2, total = 2)
+  expect_identical(attr(logLik(fit), 'nobs'), 9L - 2L)
 })

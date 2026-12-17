@@ -85,6 +85,7 @@ test_that("nobs() leaves out missing responses and weights of zero (#202, #203)"
 
   fit <- fit_gl(d, w)
   expect_identical(fit$weights, w)
+  expect_identical(weights(fit), w)
   ## 208 - 4 missing - 2 of weight zero
   expect_identical(nobs(fit), 202L)
   expect_identical(attributes(logLik(fit))[c('nall', 'nobs', 'df')],

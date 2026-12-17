@@ -1671,7 +1671,8 @@ logLik.remlf90 <- function (object, REML = TRUE, ...) {
   npar.idx <- grep('# free parameters=', reml.out, fixed = TRUE)
   npar <- if (identical(length(npar.idx), 1L))
     first_number(sub('.*# free parameters=', '', reml.out[npar.idx]))
-  else 'unknown'
+  else NA
+  if (is.na(npar)) npar <- 'unknown'
 
   ## The restricted likelihood is that of n - p error contrasts, with p the
   ## rank of the design of the fixed effects (#203)
@@ -1699,16 +1700,42 @@ observed_values <- function(object) {
 fixed_rank <- function(object) {
   fix <- vapply(object$effects, effect_type, '') == 'fixed'
   if (!any(fix)) return(0L)
-  ## The columns that renderpf90.fixed() gives the backend: one per level of
-  ## a factor, or the covariate. Not model.matrix(), which fails on a factor
-  ## with a single level.
-  X <- do.call(cbind, lapply(object$effects[fix], function(e) {
-    x <- e$incidence.matrix
-    if (is.factor(x)) outer(as.integer(x), seq_len(nlevels(x)), `==`) + 0
-    else as.matrix(as.numeric(x))
-  }))
-  sum(apply(observed_values(object), 2, function(o)
-    if (any(o)) qr(X[o, , drop = FALSE])$rank else 0L))
+  x <- lapply(object$effects[fix], `[[`, 'incidence.matrix')
+  sum(apply(observed_values(object), 2, function(o) design_rank(x, o)))
+}
+
+## Rank, over the records o, of the columns that renderpf90.fixed() gives the
+## backend for the fixed effects x: one per level of a factor, or the
+## covariate. Not model.matrix(), which fails on a factor with a single level.
+## The factor with the most levels is not built: its indicators span as many
+## dimensions as it has levels with records, and the other columns add the
+## rank of their deviations from the means of those levels. Only these are
+## built, so that a factor of many levels costs no dense matrix of a column
+## per level (#203).
+design_rank <- function(x, o) {
+  if (!any(o)) return(0L)
+  x <- lapply(x, function(v)
+    if (is.factor(v)) droplevels(v[o]) else as.numeric(v)[o])
+  nl <- vapply(x, function(v) if (is.factor(v)) nlevels(v) else 0L, 0L)
+  ans <- 0L
+  if (any(nl > 0L)) {
+    g <- as.integer(x[[big <- which.max(nl)]])
+    ans <- nl[[big]]
+    x <- x[-big]
+  }
+  if (!length(x)) return(ans)
+  X <- do.call(cbind, lapply(x, function(v)
+    if (is.factor(v)) outer(as.integer(v), seq_len(nlevels(v)), `==`) + 0
+    else as.matrix(v)))
+  if (ans > 0L) {
+    norm0 <- sqrt(colSums(X^2))
+    X <- X - (rowsum(X, g) / tabulate(g))[g, , drop = FALSE]
+    ## A column in the span of the factor leaves rounding error only. qr()
+    ## would take it as a column of its own; drop it where qr() of all the
+    ## columns would find it dependent, by the relative tolerance of qr().
+    X <- X[, sqrt(colSums(X^2)) > 1e-07 * norm0, drop = FALSE]
+  }
+  ans + if (ncol(X)) qr(X)$rank else 0L
 }
 
 #' @rdname extractors

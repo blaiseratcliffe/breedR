@@ -4,11 +4,12 @@ twice, so a multi-trait or a competition model was charged 2 too much per
 covariance (#199). `nobs()` now counts the values of the response that enter the
 likelihood: a record with a missing response or a weight of zero is left out,
 and in multi-trait fits each observed trait counts; it was the number of rows of
-the data (#202). The `nobs` attribute of `logLik()`, which `BIC()` uses, is now
-that number minus the rank of the fixed effects, not minus the number of
-variance parameters less one, and `logLik(REML = FALSE)`, which returned the
-restricted log-likelihood, is now an error: the backend computes no maximum
-likelihood (#203)
+the data. For this the fit now keeps the `weights` given to `remlf90()`, so
+`weights()` of a fit returns them instead of `NULL` (#202). The `nobs` attribute
+of `logLik()`, which `BIC()` uses, is now that number minus the rank of the
+fixed effects, not minus the number of variance parameters less one, and
+`logLik(REML = FALSE)`, which returned the restricted log-likelihood, is now an
+error: the backend computes no maximum likelihood (#203)
 * A pedigree object (from `pedigreemm::pedigree()`) with a label above
 `.Machine$integer.max`, such as 3e9, is now refused in the genetic component of
 `remlf90()` and `gibbsf90()` with the message a data frame with that code gets
