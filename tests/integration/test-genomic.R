@@ -203,6 +203,32 @@ test_that("the QC report of a recoded pedigree names animals by their ids (#58)"
                    as.character(flip(ids[c(kid, sire)])))
 })
 
+test_that("a fit in which preGSf90 drops SNPs completes and names them (#270)", {
+
+  ## SNP 12: one heterozygote in 60 animals, MAF 1/120 < 0.05; SNP 30: 12 of
+  ## 60 genotypes missing, call rate 0.80 < 0.90. Default thresholds.
+  G2 <- Gmat
+  G2[, 12] <- 0L
+  G2[1, 12] <- 1L
+  G2[1:12, 30] <- 5L
+  f <- file.path(tempdir(), "test_ssgblup_snp_qc.txt")
+  write_snp_file(G2, ids = gen_ids, file = f)
+  res <- suppressMessages(
+    remlf90(fixed = phe_X ~ gg,
+            genetic = list(model = 'add_animal',
+                           pedigree = globulus[, 1:3], id = 'self'),
+            genomic = list(snp_file = f, verify_parentage = 0L),
+            data = globulus))
+
+  expect_true(is.finite(as.numeric(logLik(res))))
+  expect_identical(nrow(res$genomic$freq), 200L)
+  expect_identical(res$genomic$excluded_snp$snp, c(12L, 30L))
+  expect_identical(res$genomic$excluded_snp$exclusion_reason,
+                   c("MAF", "Call Rate"))
+  expect_identical(res$genomic$n_snp_passed, 198L)
+  expect_identical(res$genomic$n_snp_excluded, 2L)
+})
+
 test_that("a genotyped animal absent from the pedigree is an error", {
   bad_file <- file.path(tempdir(), "test_ssgblup_bad.txt")
   write_snp_file(Gmat[1:3, , drop = FALSE],

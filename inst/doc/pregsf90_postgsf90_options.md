@@ -42,18 +42,28 @@ Most users do not write these options directly — breedR builds them from the
 |---|---|
 | `GimA22i` | inv(G) - inv(A22), binary format (default) |
 | `freqdata.count` | Allele frequencies before QC |
-| `freqdata.count.after.clean` | Allele frequencies after QC + exclusion codes |
+| `freqdata.count.after.clean` | Allele frequencies after QC + reason a SNP was excluded |
 | `Gen_call_rate` | Animals excluded by call rate |
 | `Gen_conflicts` | Mendelian conflict report |
 
-### Exclusion Codes (freqdata.count.after.clean)
+### Exclusion reasons (freqdata.count.after.clean)
+The file has a row for every SNP: its number and allele frequency and, on the
+row of a SNP that QC excluded only, the reason by name (the readme above
+describes a numeric code instead; preGSf90 1.26 writes the name). The frequency
+written for an excluded SNP is 0 for most reasons. breedR reads the name into
+`exclusion_reason` (`"passed"` for a SNP kept) and its position in this list
+into `exclusion_code` (0 for a SNP kept), and gives an excluded SNP the
+frequency `NA`:
 1. Call Rate
 2. MAF
 3. Monomorphic
-4. Excluded by request
-5. Mendelian error
+4. Excluded_by_user
+5. Mendelian_error
 6. HWE
-7. High correlation with other SNP
+7. High_Correlation (with another SNP)
+8. Same_Position
+9. LD
+10. H2_Gene_Content_Test
 
 ## G Matrix Construction
 
