@@ -1,3 +1,12 @@
+* `postgsf90()` now gives postGSf90 the SNP map given at fit time
+(`genomic = list(map_file = ...)`). It never reached postGSf90, which gave every
+SNP chromosome 1 and position 1 in `snp_sol`, `manhattan` and `pvalues`:
+`windows_variance_mbp` made one window of the whole genome, and windows of
+`windows_variance` SNPs ran across chromosomes. A `map_file` in the fit's
+parameter file is no longer renamed to `OPTION chrinfo`, which postGSf90 1.89
+refuses, so `postgsf90()` no longer stops with "failed to produce valid SNP
+solutions" when the map is given in `progsf90.options`. A `map_file` in
+`postgsf90()`'s `extra_options` replaces the fit's for that call (#222)
 * `postgsf90()` now returns `$window_segments`, the windows used for
 `windows_variance` and `windows_variance_mbp`: postGSf90 writes them to
 `windows_segments`, and breedR read `windows_segment`, so the component was

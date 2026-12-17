@@ -30,7 +30,9 @@
 #'       such a file the genotype file can name animals by other ids (lab or
 #'       sample ids), provided none of them is also a pedigree id; the codes
 #'       are then only checked to be codes of the pedigree.}
-#'     \item{map_file}{path to SNP map file (header: SNP_ID, CHR, POS)}
+#'     \item{map_file}{path to SNP map file (header: SNP_ID, CHR, POS). It has
+#'       one row per SNP, in the order of the genotype file's columns; SNP_ID
+#'       is not used to match them.}
 #'     \item{whichG}{G matrix method: 1 = VanRaden 2008 (default), 2 = Amin
 #'       2007, 3 = Yang 2010}
 #'     \item{tunedG}{G scaling: 0 = none, 1 = diag=1, 2 = match A22 (default),

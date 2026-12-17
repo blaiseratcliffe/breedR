@@ -832,9 +832,9 @@ test_that("postGSf90 is not given OPTION missing, the BLUP pass is (#121)", {
   postgs <- postgs_parameters(par, c("Manhattan_plot_R", "snp_var"))
 
   expect_false(any(grepl("^OPTION missing", postgs)))
-  expect_false(any(grepl("^OPTION (sol se|method|EM-REML|se_covar_function|maxrounds|conv_crit|readGimA22i|map_file)",
+  expect_false(any(grepl("^OPTION (sol se|method|EM-REML|se_covar_function|maxrounds|conv_crit|readGimA22i)",
                          postgs)))
-  expect_true(all(c("OPTION SNP_file geno.txt", "OPTION chrinfo m.txt",
+  expect_true(all(c("OPTION SNP_file geno.txt", "OPTION map_file m.txt",
                     "OPTION readGInverse", "OPTION Manhattan_plot_R",
                     "OPTION snp_var") %in% postgs))
   ## the model itself is unchanged
