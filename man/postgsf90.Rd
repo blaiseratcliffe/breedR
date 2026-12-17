@@ -38,9 +38,11 @@ VanRaden (2009). If NULL (default), not computed.}
 
 \item{snp_p_value}{logical. Compute p-values (default FALSE). See Details.}
 
-\item{postgs_trt_eff}{integer vector of length 2. Restrict analysis to
-specific trait and effect (c(trait, effect)). If NULL (default), all
-traits/effects.}
+\item{postgs_trt_eff}{integer vector of length 2, c(trait, effect), numbered
+as in the fit's parameter file: restrict the SNP effects to that trait and
+effect. Only the genetic effect has SNP effects (for a competition model,
+its direct and its competition effect), for every trait; any other pair is
+an error. If NULL (default), all of them.}
 
 \item{extra_options}{character vector. Additional OPTION lines passed
 directly to PostGSF90.}

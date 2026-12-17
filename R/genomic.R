@@ -871,9 +871,11 @@ check_xref_file <- function(xref_file, snp_file, pedigree = NULL) {
 #'   VanRaden (2009). If NULL (default), not computed.
 #' @param manhattan_plot logical. Generate Manhattan plot data (default TRUE).
 #' @param snp_p_value logical. Compute p-values (default FALSE). See Details.
-#' @param postgs_trt_eff integer vector of length 2. Restrict analysis to
-#'   specific trait and effect (c(trait, effect)). If NULL (default), all
-#'   traits/effects.
+#' @param postgs_trt_eff integer vector of length 2, c(trait, effect), numbered
+#'   as in the fit's parameter file: restrict the SNP effects to that trait and
+#'   effect. Only the genetic effect has SNP effects (for a competition model,
+#'   its direct and its competition effect), for every trait; any other pair is
+#'   an error. If NULL (default), all of them.
 #' @param extra_options character vector. Additional OPTION lines passed
 #'   directly to PostGSF90.
 #' @param snp_var logical. Write the prediction error (co)variances of the SNP
@@ -976,6 +978,13 @@ postgsf90 <- function(model,
          "  postgsf90() must be run in the same R session as remlf90().",
          call. = FALSE)
 
+  ## A pair that names no trait and effect with SNP effects is refused before
+  ## anything runs or is removed: postGSf90 would write an empty snp_sol, and a
+  ## snp_pred from which predf90 gives every animal a DGV of 0 (#274).
+  if (!is.null(postgs_trt_eff))
+    check_postgs_trt_eff(postgs_trt_eff,
+                         readLines(file.path(tmpdir, "parameters")))
+
   # Build PostGSF90 OPTION lines
   postgs_opts <- build_postgsf90_options(
     windows_variance, windows_variance_mbp, windows_variance_type,
@@ -995,11 +1004,14 @@ postgsf90 <- function(model,
   ## postGSf90 can stop without an "ERROR:" line and without writing anything
   ## (which_weight = 99, a chrinfo file that does not exist); the snp_sol check
   ## after the run then catches it rather than returning an earlier call's
-  ## results (#237).
-  unlink(c(file.path(tmpdir, c("snp_sol", "chrsnp", "snp_pred", "chrsnp_pval",
-                               "xx_ija", "windows_variance", "windows_segments",
-                               "chrsnpvar")),
-           list.files(tmpdir, "^snp_var_", full.names = TRUE)))
+  ## results (#237). A function, because the snp_var_* files are listed again
+  ## when a run that wrote no SNP solutions is refused below (#274).
+  postgs_outputs <- function()
+    c(file.path(tmpdir, c("snp_sol", "chrsnp", "snp_pred", "chrsnp_pval",
+                          "xx_ija", "windows_variance", "windows_segments",
+                          "chrsnpvar")),
+      list.files(tmpdir, "^snp_var_", full.names = TRUE))
+  unlink(postgs_outputs())
 
   par_lines <- readLines(file.path(tmpdir, "parameters"))
 
@@ -1052,6 +1064,18 @@ postgsf90 <- function(model,
     stop("postGSf90 failed to produce valid SNP solutions. Check the log:\n",
          file.path(tmpdir, "postgsf90.out"), call. = FALSE)
 
+  ## postGSf90 1.89 writes the header of snp_sol and no SNP, and exits
+  ## cleanly, when OPTION postgs_trt_eff names no trait and effect with SNP
+  ## effects -- as one in extra_options can (#274). Its snp_pred then holds no
+  ## SNP effects, and predf90 would give every animal a DGV of 0, so this
+  ## run's outputs go.
+  if (sum(nzchar(trimws(readLines(snp_sol_file)))) < 2L) {
+    unlink(postgs_outputs())
+    stop("postGSf90 wrote no SNP solutions. A postgs_trt_eff that names no ",
+         "trait and genetic effect of the model does this. Check the log:\n",
+         file.path(tmpdir, "postgsf90.out"), call. = FALSE)
+  }
+
   # Parse output files
   result <- parse_postgsf90(tmpdir)
   result$output <- postgs_out
@@ -1088,6 +1112,44 @@ postgs_parameters <- function(par, postgs_opts) {
   if (any(grepl("^\\s*(map_file|chrinfo)\\b", postgs_opts)))
     kept <- kept[!grepl("^OPTION map_file\\b", kept)]
   c(kept, "OPTION readGInverse", paste("OPTION", postgs_opts))
+}
+
+
+## The trait and effect pairs postGSf90 writes SNP effects for, as the
+## "trait effect" text of OPTION postgs_trt_eff: every trait of the fit, and
+## each effect of its add_animal random group -- the effect postGSf90 builds H
+## for, and for a competition model both the direct and the competition effect
+## (#274). Read from the fit's parameter file, as write.progsf90() writes it
+## (RANDOM_GROUP, its effects, RANDOM_TYPE, its type) and as
+## postgs_parameters() hands it on to postGSf90.
+postgs_trait_effects <- function(par) {
+  nt <- suppressWarnings(as.integer(par[match("NUMBER_OF_TRAITS", par) + 1L]))
+  grp <- which(par == "RANDOM_GROUP")
+  grp <- grp[par[grp + 2L] %in% "RANDOM_TYPE" &
+               trimws(par[grp + 3L]) %in% "add_animal"]
+  eff <- suppressWarnings(as.integer(
+    unlist(strsplit(trimws(par[grp + 1L]), "[[:space:]]+"))))
+  if (is.na(nt) || !length(eff) || anyNA(eff)) return(character(0))
+  as.vector(outer(seq_len(nt), eff, paste))
+}
+
+## Refuse a postgs_trt_eff that names no trait and effect with SNP effects.
+## Compared as the text build_postgsf90_options() writes, so that what passes
+## is what postGSf90 reads.
+check_postgs_trt_eff <- function(postgs_trt_eff, par) {
+  valid <- postgs_trait_effects(par)
+  given <- paste(postgs_trt_eff, collapse = " ")
+  if (length(postgs_trt_eff) == 2L && !anyNA(postgs_trt_eff) &&
+      given %in% valid)
+    return(invisible(TRUE))
+  as_c <- function(x) paste0("c(", gsub(" ", ", ", x), ")")
+  stop("'postgs_trt_eff' = ", as_c(given), " names no trait and effect with ",
+       "SNP effects in this model. ",
+       if (length(valid))
+         paste0("They are those of its genetic effect, as c(trait, effect): ",
+                paste(as_c(valid), collapse = ", "), ".")
+       else "The parameter file of the fit names no genetic effect.",
+       call. = FALSE)
 }
 
 
