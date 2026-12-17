@@ -1,3 +1,11 @@
+* `postgsf90()` no longer returns the SNP results of an earlier call on the same
+model when postGSf90 stops without writing any, as it does with
+`which_weight = 99` or a `chrinfo` file that does not exist: the `snp_sol`,
+`manhattan` and `snp_pred` of the earlier call were returned as this call's,
+with no error. Such a call now stops with "postGSf90 failed to produce valid SNP
+solutions", and the earlier call's SNP results are gone from the model's
+directory, so `predf90()` stops with "snp_pred file not found" there instead of
+predicting from them (#237)
 * `remlf90()` and `gibbsf90()` with a `genomic` list no longer stop after the fit
 with an error such as "line 12 did not have 2 elements" when preGSf90's quality
 control drops a SNP. preGSf90 names the reason (`MAF`, `Call Rate`,

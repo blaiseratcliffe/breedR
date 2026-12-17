@@ -974,12 +974,17 @@ postgsf90 <- function(model,
     stop("Genomic program binaries (postGSf90) not installed. ",
          "See ?install_genomic_programs", call. = FALSE)
 
-  ## Outputs of an earlier call on this model that this one may not rewrite.
-  ## parse_postgsf90() reads chrsnp_pval and the windows files whenever they
-  ## exist, predf90() reads snp_var_*, and a stale xx_ija would hide a BLUP pass
-  ## that failed.
-  unlink(c(file.path(tmpdir, c("chrsnp_pval", "xx_ija", "windows_variance",
-                               "windows_segment", "chrsnpvar")),
+  ## Outputs of an earlier call on this model. parse_postgsf90() reads every
+  ## output file that exists after the run, predf90() reads snp_pred and
+  ## snp_var_*, and a stale xx_ija would hide a BLUP pass that failed, so all of
+  ## them go before the run and what is returned can only be this run's.
+  ## postGSf90 can stop without an "ERROR:" line and without writing anything
+  ## (which_weight = 99, a chrinfo file that does not exist); the snp_sol check
+  ## after the run then catches it rather than returning an earlier call's
+  ## results (#237).
+  unlink(c(file.path(tmpdir, c("snp_sol", "chrsnp", "snp_pred", "chrsnp_pval",
+                               "xx_ija", "windows_variance", "windows_segment",
+                               "chrsnpvar")),
            list.files(tmpdir, "^snp_var_", full.names = TRUE)))
 
   par_lines <- readLines(file.path(tmpdir, "parameters"))
