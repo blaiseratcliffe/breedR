@@ -1,3 +1,10 @@
+* `postgsf90()` now refuses a `postgs_trt_eff` that names no trait and effect
+with SNP effects in the model: a trait it does not have, or any effect but its
+genetic one. The error names the value and the valid pairs. postGSf90 wrote an
+empty `snp_sol`, which was returned with no error, and a later `predf90()` in
+the same directory gave every animal a DGV of 0. A postGSf90 run that writes no
+SNP solutions, as for such a pair given in `extra_options`, is now an error too
+(#274)
 * `remlf90(genomic = list(saveAscii = TRUE))` now fits. preGSf90 wrote GimA22i
 as text and BLUPF90+, not given the option, read it as binary, so every such
 fit failed with only "The REML backend produced no solutions". `saveAscii` is
