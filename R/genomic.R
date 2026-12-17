@@ -13,6 +13,29 @@ check_genomic <- function(genomic) {
   if (!is.list(genomic))
     stop("'genomic' must be a list.", call. = FALSE)
 
+  ## An element without a name (#251), then any name that is not one of the
+  ## elements of ?remlf90, matched exactly, then a name given twice: ignored,
+  ## it would leave its default in place and fit another model without notice,
+  ## and `$` would read a name that extends an element's (whichGx as whichG)
+  ## as that element (#225).
+  refuse_unnamed_elements(as.call(c(quote(list), genomic)), environment(),
+                          'genomic')
+  known <- c('snp_file', 'map_file', 'whichG', 'tunedG', 'AlphaBeta',
+             'minfreq', 'callrate', 'callrateAnim', 'verify_parentage',
+             'saveG', 'saveA22', 'saveAscii', 'save_ginverse',
+             'extra_options')
+  unknown <- setdiff(names(genomic), known)
+  if (length(unknown))
+    stop('Unknown element', if (length(unknown) > 1) 's',
+         ' in the genomic component: ',
+         toString(paste0("'", unknown, "'")), '.', call. = FALSE)
+  dup <- unique(names(genomic)[duplicated(names(genomic))])
+  if (length(dup))
+    stop(if (length(dup) > 1) 'Elements ' else 'Element ',
+         toString(paste0("'", dup, "'")),
+         if (length(dup) > 1) ' are' else ' is',
+         ' given more than once in the genomic component.', call. = FALSE)
+
   # snp_file is required
   if (is.null(genomic$snp_file))
     stop("'genomic$snp_file' is required.", call. = FALSE)
@@ -40,7 +63,7 @@ check_genomic <- function(genomic) {
 
   # QC thresholds
   if (is.null(genomic$minfreq)) genomic$minfreq <- 0.05
-  if (is.null(genomic$callrate)) genomic$callrate <- 0.90
+  if (is.null(genomic[['callrate']])) genomic$callrate <- 0.90
   if (is.null(genomic$callrateAnim)) genomic$callrateAnim <- 0.90
 
   for (param in c('minfreq', 'callrate', 'callrateAnim')) {
