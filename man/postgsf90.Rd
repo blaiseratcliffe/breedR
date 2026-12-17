@@ -58,6 +58,9 @@ A list with components:
     \item{pvalues}{data.frame of p-values (if snp_p_value = TRUE)}
     \item{windows}{data.frame of variance explained by windows (if
       windows_variance or windows_variance_mbp is set)}
+    \item{window_segments}{data.frame of the windows used (label,
+      window_size, start_snp, end_snp, window_id, start_pos, end_pos), if
+      windows_variance or windows_variance_mbp is set}
     \item{snp_variance}{data.frame of per-SNP variance by chromosome (if
       windows_variance or windows_variance_mbp is set)}
     \item{output}{character vector of PostGSF90 stdout}

@@ -1,3 +1,8 @@
+* `postgsf90()` now returns `$window_segments`, the windows used for
+`windows_variance` and `windows_variance_mbp`: postGSf90 writes them to
+`windows_segments`, and breedR read `windows_segment`, so the component was
+never returned. Like the other window files, an earlier call's
+`windows_segments` is now removed before each run (#233)
 * `postgsf90()` no longer returns the SNP results of an earlier call on the same
 model when postGSf90 stops without writing any, as it does with
 `which_weight = 99` or a `chrinfo` file that does not exist: the `snp_sol`,

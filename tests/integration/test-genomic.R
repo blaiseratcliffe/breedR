@@ -373,7 +373,7 @@ test_that("a later postgsf90() call does not return an earlier call's windows (#
   sol <- utils::read.table(file.path(d, "snp_sol"), header = TRUE)
   expect_equal(sol$variance_explained, rep(0, nsnp))
   expect_false(any(file.exists(
-    file.path(d, c("windows_variance", "windows_segment", "chrsnpvar")))))
+    file.path(d, c("windows_variance", "windows_segments", "chrsnpvar")))))
   ## so the earlier call's windows are not returned as this call's
   expect_null(p$windows)
   expect_null(p$window_segments)
