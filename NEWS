@@ -1,3 +1,15 @@
+* An element of the `genomic` list of `remlf90()` and `gibbsf90()` that is not
+one of its elements is now refused, and the message names it; so is an element
+given twice, and one without a name is refused with its position. They were
+ignored without a message, so a misspelt element fell back to its default:
+`whichg = 2`, `tunedg = 9` and `MinFreq = 0.01` built G by VanRaden's method with
+tuning 2 and a minimum allele frequency of 0.05, `map = 'map.txt'` dropped the
+map, and of `whichG = 2, whichG = 3` the 3 was ignored. A name that extends an
+element's name was read as that element: `whichGx = 3` gave `whichG = 3`, and
+`saveGInverse = TRUE` saved the G matrix (`saveG`) and not its inverse. Names
+are now matched exactly, so `callrateAnim` given without `callrate` is accepted;
+it was refused with a message saying that `callrate` was not a number. Lists
+with the elements of `?remlf90` are checked as before (#225)
 * `remlf90()` now refuses a fixed or random term named `genetic`, `spatial` or
 `pec`, asking to rename the variable. This includes a `spatial` or `pec` term in
 a model without a spatial or competition component, which fitted before and is
