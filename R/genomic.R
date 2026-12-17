@@ -1067,7 +1067,9 @@ postgsf90 <- function(model,
 ## without the OPTION prefix).
 ##
 ## A map_file among `postgs_opts` replaces the fit's: postGSf90 reads the first
-## OPTION map_file and ignores later ones, and the fit's would come first.
+## OPTION map_file and ignores later ones, and the fit's would come first. A
+## chrinfo there replaces it too, so that postGSf90 never places the SNPs by a
+## map other than the one the user named (1.89 refuses chrinfo and stops).
 ##
 ## 'missing' goes too: postGSf90 rejects the key, and progsf90() adds it to any
 ## fit whose response spans 0 (#121). postGSf90 never uses the observations,
@@ -1077,7 +1079,7 @@ postgs_parameters <- function(par, postgs_opts) {
   drop <- paste0("^OPTION (sol se|method|EM-REML|se_covar_function|",
                  "maxrounds|conv_crit|use_yams|readGimA22i|missing)\\b")
   kept <- par[!grepl(drop, par)]
-  if (any(grepl("^\\s*map_file\\b", postgs_opts)))
+  if (any(grepl("^\\s*(map_file|chrinfo)\\b", postgs_opts)))
     kept <- kept[!grepl("^OPTION map_file\\b", kept)]
   c(kept, "OPTION readGInverse", paste("OPTION", postgs_opts))
 }

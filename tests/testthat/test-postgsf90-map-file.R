@@ -142,6 +142,19 @@ test_that("a map_file in postgsf90()'s extra_options replaces the fit's (#222)",
   expect_identical(map_lines(par), 'OPTION map_file other_map.txt')
 })
 
+## A chrinfo in extra_options replaces the fit's map_file in the same way: with
+## the fit's line kept, postGSf90 would place the SNPs by the fit's map and
+## ignore the map the user named. postGSf90 1.89 refuses chrinfo, so the call
+## stops, and postgsf90() says so (#237).
+test_that("a chrinfo in postgsf90()'s extra_options replaces the fit's map_file (#222)", {
+  wd <- fit_dir(c('SNP_file geno.txt', 'map_file m.txt', 'readGimA22i'))
+  on.exit(unlink(wd, recursive = TRUE), add = TRUE)
+
+  par <- postgs_parfile(wd, extra_options = 'chrinfo other_map.txt')
+  ## Before: 'OPTION map_file m.txt' and 'OPTION chrinfo other_map.txt'.
+  expect_identical(map_lines(par), 'OPTION chrinfo other_map.txt')
+})
+
 ## extra_options are passed on as given, a chrinfo included; postGSf90 1.89
 ## then stops, and postgsf90() says so (#237).
 test_that("a chrinfo in extra_options reaches postGSf90 as given (#222)", {

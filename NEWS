@@ -6,7 +6,8 @@ SNP chromosome 1 and position 1 in `snp_sol`, `manhattan` and `pvalues`:
 parameter file is no longer renamed to `OPTION chrinfo`, which postGSf90 1.89
 refuses, so `postgsf90()` no longer stops with "failed to produce valid SNP
 solutions" when the map is given in `progsf90.options`. A `map_file` in
-`postgsf90()`'s `extra_options` replaces the fit's for that call (#222)
+`postgsf90()`'s `extra_options` replaces the fit's for that call, and so does a
+`chrinfo`, which postGSf90 1.89 refuses (#222)
 * `postgsf90()` now returns `$window_segments`, the windows used for
 `windows_variance` and `windows_variance_mbp`: postGSf90 writes them to
 `windows_segments`, and breedR read `windows_segment`, so the component was
