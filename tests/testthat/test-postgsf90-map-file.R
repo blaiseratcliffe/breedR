@@ -66,11 +66,13 @@ fit_dir <- function(opts) {
 }
 
 ## postgsf90() on that directory. Returns the parameter file postGSf90 was
-## handed, as it was on disk when postGSf90 ran.
+## handed, as it was on disk when postGSf90 ran. The maps it names are not
+## written, so the results are not read (#277 reads the SNP_IDs from the map).
 postgs_parfile <- function(wd, ...) {
   seen <- NULL
   local_mocked_bindings(
     check_genomic_programs = function(...) TRUE,
+    parse_postgsf90 = function(dir, ...) list(),
     run_postgsf90 = function(dir, bin_path, par_name) {
       seen <<- readLines(file.path(dir, par_name))
       writeLines(c(paste('trait effect snp chr pos snp_effect weight',

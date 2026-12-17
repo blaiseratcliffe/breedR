@@ -12,9 +12,9 @@ context("postgsf90() returns the window segments postGSf90 writes (#233)")
 ## test knows, so what postgsf90() returns is checked against those lines and
 ## not against breedR's own parser. The columns, per the readme and checked on
 ## a run with a two-chromosome map (100 SNPs each, 50 kb apart from 100 kb):
-## label, number of SNPs in the window, first and last SNP (number in the SNP
-## file), window id chr_Mb of the first SNP, and chr_bp of the first and last
-## SNP.
+## label, number of SNPs in the window, first and last SNP (postGSf90's number:
+## the place in the map sorted by chromosome, position and SNP_ID), window id
+## chr_Mb of the first SNP, and chr_bp of the first and last SNP.
 
 fake_fit <- function(wd)
   structure(list(genomic = list(save_ginverse = TRUE), reml = list(dir = wd)),

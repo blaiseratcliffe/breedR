@@ -4,14 +4,19 @@
 \alias{parse_postgsf90}
 \title{Parse PostGSF90 output files}
 \usage{
-parse_postgsf90(dir)
+parse_postgsf90(dir, map_file = NULL)
 }
 \arguments{
 \item{dir}{directory containing PostGSF90 output files.}
+
+\item{map_file}{path of the map postGSf90 read (see
+\code{postgs_map_file()}), or NULL if it read none.}
 }
 \value{
 A list with components: snp_sol, manhattan, pvalues, windows,
-  window_segments, snp_variance.
+  window_segments, snp_variance. snp_sol, manhattan, pvalues and
+  snp_variance end in snp_col, the SNP's genotype column, and snp_id, its
+  SNP_ID in the map (NA without a map).
 }
 \description{
 Reads the GWAS results produced by PostGSF90 and returns them as
