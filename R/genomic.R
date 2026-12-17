@@ -327,6 +327,12 @@ run_pregsf90_pipeline <- function(genomic, genomic_opts, pf90,
                                paste("SNP_file", basename(genomic$snp_file)),
                                if (!is.null(genomic$map_file))
                                  paste("map_file", basename(genomic$map_file)),
+                               ## preGSf90 wrote GimA22i as text: BLUPF90+
+                               ## reads it as binary unless told so (#269).
+                               ## gibbsf90() has it among its options already.
+                               if (isTRUE(genomic$saveAscii) &&
+                                   !"saveAscii" %in% pf90$parameter$options)
+                                 "saveAscii",
                                "readGimA22i")
 
   return(list(pf90 = pf90, pregs_out = pregs_out))

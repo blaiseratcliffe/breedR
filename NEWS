@@ -1,3 +1,8 @@
+* `remlf90(genomic = list(saveAscii = TRUE))` now fits. preGSf90 wrote GimA22i
+as text and BLUPF90+, not given the option, read it as binary, so every such
+fit failed with only "The REML backend produced no solutions". `saveAscii` is
+now documented in ?remlf90. It cannot be combined with `save_ginverse`, because
+postGSf90 reads the G-inverse in binary only (#269)
 * `predf90()` no longer returns the predictions of an earlier call in the same
 directory when predf90 stops without writing any, as it does for a SNP file with
 another number of SNPs than the fit's: the earlier call's animals and DGV were

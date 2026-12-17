@@ -1,8 +1,7 @@
 #### Context: elements of the genomic list (#225) ####
 context("Elements of the genomic list")
 
-## The elements of the genomic list, as ?remlf90 documents them, plus saveAscii,
-## which build_genomic_options() reads without it being documented. Written out
+## The elements of the genomic list, as ?remlf90 documents them. Written out
 ## here, not taken from the package.
 ## The OPTION lines are those of preGSf90 (inst/doc/pregsf90_postgsf90_options.md)
 ## and are what main writes for the same lists.
@@ -212,12 +211,12 @@ legit <- list(
   list(input = list(snp_file = snp, map_file = map, whichG = 2, tunedG = 4,
                     AlphaBeta = c(0.9, 0.1), minfreq = 0.01, callrate = 0.8,
                     callrateAnim = 0.7, verify_parentage = 1, saveG = TRUE,
-                    saveA22 = TRUE, saveAscii = TRUE, save_ginverse = TRUE,
+                    saveA22 = TRUE, saveAscii = FALSE, save_ginverse = TRUE,
                     extra_options = 'thrStopCorAG -1'),
        opts = c('SNP_file geno.txt', 'map_file map.txt', 'whichG 2',
                 'tunedG 4', 'AlphaBeta 0.9 0.1', 'minfreq 0.01',
                 'callrate 0.8', 'callrateAnim 0.7', 'verify_parentage 1',
-                'saveG', 'saveA22', 'saveGInverse', 'saveAscii',
+                'saveG', 'saveA22', 'saveGInverse',
                 'thrStopCorAG -1')))
 
 test_that("check_genomic() accepts every element and writes the options main writes (#225)", {
