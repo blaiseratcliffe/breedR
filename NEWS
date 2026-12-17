@@ -1,3 +1,11 @@
+* The default initial variances of strongly correlated traits are now positive
+definite. Half the covariance of the traits was rounded to two significant
+digits entry by entry, and for traits correlated above about 0.95 the rounded
+matrix could be indefinite: the fit stopped before the backend ran, with "block
+must be a SPD matrix in the var.ini specification" or "var.ini must be a SPD
+matrix in the genetic component.", about an initial variance the user had not
+given. Such a default now keeps as many more digits as it needs to stay
+positive definite; defaults that were positive definite are unchanged (#201)
 * The default initial variance of a multi-trait competition model now lists the
 direct and the competition effect of each trait in the order BLUPF90+ reads
 them, effect by effect with the traits inside. It was built trait by trait, so

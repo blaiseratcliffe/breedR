@@ -27,8 +27,9 @@ take the value from the data. See Details.}
 correlation across the different dimensions of the random effect. Default
 is 0.1.}
 
-\item{digits}{numeric. If not NULL (as default), the resulting matrix is rounded up
-to 2 significant digits.}
+\item{digits}{numeric. If not NULL, the matrix is rounded to \code{digits}
+significant digits, or to the fewest more that keep it positive
+definite. Default NULL: no rounding.}
 }
 \description{
 A function of the response vector or matrix (multi-trait case) returning a
@@ -46,6 +47,12 @@ trait 2, effect 2 trait 1, effect 2 trait 2), the order of \code{var.ini} in
 \code{\link{remlf90}}. This implies that the default
 initial \strong{correlations} across traits equal the empirical correlations,
 except if \code{cor.trait} is not \code{NULL}.
+
+Rounding is entry by entry, which for strongly correlated traits can make
+a positive definite matrix indefinite: it then keeps as many more
+significant digits (up to 15) as it needs to stay positive definite. If
+none does, it is rounded to \code{digits} as before, and refused as not a
+SPD matrix.
 
 \eqn{\psi(dim)} is intended to model correlated random effects within
 traits, and only has an effect when \code{dim} > 1.
