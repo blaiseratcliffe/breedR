@@ -1490,6 +1490,13 @@ predf90 <- function(snp_file,
 
   if (!is.null(outfile)) args <- c(args, "--outfile", outfile)
 
+  ## An earlier call in this directory left its predictions under the same
+  ## name, and predf90 can exit 0 without writing any (a SNP file with another
+  ## number of SNPs than the fit's). The check after the run then read the
+  ## earlier call's file as this one's, attached to the earlier call's animals
+  ## (#273).
+  unlink(file.path(dir, outfile))
+
   # Execute
   cdir <- setwd(dir)
   on.exit({
@@ -1497,8 +1504,7 @@ predf90 <- function(snp_file,
     unlink(predf90_bin)
   })
 
-  out <- system2(file.path(".", predf90_name), args = args,
-                 stdout = TRUE, stderr = TRUE)
+  out <- run_predf90(predf90_name, args)
 
   if (!is.null(attr(out, 'status'))) {
     writeLines(out, file.path(dir, "predf90.out"))
@@ -1529,3 +1535,9 @@ predf90 <- function(snp_file,
 
   return(predictions)
 }
+
+## The one call to the predf90 binary, run from predf90()'s working directory
+## (the fit's directory, where predf90() copied the binary).
+run_predf90 <- function(predf90_name, args)
+  system2(file.path(".", predf90_name), args = args,
+          stdout = TRUE, stderr = TRUE)
