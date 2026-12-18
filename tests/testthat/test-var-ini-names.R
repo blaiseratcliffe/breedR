@@ -104,13 +104,13 @@ test_that("var.ini refuses a term named residuals, which it cannot tell from the
 
 test_that("var.ini must be named, but for its one element without random terms (#131)", {
   expect_error(check_var.ini(list(1, 5), ~ bl, y),
-               'must be named after its component, and element 1, 2 is not')
+               'must be named after its component, and elements 1, 2 are not')
   expect_error(check_var.ini(list(1), ~ bl, y),
                'must be named after its component, and element 1 is not')
   expect_error(check_var.ini(list(bl = 1, 5), ~ bl, y),
                'must be named after its component, and element 2 is not')
   expect_error(check_var.ini(list(5, 6), NULL, y),
-               'must be named after its component, and element 1, 2 is not')
+               'must be named after its component, and elements 1, 2 are not')
 })
 
 test_that("remlf90() matches var.ini by name, and looks up its terms by their full name (#131, #213)", {
@@ -170,4 +170,71 @@ test_that("gibbsf90() matches var.ini by name (#131)", {
                         var.ini = list(bl = 1, res = 5, resid = 7),
                         breedR.bin = bin),
                'More than one element of var.ini for residuals', fixed = TRUE)
+})
+
+test_that("var.ini agrees in number when it lists several names or positions (#131)", {
+  expect_error(check_var.ini(list(foo = 9, bar = 2, bl = 1, residuals = 5), ~ bl, y),
+               'Unknown names in var.ini: "foo", "bar". Expected one element',
+               fixed = TRUE)
+  expect_error(check_var.ini(list(1, 5), ~ bl, y),
+               'and elements 1, 2 are not.', fixed = TRUE)
+  expect_error(check_var.ini(list(bl = 1, 5), ~ bl, y),
+               'and element 2 is not.', fixed = TRUE)
+})
+
+test_that("var.ini does not take for the residual a name that could be a generic component (#131)", {
+  d <- data.frame(y = c(1, 3, 2, 5, 4, 6, 8, 7, 9),
+                  bl = factor(rep(1:3, 3)))
+  Z <- diag(3)[rep(1:3, each = 3), ]
+  built <- NULL
+  local_mocked_bindings(check_progsf90 = function(...) TRUE,
+                        build.effects = function(mf, genetic, spatial, generic,
+                                                 var.ini, traits = NULL) {
+                          built <<- var.ini
+                          stop('model built')
+                        },
+                        .package = 'breedR')
+  fit <- function(gname, vi) {
+    generic <- setNames(list(list(Z, diag(3), var.ini = 2)), gname)
+    remlf90(y ~ 1, random = ~ bl, data = d, generic = generic, var.ini = vi)
+  }
+  ## the generic's variance given at top level, and the residual left out:
+  ## not sent as the residual variance
+  expect_error(fit('R', list(bl = 1, R = 7)),
+               'Unknown name in var.ini: "R".', fixed = TRUE)
+  expect_error(fit('Res', list(bl = 1, Res = 7)),
+               'Unknown name in var.ini: "Res".', fixed = TRUE)
+  expect_error(fit('Res', list(bl = 1, RES = 7)),
+               'Unknown name in var.ini: "RES".', fixed = TRUE)
+  expect_null(built)
+  ## a name longer than the generic's, so not a start of it, is still the
+  ## residual
+  expect_error(fit('R', list(bl = 1, Residual = 7)), 'model built')
+  expect_identical(built, given(bl = 1, residuals = 7))
+  built <- NULL
+  expect_error(fit('R', list(bl = 1, Res = 7)), 'model built')
+  expect_identical(built, given(bl = 1, residuals = 7))
+  ## a lower-case start of 'residuals' is the residual, as before, whatever
+  ## the generic components are named
+  built <- NULL
+  expect_error(fit('res', list(bl = 1, res = 7)), 'model built')
+  expect_identical(built, given(bl = 1, residuals = 7))
+
+  ## gibbsf90() passes the names of its generic components too
+  bin <- tempfile('fake_bin_'); dir.create(bin)
+  on.exit(unlink(bin, recursive = TRUE), add = TRUE)
+  file.create(file.path(bin, if (breedR.os.type() == 'windows') 'gibbsf90+.exe'
+                             else 'gibbsf90+'))
+  built <- NULL
+  expect_error(gibbsf90(y ~ 1, random = ~ bl, data = d, n_samples = 10,
+                        generic = list(R = list(Z, diag(3), var.ini = 2)),
+                        var.ini = list(bl = 1, R = 7), breedR.bin = bin),
+               'Unknown name in var.ini: "R".', fixed = TRUE)
+  expect_null(built)
+
+  ## check_var.ini() without the names of the generic components is unchanged
+  expect_identical(check_var.ini(list(bl = 1, R = 7), ~ bl, d$y),
+                   given(bl = 1, residuals = 7))
+  expect_error(check_var.ini(list(bl = 1, R = 7), ~ bl, d$y, generic.names = 'R'),
+               'Unknown name in var.ini: "R".', fixed = TRUE)
 })

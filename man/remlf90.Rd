@@ -429,7 +429,8 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   \code{residuals}, or \code{Residual} as \code{summary()} prints it. A name
   can be shortened to any start that identifies a single component
   (\code{bl} for \code{block}, \code{resid} for \code{residuals}); case
-  matters, except in the name of the residual. The order of the elements
+  matters, except in the name of the residual when it is not also the start
+  of a term or of a \code{generic} component. The order of the elements
   does not matter, and a component cannot be given twice. In a model with no
   terms in \code{random}, a list of one unnamed element is the residual
   variance. Furthermore if there are \code{genetic} or

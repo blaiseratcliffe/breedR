@@ -148,7 +148,8 @@ gibbsf90 <- function(fixed,
     genomic <- check_genomic(genomic)
   }
 
-  var.ini <- check_var.ini(var.ini, random, responsem)
+  var.ini <- check_var.ini(var.ini, random, responsem,
+                           generic.names = names(generic))
 
   # Build effects
   effects <- build.effects(mf, genetic, spatial, generic, var.ini)

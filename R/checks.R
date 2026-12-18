@@ -27,9 +27,13 @@
 #' @param mf the model frame, with a column for each term of \code{random}, or
 #'   NULL. Without it the default covariances of the random terms are not
 #'   zeroed.
+#' @param generic.names character. The names of the generic components of the
+#'   model, or NULL. A name in \code{x} that could be one of them is not taken
+#'   for the residual.
 #' @return  matrix of observation values.
 check_var.ini <- function (x, random, response, traits = NULL,
-                           from_checkpoint = FALSE, mf = NULL) {
+                           from_checkpoint = FALSE, mf = NULL,
+                           generic.names = NULL) {
   
   
   ## terms in the random component + 'residual'
@@ -45,7 +49,7 @@ check_var.ini <- function (x, random, response, traits = NULL,
     ## normalize names, after checking that every required variance is given
     ## once and nothing else is (#131)
     names(x) <- var_ini_names(names(x), length(x),
-                              head(random.terms, -1L))
+                              head(random.terms, -1L), generic.names)
   } else {
     
     ## set default values and flag
@@ -105,12 +109,13 @@ check_var.ini <- function (x, random, response, traits = NULL,
 ## (#131). A name is matched as pmatch() does, exactly or by a unique start, so
 ## the names accepted before (bl, b, resid, residual) still are. A name that
 ## matches nothing is the residual if it is, in any case, the start of
-## 'residuals' and of no term: 'Residual', as summary() prints it. An unnamed
+## 'residuals' and of no term nor generic component (by its name in `others`):
+## 'Residual', as summary() prints it. An unnamed
 ## element, a name that matches nothing, two elements for one component and a
 ## missing component are refused by name before any name is changed, so that
 ## no value can move to another component. An unnamed one-element list in a
 ## model without random terms is the residual, as before.
-var_ini_names <- function(nm, n, terms) {
+var_ini_names <- function(nm, n, terms, others = NULL) {
   expected <- c(terms, 'residuals')
   if (is.null(nm) && n == 1L && !length(terms)) return('residuals')
   ## a term named 'residuals' would take the residual's element, or share it
@@ -123,19 +128,23 @@ var_ini_names <- function(nm, n, terms) {
   each <- paste0('Expected one element for each of: ', toString(expected), '.')
   unnamed <- which(is.na(nm) | !nzchar(nm))
   if (length(unnamed))
-    stop('Every element of var.ini must be named after its component, ',
-         'and element ', toString(unnamed), ' is not. ', each, call. = FALSE)
+    stop('Every element of var.ini must be named after its component, and ',
+         if (length(unnamed) > 1L) 'elements ' else 'element ',
+         toString(unnamed), if (length(unnamed) > 1L) ' are' else ' is',
+         ' not. ', each, call. = FALSE)
   i <- pmatch(nm, expected, duplicates.ok = TRUE)
   low <- tolower(nm)
   residual <- is.na(i) & startsWith('residuals', low) &
-    !vapply(low, function(s) any(startsWith(tolower(terms), s)), TRUE)
+    !vapply(low, function(s) any(startsWith(tolower(c(terms, others)), s)),
+            TRUE)
   i[residual] <- length(expected)
   if (anyNA(i)) {
     bad <- nm[is.na(i)]
     starts <- lapply(bad, function(s) expected[startsWith(expected, s)])
     bad <- paste0('"', bad, '"', vapply(starts, function(s)
       if (length(s) > 1L) paste0(' (the start of ', toString(s), ')') else '', ''))
-    stop('Unknown name in var.ini: ', toString(bad), '. ', each,
+    stop(if (length(bad) > 1L) 'Unknown names' else 'Unknown name',
+         ' in var.ini: ', toString(bad), '. ', each,
          ' The initial variances of the genetic, spatial and generic ',
          'components go inside those components, as their element var.ini.',
          call. = FALSE)

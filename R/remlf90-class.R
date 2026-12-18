@@ -323,7 +323,8 @@
 #'   \code{residuals}, or \code{Residual} as \code{summary()} prints it. A name
 #'   can be shortened to any start that identifies a single component
 #'   (\code{bl} for \code{block}, \code{resid} for \code{residuals}); case
-#'   matters, except in the name of the residual. The order of the elements
+#'   matters, except in the name of the residual when it is not also the start
+#'   of a term or of a \code{generic} component. The order of the elements
 #'   does not matter, and a component cannot be given twice. In a model with no
 #'   terms in \code{random}, a list of one unnamed element is the residual
 #'   variance. Furthermore if there are \code{genetic} or
@@ -823,7 +824,8 @@ remlf90 <- function(fixed,
   ## default initial variances for all random effects + residuals
   trait_masks <- check_trait_groups(trait_masks, mf, genetic, spatial, generic)
   var.ini <- check_var.ini(var.ini, random, responsem, traits = trait_masks,
-                           from_checkpoint = cont, mf = mf)
+                           from_checkpoint = cont, mf = mf,
+                           generic.names = names(generic))
   ## Not when resuming, whose residual is the previous run's, nor under
   ## heterogeneous residual variances, where the backend does not count the
   ## residual covariances
