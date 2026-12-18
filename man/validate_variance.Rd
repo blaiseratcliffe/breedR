@@ -32,3 +32,9 @@ must still be finite, symmetric, and of the specified dimensions.}
 \description{
 Check properties for a covariance matrix
 }
+\details{
+A matrix is taken as positive definite when every variance is
+  positive and the smallest eigenvalue of its correlation matrix is above
+  1e-12, so that a singular matrix is refused whatever the sign of the
+  round-off in its computed eigenvalues (#289).
+}

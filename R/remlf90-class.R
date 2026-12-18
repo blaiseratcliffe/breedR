@@ -330,7 +330,9 @@
 #'   variance. Furthermore if there are \code{genetic} or
 #'   \code{spatial} effects, they must as well include a numeric element 
 #'   \code{var.ini} with the initial variance component specification for the 
-#'   corresponding effect. By default, the residual covariance between two
+#'   corresponding effect. Each matrix must be positive definite: one whose
+#'   correlation matrix has a smallest eigenvalue of 1e-12 or less, such as a
+#'   singular one, is refused. By default, the residual covariance between two
 #'   traits that no record observes together (e.g. sites in a site-as-trait
 #'   model) starts, and stays, at zero, since it cannot be estimated. A value
 #'   for such a covariance given in \code{var.ini}, or set by a custom

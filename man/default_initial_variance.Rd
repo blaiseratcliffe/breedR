@@ -49,10 +49,13 @@ initial \strong{correlations} across traits equal the empirical correlations,
 except if \code{cor.trait} is not \code{NULL}.
 
 Rounding is entry by entry, which for strongly correlated traits can make
-a positive definite matrix indefinite: it then keeps as many more
-significant digits (up to 15) as it needs to stay positive definite. If
+a positive definite matrix indefinite or singular: it then keeps as many
+more significant digits (up to 15) as it needs to stay positive definite,
+by the criterion of \code{validate_variance()}. If
 none does, it is rounded to \code{digits} as before, and refused as not a
-SPD matrix.
+SPD matrix. A matrix that is not positive definite before rounding, as for
+traits that are linearly dependent in the data, is rounded to
+\code{digits}, with no search for more digits.
 
 \eqn{\psi(dim)} is intended to model correlated random effects within
 traits, and only has an effect when \code{dim} > 1.

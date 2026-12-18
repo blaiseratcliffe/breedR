@@ -909,7 +909,31 @@ normalise_coordinates <- function (x, where = '') {
 }
 
 
+## Whether the symmetric matrix x is positive definite beyond round-off
+## (#289): every variance positive and the smallest eigenvalue of the
+## correlation matrix above 1e-12. For a singular matrix, eigen() returns
+## round-off of either sign as the smallest eigenvalue, a few times 1e-15 at
+## most on the correlation scale, where the test does not depend on the
+## units of the traits. Shared by every check that a matrix of (co)variances
+## is positive definite, so that a default never fails validate_variance().
+is_positive_definite <- function(x) {
+  x <- as.matrix(x)
+  d <- diag(x)
+  if (!isTRUE(all(d > 0))) return(FALSE)
+  ## Each entry divided by both square roots in turn: dividing by
+  ## sqrt(d %o% d) instead would underflow or overflow in d %o% d for
+  ## variances beyond 1e+-154
+  r <- x / sqrt(d) / rep(sqrt(d), each = length(d))
+  min(eigen(r, symmetric = TRUE, only.values = TRUE)$values) > 1e-12
+}
+
+
 #' Check properties for a covariance matrix
+#'
+#' @details A matrix is taken as positive definite when every variance is
+#'   positive and the smallest eigenvalue of its correlation matrix is above
+#'   1e-12, so that a singular matrix is refused whatever the sign of the
+#'   round-off in its computed eigenvalues (#289).
 #'
 #' @param x number or matrix.
 #' @param dimension numeric vector with dimensions of the matrix
@@ -940,15 +964,14 @@ validate_variance <- function (x, dimension = dim(as.matrix(x)),
     if (!all(is.finite(x)) || !isSymmetric(x, check.attributes = FALSE))
       stop(paste(what, 'must be finite and symmetric in the', where), call. = FALSE)
     retained <- x[active, active, drop = FALSE]
-    if (!all(eigen(retained, symmetric = TRUE, only.values = TRUE)$values > 0))
+    if (!is_positive_definite(retained))
       stop("The active covariance block for '", what, "' must be SPD",
            if (!is.null(names(active))) paste0(' (traits: ',
              paste(unique(names(active)[active]), collapse = ', '), ')'),
            '.', call. = FALSE)
     return(TRUE)
   }
-  ev <- eigen(x, symmetric = TRUE, only.values = TRUE)$values
-  if (!isSymmetric(x, check.attributes = FALSE) || !all( ev > 0 ))
+  if (!isSymmetric(x, check.attributes = FALSE) || !is_positive_definite(x))
     stop(paste(what, "must be a SPD matrix in the", where), call. = FALSE)
   
   return(TRUE)
