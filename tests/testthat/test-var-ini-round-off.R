@@ -89,8 +89,7 @@ test_that("the threshold is 1e-12 on the correlation scale (#289)", {
                     sqrt(c(3.7, 0.021)))) {
       r <- sg * (1 - g)
       S <- diag(sd) %*% matrix(c(1, r, r, 1), 2) %*% diag(sd)
-      if (g > 1e-12) expect_true(validate_variance(S))
-      else expect_true(refused(S))
+      expect_identical(refused(S), g < 1e-12)
     }
   ## A bare number is a 1 x 1 matrix
   expect_true(is_positive_definite(0.5))
@@ -213,7 +212,8 @@ test_that("a default within 1e-12 of singular at every digit count is refused (#
   ## 1 - 1e-13. To 2 to 13 digits it is S289 / 1000, singular; to 14 and 15
   ## positive definite (0 < c < 0.12, and 0.16 x 0.09 = 0.12^2) but still
   ## within 1e-12 of singular: 1 - c / 0.12 < 1e-12. So no digit count
-  ## passes, and the default is rounded to 2 digits and refused.
+  ## would pass, and the default, itself within 1e-12 of singular before
+  ## rounding, is rounded to 2 digits and refused.
   c13 <- 0.12 * (1 - 1e-13)
   x <- with_halfcov(matrix(c(0.16, c13, c13, 0.09), 2))
   H <- unname(stats::var(x))/2
@@ -227,6 +227,29 @@ test_that("a default within 1e-12 of singular at every digit count is refused (#
   v <- default_initial_variance(x, dim = 1, cor.effect = 0.1, digits = 2)
   expect_identical(unname(v), S289 / 1000)
   expect_error(validate_variance(v), "must be a SPD matrix")
+})
+
+test_that("a default singular before rounding is rounded to two digits, with no search (#289)", {
+  ## Two records: half their covariance is delta delta', of rank 1. With
+  ## these dyadic values every step of var() is exact in binary.
+  delta <- c(3.75, -4.25)
+  x <- rbind(delta, -delta, deparse.level = 0)
+  H <- unname(stats::var(x))/2
+  expect_identical(H, outer(delta, delta))
+  expect_identical(det_int(H * 16), 0)
+  ## To two digits, 14, -16 and 18: indefinite, 14 x 18 - 16^2 = -4. To three,
+  ## 14.1, -15.9 and 18.1: positive definite by its minors 141 and
+  ## 141 x 181 - 159^2 = 240, so a search for more digits would stop there.
+  N2 <- signif(H, 2)
+  expect_identical(det_int(N2), -4)
+  expect_true(pd_exact(round(signif(H, 3) * 10)))
+  ## Also for two effects, psi %x% H: singular before rounding, as H is
+  psi <- matrix(c(1, 0.1, 0.1, 1), 2)
+  for (dim in 1:2) {
+    v <- default_initial_variance(x, dim = dim, cor.effect = 0.1, digits = 2)
+    expect_identical(unname(v), signif(kronecker(psi[1:dim, 1:dim], N2), 2))
+    expect_error(validate_variance(v), "must be a SPD matrix")
+  }
 })
 
 test_that("pairwise_halfvar() does not return a default that rounding made singular (#289)", {
