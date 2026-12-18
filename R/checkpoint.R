@@ -238,7 +238,7 @@ last_reml_checkpoint <- function(x, n_groups, dims = NULL,
   is_spd <- function(m) {
     all(is.finite(m)) &&
       isSymmetric(unname(m), check.attributes = FALSE) &&
-      all(eigen(m, symmetric = TRUE, only.values = TRUE)$values > 0)
+      is_positive_definite(m)
   }
 
   reason <- "no completed round"

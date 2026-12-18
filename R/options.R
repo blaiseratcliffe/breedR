@@ -245,8 +245,9 @@ breedR.setOption <- function(...) {
 #' except if \code{cor.trait} is not \code{NULL}.
 #' 
 #' Rounding is entry by entry, which for strongly correlated traits can make
-#' a positive definite matrix indefinite: it then keeps as many more
-#' significant digits (up to 15) as it needs to stay positive definite. If
+#' a positive definite matrix indefinite or singular: it then keeps as many
+#' more significant digits (up to 15) as it needs to stay positive definite,
+#' by the criterion of \code{validate_variance()}. If
 #' none does, it is rounded to \code{digits} as before, and refused as not a
 #' SPD matrix.
 #' 
@@ -330,14 +331,16 @@ default_initial_variance <-
   
   ## Rounding each entry on its own can leave the matrix not positive
   ## definite, for strongly correlated traits: round to the fewest
-  ## significant digits, from `digits` up to 15, that keep it so (#201). A
+  ## significant digits, from `digits` up to 15, that keep it so (#201), by
+  ## the criterion of validate_variance(), which refuses a matrix that
+  ## rounding made singular whatever the sign of its round-off (#289). A
   ## matrix that is not positive definite even then is rounded to `digits`
   ## as before, and refused by validate_variance().
   if (!is.null(digits)) {
     rounded <- signif(sigma, digits)
     for (d in seq.int(digits, max(digits, 15))) {
       candidate <- signif(sigma, d)
-      if (all(eigen(candidate, symmetric = TRUE, only.values = TRUE)$values > 0)) {
+      if (is_positive_definite(candidate)) {
         rounded <- candidate
         break
       }
@@ -381,7 +384,7 @@ pairwise_halfvar <- function(x, digits = NULL, rho0 = 0.1, zero = NULL) {
     lambda <- if (mu >= eps) 0 else (eps - mu)/(1 - mu)
     S <- ((1 - lambda)*R + diag(lambda, nrow(R))) * DD
     if (!is.null(digits)) S <- signif(S, digits)
-    if (all(eigen(S, symmetric = TRUE, only.values = TRUE)$values > 0))
+    if (is_positive_definite(S))
       return(S)
   }
   stop('Could not build a positive-definite default initial variance.')

@@ -1,3 +1,16 @@
+* A singular initial (co)variance matrix is now refused as not positive
+definite whatever the sign of round-off. A matrix was taken as positive
+definite when every eigenvalue that `eigen()` computed was above 0, and for a
+singular matrix, such as `matrix(c(160, 120, 120, 90), 2)`, the smallest is
+round-off of either sign: many were accepted, and the backend then failed on
+them. A matrix is now positive definite when its variances are positive and
+the smallest eigenvalue of its correlation matrix is above 1e-12, for every
+component in `remlf90()` and `gibbsf90()`. A default initial variance that
+rounding made singular, such as for traits correlated 0.999, now keeps more
+digits, or is bent further for traits observed apart; other defaults are
+unchanged. A `var.ini` with a correlation within about 1e-12 of 1 or -1 now
+stops with "must be a SPD matrix". A fit resumed with `cont = TRUE` skips a
+round whose matrices are singular as printed (#289)
 * `var.ini` now takes the residual variance named `Residual`, as `summary()`
 prints it, or `residuals` or its start in any other case, unless the name is
 also the start of a term of `random` or of a `generic` component in some case.
