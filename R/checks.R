@@ -917,10 +917,12 @@ normalise_coordinates <- function (x, where = '') {
 ## units of the traits. Shared by every check that a matrix of (co)variances
 ## is positive definite, so that a default never fails validate_variance().
 is_positive_definite <- function(x) {
+  x <- as.matrix(x)
   d <- diag(x)
   if (!isTRUE(all(d > 0))) return(FALSE)
-  ## Each entry divided by both square roots in turn: sqrt(d) %o% sqrt(d)
-  ## would underflow or overflow for variances beyond 1e+-154
+  ## Each entry divided by both square roots in turn: dividing by
+  ## sqrt(d %o% d) instead would underflow or overflow in d %o% d for
+  ## variances beyond 1e+-154
   r <- x / sqrt(d) / rep(sqrt(d), each = length(d))
   min(eigen(r, symmetric = TRUE, only.values = TRUE)$values) > 1e-12
 }
