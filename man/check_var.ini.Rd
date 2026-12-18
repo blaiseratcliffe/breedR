@@ -10,7 +10,8 @@ check_var.ini(
   response,
   traits = NULL,
   from_checkpoint = FALSE,
-  mf = NULL
+  mf = NULL,
+  generic.names = NULL
 )
 }
 \arguments{
@@ -29,6 +30,10 @@ placeholders.}
 \item{mf}{the model frame, with a column for each term of \code{random}, or
 NULL. Without it the default covariances of the random terms are not
 zeroed.}
+
+\item{generic.names}{character. The names of the generic components of the
+model, or NULL. A name in \code{x} that could be one of them is not taken
+for the residual.}
 }
 \value{
 A list with initial covariance matrices for all random effects in the

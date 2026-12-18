@@ -95,8 +95,8 @@ for single-step GBLUP. Requires a \code{genetic} component. Elements:
 
 \item{data}{a data frame with variables and observations}
 
-\item{var.ini}{if not \code{NULL}, a named list with one item for each random
-component in the model. See 'Details'.}
+\item{var.ini}{if not \code{NULL}, a named list with one element for each
+term in \code{random} and one for the residual variance. See 'Details'.}
 
 \item{n_samples}{integer. Total number of MCMC samples (default 10000).}
 
