@@ -53,9 +53,9 @@ a positive definite matrix indefinite or singular: it then keeps as many
 more significant digits (up to 15) as it needs to stay positive definite,
 by the criterion of \code{validate_variance()}. If
 none does, it is rounded to \code{digits} as before, and refused as not a
-SPD matrix. A matrix that is not positive definite before rounding, as for
-traits that are linearly dependent in the data, is rounded to
-\code{digits}, with no search for more digits.
+SPD matrix. A matrix built with \code{cor.trait} that is not positive
+definite before rounding is rounded to \code{digits}, with no search for
+more digits.
 
 \eqn{\psi(dim)} is intended to model correlated random effects within
 traits, and only has an effect when \code{dim} > 1.
@@ -74,6 +74,20 @@ covariance of two traits in a term of
 \code{random} none of whose levels has records of both (see Initial
 variances in \code{?remlf90}). To hold any other covariance at zero, pass
 \code{var.ini} with an exact zero in that cell.
+
+When two or more records observe every trait but their covariance matrix is
+singular (by the criterion of \code{validate_variance()}, so also within
+1e-12 of singular on the correlation scale), as with 2 to k such records
+for k traits, or with a trait that is constant or a linear combination of
+others in them, the function stops with an error: no default is built from
+that matrix. Give \code{var.ini} to start from values of your own, or remove
+a trait if the records observing the others have a covariance matrix that
+is not singular. For the examples of issue #297 (one with two records
+observing all three traits, one with a trait that is the sum of two others
+on every record), fits from every start tried ended void or with a
+correlation of plus or minus 1. Other such data can be fitted from a
+supplied \code{var.ini}, as with a trait constant only on the records
+observing every trait.
 
 If any column in \code{x} is constant (i.e. empirical variance of 0) then the
 function stops. It is better to remove this trait from the analysis. It also

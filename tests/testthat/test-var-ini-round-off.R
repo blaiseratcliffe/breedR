@@ -194,7 +194,7 @@ test_that("a later rounding step does not keep a singular default (#289)", {
   expect_identical(unname(v), N4 / 10000)
 })
 
-test_that("a default that no rounding makes positive definite is refused as before (#289)", {
+test_that("a default that no rounding makes positive definite stops with an error of its own (#289, #297)", {
   ## The second trait is 0.75 times the first: half their covariance is
   ## S289 / 1000 to every number of digits up to 14, and within round-off of
   ## it to 15
@@ -202,18 +202,17 @@ test_that("a default that no rounding makes positive definite is refused as befo
   x <- cbind(x1, 0.75 * x1)
   H <- unname(stats::var(x))/2
   for (d in 2:14) expect_identical(signif(H, d), S289 / 1000)
-  v <- default_initial_variance(x, dim = 1, cor.effect = 0.1, digits = 2)
-  expect_identical(unname(v), S289 / 1000)
-  expect_error(validate_variance(v), "must be a SPD matrix")
+  expect_error(default_initial_variance(x, dim = 1, cor.effect = 0.1, digits = 2),
+               "Could not build the default initial variances")
 })
 
-test_that("a default within 1e-12 of singular at every digit count is refused (#289)", {
+test_that("a default within 1e-12 of singular at every digit count stops with an error of its own (#289, #297)", {
   ## Half covariance 0.16, 0.12 (1 - 1e-13), 0.09: a correlation of
   ## 1 - 1e-13. To 2 to 13 digits it is S289 / 1000, singular; to 14 and 15
   ## positive definite (0 < c < 0.12, and 0.16 x 0.09 = 0.12^2) but still
   ## within 1e-12 of singular: 1 - c / 0.12 < 1e-12. So no digit count
   ## would pass, and the default, itself within 1e-12 of singular before
-  ## rounding, is rounded to 2 digits and refused.
+  ## rounding, is not built (#297).
   c13 <- 0.12 * (1 - 1e-13)
   x <- with_halfcov(matrix(c(0.16, c13, c13, 0.09), 2))
   H <- unname(stats::var(x))/2
@@ -224,12 +223,11 @@ test_that("a default within 1e-12 of singular at every digit count is refused (#
     expect_true(N[1, 2] > 0 && N[1, 2] < 12 * 10^(d - 2))
     expect_true(12 * 10^(d - 2) - N[1, 2] < 12 * 10^(d - 2) * 1e-12)
   }
-  v <- default_initial_variance(x, dim = 1, cor.effect = 0.1, digits = 2)
-  expect_identical(unname(v), S289 / 1000)
-  expect_error(validate_variance(v), "must be a SPD matrix")
+  expect_error(default_initial_variance(x, dim = 1, cor.effect = 0.1, digits = 2),
+               "Could not build the default initial variances")
 })
 
-test_that("a default singular before rounding is rounded to two digits, with no search (#289)", {
+test_that("a default singular before rounding stops with an error of its own (#289, #297)", {
   ## Two records: half their covariance is delta delta', of rank 1. With
   ## these dyadic values every step of var() is exact in binary.
   delta <- c(3.75, -4.25)
@@ -244,12 +242,10 @@ test_that("a default singular before rounding is rounded to two digits, with no 
   expect_identical(det_int(N2), -4)
   expect_true(pd_exact(round(signif(H, 3) * 10)))
   ## Also for two effects, psi %x% H: singular before rounding, as H is
-  psi <- matrix(c(1, 0.1, 0.1, 1), 2)
-  for (dim in 1:2) {
-    v <- default_initial_variance(x, dim = dim, cor.effect = 0.1, digits = 2)
-    expect_identical(unname(v), signif(kronecker(psi[1:dim, 1:dim], N2), 2))
-    expect_error(validate_variance(v), "must be a SPD matrix")
-  }
+  for (dim in 1:2)
+    expect_error(default_initial_variance(x, dim = dim, cor.effect = 0.1,
+                                          digits = 2),
+                 "Could not build the default initial variances")
 })
 
 test_that("pairwise_halfvar() does not return a default that rounding made singular (#289)", {
