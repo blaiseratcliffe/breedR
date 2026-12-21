@@ -483,9 +483,10 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   the residual from a random effect, for instance an animal model of
   unrelated individuals. A run that ends with the AI matrix bent in its
   last round (BLUPF90+ prints \code{Corrections made} for it) was moving a
-  variance towards 0 or, with several traits, a (co)variance matrix to a
-  bound of its parameter space (a variance at 0, or a correlation at 1 or
-  -1). The warning names that component: read it as on the bound, and its
+  variance towards 0 or, with several traits or with the direct and
+  competition effects of a \code{competition} model, a (co)variance matrix
+  to a bound of its parameter space (a variance at 0, or a correlation at 1
+  or -1). The warning names that component: read it as on the bound, and its
   standard errors and those of the functions of it as meaningless. A fit
   stopped at its iteration cap is reported as such instead (see
   \code{cont}), and of an AR \code{rho} grid only the fit returned warns. }

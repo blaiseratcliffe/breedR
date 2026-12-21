@@ -403,17 +403,25 @@ reml_stopped_near_bound <- function(reml.out, round, convergence) {
 
 
 # Index of the component whose (co)variance matrix, scaled by the phenotypic
-# variances (the sums of the diagonals of all components), has the smallest
-# eigenvalue. For one trait: the variance with the smallest share of the total.
-# Rows with a variance of exactly 0 are left out: a trait absent from the
-# component (traits =) or a variance held at 0 by its start, neither estimated.
-bound_component <- function(est) {
+# variances, has the smallest eigenvalue. For one trait and single variances:
+# the variance with the smallest share of the total. A component can be a group
+# of several effects (the direct and competition genetic effects of a
+# competition model), whose rows are effect-major, trait-inner, as BLUPF90+
+# reads and prints them (#252): row i is of trait (i - 1) %% ntraits + 1. The
+# phenotypic variance of a trait is the sum of the diagonal elements of its rows
+# in all components, and each element is scaled by those of the traits of its
+# row and column. Rows with a variance of exactly 0 are left out: a trait absent
+# from the component (traits =) or a variance held at 0 by its start, neither
+# estimated.
+bound_component <- function(est, ntraits = 1L) {
   est <- lapply(est, as.matrix)
-  pv <- Reduce(`+`, lapply(est, diag))
+  trait_of <- function(m) (seq_len(nrow(m)) - 1L) %% ntraits + 1L
+  pv <- vapply(seq_len(ntraits), function(t)
+    sum(vapply(est, function(m) sum(diag(m)[trait_of(m) == t]), 0)), 0)
   score <- vapply(est, function(m) {
     keep <- diag(m) != 0
     if (!any(keep)) return(Inf)
-    s <- 1 / sqrt(pv[keep])
+    s <- 1 / sqrt(pv[trait_of(m)][keep])
     min(eigen(m[keep, keep, drop = FALSE] * outer(s, s), symmetric = TRUE,
               only.values = TRUE)$values)
   }, 0)
@@ -447,9 +455,11 @@ warn_degenerate_fit <- function(reml.out, vc_names, trait_names, round,
       void <- 'a residual variance'
       if (!is.null(trait_names)) {
         tr <- paste0("'", trait_names[zero], "'")
-        void <- paste0(void, ' for ', if (length(tr) > 1L)
-          paste(paste(tr[-length(tr)], collapse = ', '), 'and', tr[length(tr)])
-          else tr)
+        void <- if (length(tr) > 1L)
+          paste0('residual variances for ',
+                 paste(paste(tr[-length(tr)], collapse = ', '), 'and',
+                       tr[length(tr)]))
+          else paste0(void, ' for ', tr)
       }
     }
   }
@@ -468,13 +478,16 @@ warn_degenerate_fit <- function(reml.out, vc_names, trait_names, round,
         'its solutions and likelihood may not be either.'),
         call = NULL)))
   } else if (reml_stopped_near_bound(reml.out, round, convergence)) {
-    component <- paste0("'", vc_names[bound_component(est)], "'")
+    ## the wording for a matrix for several traits, or for a component of
+    ## several effects (competition) of one trait
+    at_bound <- bound_component(est, max(1L, length(trait_names)))
+    component <- paste0("'", vc_names[at_bound], "'")
     warning(structure(
       class = c('breedR_fit_near_bound', 'breedR_degenerate_fit', 'warning',
                 'condition'),
       list(message = paste0(
         'The AI-REML run ended with the AI matrix bent in its last round, ',
-        if (is.null(trait_names))
+        if (is.null(trait_names) && length(as.matrix(est[[at_bound]])) == 1L)
           paste0('while moving the variance of ', component, ' towards 0: ',
                  'read that variance as 0, and its standard error and those ',
                  'of the functions of it as meaningless.')

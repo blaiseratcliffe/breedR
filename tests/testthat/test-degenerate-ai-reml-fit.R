@@ -24,6 +24,11 @@ context("Degenerate AI-REML fits (#211)")
 ##                       0.000245599 from the ANOVA, which is REML for a balanced
 ##                       one-way model), stopped with convergence= 4.9e-9, its
 ##                       last round not bent
+##  issue211_bound_comp_ai  a competition model on two blocks of globulus: the
+##                       genetic component is a 2 x 2 matrix (direct,
+##                       competition) for one trait; 376 rounds, all bent,
+##                       convergence= 9.998e-13, the residual falling towards 0.
+##                       Rounds 2 to 373 are cut from the log.
 ## and issue214_unestimable_ai of #214: three traits, residual covariances at
 ## exactly 0, residual variances positive.
 
@@ -103,6 +108,17 @@ mt_model <- function() {
   d$y_same <- 7 + u[d$grp] * 1.2 + rnorm(300)
   model_of(cbind(y_real, y_same) ~ 1, random = ~ grp, data = d,
            progsf90.options = 'maxrounds 3000')
+}
+
+## The competition model of issue211_bound_comp_ai: the trees of the first two
+## blocks of globulus
+comp_model <- function() {
+  dat <- droplevels(subset(breedR::globulus, bl %in% levels(breedR::globulus$bl)[1:2]))
+  model_of(phe_X ~ 1, data = dat,
+           genetic = list(model = 'competition',
+                          pedigree = breedR::globulus[, 1:3], id = 'self',
+                          coord = dat[, c('x', 'y')], competition_decay = 1),
+           progsf90.options = 'maxrounds 400')
 }
 
 ## The data of issue214_unestimable_ai (as in test-unestimable-residual-covariance.R)
@@ -235,6 +251,12 @@ test_that("with several traits, one residual variance of exactly 0 makes the fit
   ans <- collect(parse_fixture('issue214_unestimable_ai', model, out))
   expect_identical(ans$warnings, void_msg("a residual variance for 'y2'"))
   expect_identical(ans$value$var[['Residual', 'Estimated variances']]['y2', 'y2'], 0)
+
+  ## the residual variances of y1 and y2 (the first two rows) both 0: plural
+  expect_identical(trimws(out[res[1]]), '2.1259       0.0000       0.0000')
+  out[res[1]] <- '   0.0000       0.0000       0.0000    '
+  ans <- collect(parse_fixture('issue214_unestimable_ai', model, out))
+  expect_identical(ans$warnings, void_msg("residual variances for 'y1' and 'y2'"))
 })
 
 
@@ -314,6 +336,102 @@ test_that("with several traits, the warning names the component whose matrix hea
   expect_equal(unname(ans$value$var[['grp', 'Estimated variances']]),
                raw_block(out, 'Genetic variance(s) for effect  2', 2L))
   expect_identical(ans$value$reml$rounds, 76)
+})
+
+
+## The share of the total of each component of a one-trait competition fit, from
+## the raw Final Estimates: the smallest eigenvalue of each block divided by the
+## phenotypic variance, the sum of every variance of the trait
+comp_scores <- function(out) {
+  G <- raw_block(out, 'Genetic variance(s) for effect  2', 2L)
+  r <- raw_value(out, 'Residual variance(s)')
+  pv <- G[1, 1] + G[2, 2] + r
+  c(genetic = min(eigen(G, symmetric = TRUE)$values) / pv, Residual = r / pv)
+}
+
+test_that("in a competition fit, a single variance on its way to 0 is named with the wording for one variance (#211)", {
+  out <- fixture_log('issue211_bound_comp_ai')
+  ## not at its limit of 400 rounds, the last round bent
+  expect_true(any(grepl('maximum number of iterations \\(default=10000\\): +400$', out)))
+  expect_match(out[tail(grep('In round', out), 1)],
+               'In round +376 +convergence= +9.998035518744913E-013')
+  expect_true(any(grepl('Corrections made', out[last_round_lines(out)])))
+  ## effect 2 is the genetic group of two effects: a 2 x 2 matrix for one trait
+  expect_true(any(grepl('^ +correlated random effects +2 +3$', out)))
+  G <- raw_block(out, 'Genetic variance(s) for effect  2', 2L)
+  expect_identical(G, matrix(c(7.9030, -0.080614, -0.080614, 1.5818), 2))
+  ## the residual falls in each of the last rounds, and is the smallest share
+  new_r <- as.numeric(out[grep('^ new R$', out) + 1L])
+  expect_identical(tail(new_r, 3), c(0.36857e-2, 0.36761e-2, 0.36664e-2))
+  expect_identical(raw_value(out, 'Residual variance(s)'), 0.36664e-2)
+  sc <- comp_scores(out)
+  expect_identical(names(which.min(sc)), 'Residual')
+
+  ans <- collect(parse_fixture('issue211_bound_comp_ai', comp_model()))
+  expect_identical(ans$warnings, bound_msg('Residual'))
+  fit <- ans$value
+  ## the values are the backend's, as main returns them
+  expect_equal(unname(fit$var[['genetic', 'Estimated variances']]), G)
+  expect_identical(as.vector(fit$var[['Residual', 'Estimated variances']]), 0.36664e-2)
+  expect_identical(fit$reml$rounds, 376)
+  expect_identical(fit$fit[['-2logL']], 688.726052765759)
+})
+
+
+test_that("in a competition fit, the genetic matrix of two effects is named with the wording for a matrix, even for one trait (#211)", {
+  ## The capture names the residual; the line of its final residual variance
+  ## ('  0.36664E-02', the line after 'Residual variance(s)') set to 2 makes
+  ## the genetic matrix the smallest share
+  out <- fixture_log('issue211_bound_comp_ai')
+  at <- grep('Residual variance(s)', out, fixed = TRUE) + 1L
+  expect_identical(out[at], '  0.36664E-02')
+  out[at] <- '   2.0000    '
+  sc <- comp_scores(out)
+  expect_identical(names(which.min(sc)), 'genetic')
+
+  ans <- collect(parse_fixture('issue211_bound_comp_ai', comp_model(), out))
+  expect_identical(ans$warnings, bound_mt_msg('genetic'))
+})
+
+
+test_that("the component at a bound is scored with blocks of any size (#211)", {
+  ## a 2 x 2 genetic group (direct, competition) and a residual for one trait:
+  ## every element scaled by the trait's phenotypic variance, the sum of the
+  ## diagonals of all the blocks
+  G <- matrix(c(1, -.3, -.3, .2), 2)
+  ## the smallest eigenvalue of G is 0.1
+  expect_equal(min(eigen(G)$values), .1)
+  expect_identical(bound_component(list(G, matrix(5))), 1L)       # .1/6.2 < 5/6.2
+  expect_identical(bound_component(list(G, matrix(.01))), 2L)     # .01 < .1
+  ## with a single random variance between them (pec)
+  expect_identical(bound_component(list(G, matrix(.001), matrix(5))), 2L)
+  expect_identical(bound_component(list(G, matrix(.5), matrix(5))), 1L)
+
+  ## Two traits. The rows of a group of effects are effect-major, trait-inner
+  ## (direct y1, direct y2, competition y1, competition y2), as BLUPF90+ reads
+  ## and prints them (#252). G4 is the genetic matrix BLUPF90+ 2.73 printed
+  ## for a two-trait competition fit of phe_X and a simulated trait on a
+  ## scale about 30 times larger, on the first two blocks of globulus
+  ## (stopped at its cap of 400 rounds, so used here as numbers only); the
+  ## residual is constructed.
+  G4 <- matrix(c( 7.4334,   54.221,  -0.30960,  57.076,
+                 54.221,   438.77,    0.22970, 398.28,
+                 -0.30960,   0.22970,  1.8197,  -4.9733,
+                 57.076,   398.28,   -4.9733,  475.94), 4, byrow = TRUE)
+  R2 <- diag(c(.1, 1000))
+  score <- function(m, trait, pv) {
+    s <- 1 / sqrt(pv[trait])
+    min(eigen(m * outer(s, s), symmetric = TRUE)$values)
+  }
+  inner <- c(1, 2, 1, 2)
+  pv2 <- c(sum(diag(G4)[inner == 1]) + R2[1, 1], sum(diag(G4)[inner == 2]) + R2[2, 2])
+  expected <- which.min(c(score(G4, inner, pv2), score(R2, 1:2, pv2)))
+  expect_identical(expected, 1L)
+  expect_identical(bound_component(list(G4, R2), 2L), expected)
+  ## read trait-major instead, the residual would be named
+  major <- c(1, 1, 2, 2)
+  pvm <- c(sum(diag(G4)[major == 1]) + R2[1, 1], sum(diag(G4)[major == 2]) + R2[2, 2])
+  expect_identical(which.min(c(score(G4, major, pvm), score(R2, 1:2, pvm))), 2L)
 })
 
 

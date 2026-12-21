@@ -4,8 +4,9 @@ an inverse AI matrix, of exactly 0 makes the fit void: its variance
 components, their standard errors and the functions of them are not
 estimates, and its solutions and likelihood may not be either. A run that
 ends with the AI matrix bent in its last round was moving a variance towards
-0, or with several traits a (co)variance matrix to a bound of its parameter
-space: the warning names the component, to be read as on that bound, with
+0, or with several traits or the direct and competition genetic effects of a
+competition model a (co)variance matrix to a bound of its parameter space:
+the warning names the component, to be read as on that bound, with
 meaningless standard errors. An AR rho grid warns only for the fit it
 returns. See ?remlf90 (#211)
 * A singular initial (co)variance matrix is now refused as not positive

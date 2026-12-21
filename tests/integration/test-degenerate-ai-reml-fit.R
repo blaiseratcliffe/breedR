@@ -64,3 +64,18 @@ test_that("a fit whose last round is bent warns though it met the criterion (#21
   expect_identical(unname(ans$value$var[, 1]), c(20.952, 0.032339))
   expect_identical(ans$value$reml$rounds, 1505)
 })
+
+test_that("a competition fit whose last round is bent warns, naming its single variance on the way to 0 (#211)", {
+  ## The genetic component is a 2 x 2 matrix (direct, competition) for one
+  ## trait, the residual a single variance: 376 rounds, all bent, convergence=
+  ## 9.998e-13, the residual falling towards 0 (issue211_bound_comp_ai)
+  dat <- droplevels(subset(globulus, bl %in% levels(globulus$bl)[1:2]))
+  ans <- collect(suppressMessages(remlf90(phe_X ~ 1, data = dat,
+    genetic = list(model = 'competition', pedigree = globulus[, 1:3], id = 'self',
+                   coord = dat[, c('x', 'y')], competition_decay = 1),
+    progsf90.options = 'maxrounds 400')))
+  expect_identical(ans$warnings, bound_msg('Residual'))
+  expect_equal(unname(ans$value$var[['genetic', 1]]),
+               matrix(c(7.9030, -0.080614, -0.080614, 1.5818), 2))
+  expect_identical(ans$value$reml$rounds, 376)
+})

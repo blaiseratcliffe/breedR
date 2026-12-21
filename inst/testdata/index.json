@@ -274,5 +274,19 @@
     "n_rounds": 5,
     "converged": "TRUE",
     "notes": "Issue #211: a small variance that is an estimate. Data: set.seed(26); 30 groups of 10, y = 10 + rnorm(30, sd = sqrt(0.02))[grp] + rnorm(300). Model y ~ 1 + random grp, default initial variances; OPTION sol se, method VCE. 5 rounds, the last not bent, convergence= 4.9e-9; group variance 0.00024559 against 0.000245599 from the ANOVA estimator (REML for this balanced one-way model). Captured 2026-12-21. Binary SHA-256 e446871e91d40eca0a24a48130da270dafdba83a1a12788b24c22eeb98b929e5 (Windows build)."
+  },
+  {
+    "file_name": "issue211_bound_comp_ai.log",
+    "solutions_file": "issue211_bound_comp_ai.sol",
+    "program": "BLUPF90+ 2.73",
+    "data_type": "log",
+    "n_traits": 1,
+    "n_effects": 10,
+    "n_parameters": 4,
+    "n_records": 137,
+    "n_random_effects": 1,
+    "n_rounds": 376,
+    "converged": "TRUE",
+    "notes": "Issue #211, case B in a competition model, whose genetic component is a 2 x 2 matrix (direct, competition) for one trait. Data: globulus trees of the first two blocks (bl 1 and 2, 137 records). Model phe_X ~ 1 + genetic competition (pedigree globulus[, 1:3], id 'self', coord (x, y), competition_decay 1), default initial variances; OPTION maxrounds 400, sol se, method VCE. 376 rounds, every one bent, convergence= 9.998e-13 below the criterion and below the limit of rounds; residual variance 0.0036664, falling from round to round. TRIMMED: rounds 2 to 373 are cut from the log (one contiguous block of lines); every other line, the Final Estimates included, is byte-identical to the capture. Captured 2026-12-21. Binary SHA-256 e446871e91d40eca0a24a48130da270dafdba83a1a12788b24c22eeb98b929e5 (Windows build)."
   }
 ]
