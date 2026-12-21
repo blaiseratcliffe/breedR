@@ -1,14 +1,18 @@
 * With no `var.ini`, a multi-trait `remlf90()` or `gibbsf90()` whose records
 observing every trait have a singular covariance (2 to k such records for k
 traits, or a trait that is constant or a linear combination of others in them)
-now stops with an error that says so, rather than one about a `var.ini` the
-user did not give: such data leave the likelihood of the residual covariance
-without a maximum, whatever the starting values. Calls that ran before, because
-two digits of that singular covariance happened to be positive definite, now
-stop too (their fits mostly ended void, #211); give `var.ini` to fit them from
-values of your own. A trait constant on those records only is no longer
-reported as constant (#297)
-
+now stops with an error that says the default initial variances could not be
+built from it, rather than one about a `var.ini` the user did not give. Calls
+that ran before, because two digits of that singular covariance happened to be
+positive definite, now stop too; give `var.ini` to fit them from values of
+your own. For the examples of #297 fits from every start tried ended void
+(#211) or with a correlation of +-1; other such data, such as a trait constant
+only on the records observing every trait, can be fitted from a supplied
+`var.ini`. Such a trait now gets this error rather than "Trait i is constant.",
+unless another trait is constant on all its records. A competition model
+without `pec` no longer builds the default initial variance of the `pec` it
+does not have, so that default can no longer stop a call whose `var.ini` are
+all given (#297)
 * `remlf90()` with `traits` no longer stops with "Could not figure out square
 matrix dimensions" when BLUPF90+ prints two of the starting residual
 (co)variances run together, as it does for a negative value in E notation

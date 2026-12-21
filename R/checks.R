@@ -509,8 +509,10 @@ check_genetic <- function(model = c('add_animal', 'competition'),
       pec$present <- TRUE
     }
     
-    ## Default initial variance
-    if (!'var.ini' %in% names(pec)) {
+    ## Default initial variance, for a pec in the model only: that of an
+    ## absent pec is never used, and could stop a call whose var.ini are all
+    ## given (#297)
+    if (!'var.ini' %in% names(pec) && pec$present) {
       if (!attr(mc, 'var.ini.default') && pec$present) {
         stop(paste0('var.ini must be specified for pec as well, ',
                     'in the competition specification.\n',
@@ -523,14 +525,16 @@ check_genetic <- function(model = c('add_animal', 'competition'),
         else eval(div_fun)(response, dim = 1, cor.effect = 0.1, digits = 2)
     }
     
-    ## Validate initial variance in pec
-    validate_variance(pec$var.ini,
-                      what = "pec$var.ini",
-                      where = "genetic component",
-                      dimension = if (is.null(pec.trait.active)) dim(as.matrix(pec$var.ini))
-                                  else rep(ncol(as.matrix(response)), 2),
-                      active = pec.trait.active)
-    pec$var.ini <- mask_variance(pec$var.ini, pec.trait.active)
+    ## Validate initial variance in pec, if any
+    if ('var.ini' %in% names(pec)) {
+      validate_variance(pec$var.ini,
+                        what = "pec$var.ini",
+                        where = "genetic component",
+                        dimension = if (is.null(pec.trait.active)) dim(as.matrix(pec$var.ini))
+                                    else rep(ncol(as.matrix(response)), 2),
+                        active = pec.trait.active)
+      pec$var.ini <- mask_variance(pec$var.ini, pec.trait.active)
+    }
     
     ## At this point, names should match exactly those
     if (!all(idx <- names(pec) %in% c('present', 'var.ini'))) {

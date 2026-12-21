@@ -272,11 +272,18 @@ breedR.setOption <- function(...) {
 #' \code{var.ini} with an exact zero in that cell.
 #' 
 #' When two or more records observe every trait but their covariance matrix is
-#' singular, as with 2 to k such records for k traits, or with a trait that is
-#' constant or a linear combination of others in them, the function stops with
-#' an error: such data leave the likelihood of the residual covariance without
-#' a maximum, whatever the starting values. Remove a trait, or give
-#' \code{var.ini} to start from values of your own.
+#' singular (by the criterion of \code{validate_variance()}, so also within
+#' 1e-12 of singular on the correlation scale), as with 2 to k such records
+#' for k traits, or with a trait that is constant or a linear combination of
+#' others in them, the function stops with an error: no default is built from
+#' that matrix. Give \code{var.ini} to start from values of your own, or remove
+#' a trait if the records observing the others have a covariance matrix that
+#' is not singular. For the examples of issue #297 (one with two records
+#' observing all three traits, one with a trait that is the sum of two others
+#' on every record), fits from every start tried ended void or with a
+#' correlation of plus or minus 1. Other such data can be fitted from a
+#' supplied \code{var.ini}, as with a trait constant only on the records
+#' observing every trait.
 #' 
 #' If any column in \code{x} is constant (i.e. empirical variance of 0) then the
 #' function stops. It is better to remove this trait from the analysis. It also
@@ -313,19 +320,19 @@ default_initial_variance <-
     halfvar <- pairwise_halfvar(x, digits)
   } else if (!is_positive_definite(halfvar) &&
              all(apply(x, 2L, stats::var, na.rm = TRUE) > 0)) {
-    ## Singular with 2 to k of them for k traits, or with a trait that is a
-    ## linear combination of others in them: such data leave the likelihood
-    ## of the residual covariance without a maximum, whatever the start (#297).
-    ## A trait constant on all its records is reported below, as before.
+    ## Singular with 2 to k of them for k traits, or with a trait that is
+    ## constant or a linear combination of others in them: no default is
+    ## built from it (#297). A trait constant on all its records is reported
+    ## below, as before.
     n <- sum(stats::complete.cases(x))
     stop('Could not build the default initial variances: the covariance ',
          'matrix of the ', n, ' records that observe all ', ncol(x),
          ' traits is singular (',
          if (n <= ncol(x)) paste('fewer than', ncol(x) + 1L, 'such records')
          else 'a trait is constant or a linear combination of others in them',
-         '). Such data do not identify the residual covariance of the traits ',
-         'whatever the starting values. Remove a trait, or give var.ini (and ',
-         'the var.ini of each component) to start from values of your own.',
+         '). Give var.ini (and the var.ini of each component) to start from ',
+         'values of your own, or remove a trait if the records that observe ',
+         'the others have a covariance matrix that is not singular.',
          call. = FALSE)
   }
   
@@ -364,10 +371,10 @@ default_initial_variance <-
   ## rounding made singular whatever the sign of its round-off (#289). A
   ## matrix that is not positive definite even then is rounded to `digits`
   ## as before, and refused by validate_variance(). One that is not positive
-  ## definite before rounding, which now comes only from cor.trait or
-  ## cor.effect (a singular covariance of the data stops above, #297), is
-  ## rounded to `digits` with
-  ## no search, and validate_variance() judges it: rounding noise could make
+  ## definite before rounding, which now comes only from cor.trait (a
+  ## singular covariance of the data stops above, #297, and a cor.effect in
+  ## (0, 1) keeps it positive definite), is rounded to `digits` with no
+  ## search, and validate_variance() judges it: rounding noise could make
   ## some number of digits pass (#289).
   if (!is.null(digits)) {
     rounded <- signif(sigma, digits)

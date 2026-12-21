@@ -96,6 +96,13 @@ test_that("the issue's example gets an error that says why the default cannot be
   expect_error(default_initial_variance(x, dim = 1, cor.effect = 0.1, digits = 2),
                paste0(msg297, '.*2 records that observe all 3 traits is singular',
                       '.*fewer than 4 such records'))
+  ## It says what the user can do, and nothing about what the data can give
+  msg <- tryCatch(default_initial_variance(x, digits = 2), error = conditionMessage)
+  expect_true(endsWith(msg, paste(
+    'traits is singular (fewer than 4 such records). Give var.ini (and the',
+    'var.ini of each component) to start from values of your own, or remove',
+    'a trait if the records that observe the others have a covariance matrix',
+    'that is not singular.')))
   expect_error(default_initial_variance(x, dim = 2, cor.effect = 0.1, digits = 2),
                msg297)
   ## Also without rounding
@@ -185,4 +192,65 @@ test_that("a var.ini given for such data is used as given (#297)", {
   par <- write_parameters(cbind(y1, y2, y3) ~ 1, data = x,
                           var.ini = list(residuals = vi))
   expect_identical(residual_of(par, 3), vi)
+})
+
+test_that("a default made not positive definite by cor.trait is rounded with no search (#289)", {
+  ## cor.trait = -0.5 for three traits: the correlation matrix has the
+  ## eigenvalue 1 - 2 x 0.5 = 0, so the matrix is singular before rounding
+  ## (the data's own covariance is positive definite). To two digits it is
+  ## indefinite, to three positive definite: a search for more digits would
+  ## stop at three, but #289 rounds a matrix singular before rounding to
+  ## `digits` with no search.
+  x <- gen297(11, 3, 10)
+  h <- diag(unname(stats::var(x, na.rm = TRUE)))/2
+  C <- matrix(-0.5, 3, 3) + diag(1.5, 3)
+  S <- sqrt(outer(h, h)) * C
+  expect_gt(min_cor_eigen(unname(stats::var(x, na.rm = TRUE))), 1e-12)
+  expect_lt(min_cor_eigen(signif(S, 2)), -1e-3)
+  expect_gt(min_cor_eigen(signif(S, 3)), 1e-12)
+  v <- default_initial_variance(x, cor.trait = -0.5, digits = 2)
+  expect_equal(unname(v), signif(S, 2), tolerance = 1e-14)
+})
+
+## A competition model on 200 trees of globulus, with three traits of which
+## the third is the sum of the two others on every record. Every var.ini of
+## the model is given; pec is given as `pec`, or left out.
+competition297 <- function(seed, pec) {
+  g <- globulus[1:200, ]
+  set.seed(seed)
+  g$y1 <- stats::rnorm(200, 10, 2)
+  g$y2 <- stats::rnorm(200, 5, 1)
+  g$y3 <- g$y1 + g$y2
+  vi <- diag(1.5, 3) + 0.2 - diag(0.2, 3)
+  genetic <- list(model = 'competition', pedigree = g[, 1:3], id = 'self',
+                  coordinates = g[, c('x', 'y')],
+                  var.ini = kronecker(matrix(0.1, 2, 2) + diag(0.9, 2), vi))
+  if (!missing(pec)) genetic$pec <- pec
+  list(fixed = cbind(y1, y2, y3) ~ 1, genetic = genetic,
+       data = g, var.ini = list(residuals = vi))
+}
+
+test_that("a competition model without pec does not build the default of pec (#297)", {
+  ## Seeds 2, 4 and 5 ran before #297 (two digits of the singular default of
+  ## the pec it does not have happened to be positive definite); 1, 3 and 6
+  ## stopped with 'pec$var.ini must be a SPD matrix'. All now reach the
+  ## parameter file: every var.ini of the model is given.
+  for (s in 1:6) {
+    sp <- competition297(s)
+    H <- unname(stats::var(as.matrix(sp$data[, c('y1', 'y2', 'y3')])))/2
+    expect_lt(min_cor_eigen(H), 1e-12)
+    par <- suppressWarnings(do.call(write_parameters, sp))
+    expect_true(length(par) > 0)
+    ## The same file as with a var.ini of its own for the absent pec, which
+    ## is never used
+    par0 <- suppressWarnings(do.call(write_parameters, competition297(
+      s, pec = list(present = FALSE, var.ini = diag(1.5, 3)))))
+    expect_identical(par, par0)
+  }
+})
+
+test_that("a competition model with pec and no var.ini still stops with that error (#297)", {
+  sp <- competition297(2, pec = TRUE)
+  sp$genetic$var.ini <- sp$var.ini <- NULL
+  expect_error(suppressMessages(do.call(remlf90, sp)), msg297)
 })
