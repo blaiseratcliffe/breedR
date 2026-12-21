@@ -472,7 +472,23 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   estimate a positive variance which will be determined by the starting 
   value. If AI-REML does not converge but EM-REML does with the same dataset 
   and model, re-run EM-REML with a small starting value for the effect. If 
-  the estimate does not change, it is likely that there is no variance. }
+  the estimate does not change, it is likely that there is no variance.
+
+  Two kinds of AI-REML fit return values that are not REML estimates, and
+  \code{remlf90()} warns of both, keeping the values as the backend printed
+  them. A residual variance (of any trait) or an inverse AI matrix of
+  exactly 0 makes the fit void: its variance components, their standard
+  errors and the functions of them are not estimates, and its solutions and
+  likelihood may not be either. It happens when the model cannot separate
+  the residual from a random effect, for instance an animal model of
+  unrelated individuals. A run that ends with the AI matrix bent in its
+  last round (BLUPF90+ prints \code{Corrections made} for it) was moving a
+  variance towards 0 or, with several traits, a (co)variance matrix to a
+  bound of its parameter space (a variance at 0, or a correlation at 1 or
+  -1). The warning names that component: read it as on the bound, and its
+  standard errors and those of the functions of it as meaningless. A fit
+  stopped at its iteration cap is reported as such instead (see
+  \code{cont}), and of an AR \code{rho} grid only the fit returned warns. }
   
   \subsection{Heterogeneous residual variances}{
   BLUPF90+ supports heterogeneous residual variances modeled as a

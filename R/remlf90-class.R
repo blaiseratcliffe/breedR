@@ -366,7 +366,23 @@
 #'   estimate a positive variance which will be determined by the starting 
 #'   value. If AI-REML does not converge but EM-REML does with the same dataset 
 #'   and model, re-run EM-REML with a small starting value for the effect. If 
-#'   the estimate does not change, it is likely that there is no variance. }
+#'   the estimate does not change, it is likely that there is no variance.
+#'
+#'   Two kinds of AI-REML fit return values that are not REML estimates, and
+#'   \code{remlf90()} warns of both, keeping the values as the backend printed
+#'   them. A residual variance (of any trait) or an inverse AI matrix of
+#'   exactly 0 makes the fit void: its variance components, their standard
+#'   errors and the functions of them are not estimates, and its solutions and
+#'   likelihood may not be either. It happens when the model cannot separate
+#'   the residual from a random effect, for instance an animal model of
+#'   unrelated individuals. A run that ends with the AI matrix bent in its
+#'   last round (BLUPF90+ prints \code{Corrections made} for it) was moving a
+#'   variance towards 0 or, with several traits, a (co)variance matrix to a
+#'   bound of its parameter space (a variance at 0, or a correlation at 1 or
+#'   -1). The warning names that component: read it as on the bound, and its
+#'   standard errors and those of the functions of it as meaningless. A fit
+#'   stopped at its iteration cap is reported as such instead (see
+#'   \code{cont}), and of an AR \code{rho} grid only the fit returned warns. }
 #'   
 #'   \subsection{Heterogeneous residual variances}{
 #'   BLUPF90+ supports heterogeneous residual variances modeled as a
@@ -1048,6 +1064,8 @@ remlf90 <- function(fixed,
             ## Each rho is a full fit with its own directory now, and only the
             ## winner's is ever read again.
             unlink(rho_fit_dirs(ans.rho, rho.idx), recursive = TRUE)
+            ## the fits of the grid held their warnings of #211
+            warn_degenerate_remlf90(ans)
             ans$rho <- loglik.rho
             return(ans)
           }
@@ -1124,6 +1142,10 @@ remlf90 <- function(fixed,
           ## rather than leaving N-1 sets of model files for the session.
           unlink(rho_fit_dirs(ans.rho, rho.idx), recursive = TRUE)
         }
+
+        ## The fits of the grid held their warnings of #211: those of the fit
+        ## returned only
+        warn_degenerate_remlf90(ans)
 
         # Include estimation information
         ans$rho <- loglik.rho
@@ -1565,12 +1587,28 @@ ar_rho_call <- function(mc, spatial_arg, rho) {
 # Evaluates `mc`, the call that fits one rho of an AR grid, in `envir`. The
 # grid's own call has already warned of its residual covariances that cannot
 # be estimated, and every rho shares its residual matrix, so the fit's copy of
-# that warning is muffled: the user sees it once per grid (#214).
+# that warning is muffled: the user sees it once per grid (#214). A void fit or
+# one that ended near a bound (#211) is muffled too: most rhos of a grid can
+# end near one, and only the fit returned is the user's, which
+# warn_degenerate_remlf90() warns of.
 eval_rho_fit <- function(mc, envir) {
   withCallingHandlers(
     eval(mc, envir = envir),
     breedR_unestimable_residual = function(w) invokeRestart('muffleWarning'),
-    breedR_unestimable_covariance = function(w) invokeRestart('muffleWarning'))
+    breedR_unestimable_covariance = function(w) invokeRestart('muffleWarning'),
+    breedR_degenerate_fit = function(w) invokeRestart('muffleWarning'))
+}
+
+# The warning of #211 for a fit already parsed: the fit an AR rho grid returns,
+# whose own was muffled by eval_rho_fit(). From the output kept in the fit (none
+# under debug).
+warn_degenerate_remlf90 <- function(fit) {
+  if (is.null(fit$reml$output)) return(invisible(NULL))
+  warn_degenerate_fit(fit$reml$output,
+                      if (is.null(rownames(fit$var))) names(fit$var)
+                      else rownames(fit$var),
+                      colnames(stats::model.response(fit$mf)),
+                      fit$reml$rounds, fit$reml$convergence)
 }
 
 # Index of the rho with the highest log-likelihood, refusing to pick from an
