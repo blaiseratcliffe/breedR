@@ -1,0 +1,131 @@
+ name of parameter file?
+parameters
+     BLUPF90+ ver. 2.73
+
+ Parameter file:             parameters
+ Data file:                  data
+ Number of Traits             1
+ Number of Effects            2
+ Position of Observations      1
+ Position of Weights           0
+ Value of Missing Trait/Observation           0
+
+EFFECTS
+ #  type                position (2)        levels   [positions for nested]
+    1  covariable             2         1
+    2  cross-classified       3      1089
+
+ Residual (co)variance Matrix
+  8.6000    
+
+ Random Effect(s)    2
+ Type of Random Effect:      additive animal
+ Pedigree File:              pedigree_genetic                                                                                                                                                                                                                                          
+ trait   effect    (CO)VARIANCES
+  1       2     8.600    
+
+ REMARKS
+  (1) Weight position 0 means no weights utilized
+  (2) Effect positions of 0 for some effects and traits means that such
+      effects are missing for specified traits
+ 
+
+ * The default number of OpenMP threads by "OMP_NUM_THREADS" = 1
+
+ * BLUPF90+ sparse operations version
+ 
+ * START JOB (BLUPF90): 12-21-2026  12h 55m 29s 904
+ 
+ *** Statistical method from OPTION VCE                 
+ * store solutions and s.e. *** se                  
+* SE for function of (co)variances Heritability G_2_2_1_1/(G_2_2_1_1+R_1_1)
+ *** output  samples to calculate SE for function of (co)variances***  T
+ 
+ IJA4 version
+ Data record length =            3
+ # free parameters=           2
+ # parameters=           2
+ # random effects=           1
+ # elements for random effects=           1
+ # maximum (ntrait*random)**2=           1
+ # (co)variance matrices=           1
+
+Read 71 records in .28 s,  143 nonzeroes
+
+
+Read 1089 additive pedigrees
+
+finished peds (VCE) in .28 s,  2148 nonzeroes
+
+ rank=        1090
+               **************
+               **** FSPAK ***
+               **************
+               MPE / IM / MAE
+                   Jun 1994
+
+              SPARSE STATISTICS
+      DIMENSION OF MATRIX     =                     1090
+      RANK                    =                     1090
+      STORAGE AVAILABLE       =                    19397
+      MAXIMUM NEEDED          =                    19397
+      NZE IN UPPER TRIANGULAR =                     3238
+      NZE IN FACTOR           =                     1058
+      NO. OF CALLS NUM FACT   =                        1
+      NO. OF CALLS SOLVE      =                        1
+      NO. OF CALLS SPARS SOLV =                        0
+      NO. OF CALLS DET / LDET =                        1
+      NO. OF CALLS SPARS INV  =                        1
+      TOTAL CPU TIME IN FSPAK =                 0.000000
+      TIME FOR FINDING ORDER  =                 0.000000
+      TIME FOR SYMBOLIC FAC   =                 0.000000
+      TIME FOR NUMERICAL FAC  =                 0.000000
+      TIME FOR SOLVE          =                 0.000000
+      TIME FOR SPARSE SOLVE   =                 0.000000
+      TIME FOR SPARSE INVERSE =                 0.000000
+quadr_ija: OpenMP threads=  1  1      2076 OMP= F
+-2logL =     401.767357988877     : AIC =     405.767357988877    logL convergence   0.751099765300751    
+  In round            1  convergence=  1.031794558741287E-004
+  delta convergence=  4.412645876170904E-002
+ new R
+   0.0000    
+ new G
+   8.6883    
+ * START ITERATION: 12-21-2026  12h 55m 30s 197
+quadr_ija: OpenMP threads=  1  1      2076 OMP= F
+-2logL =     127.999999999982     : AIC =     131.999999999982    logL convergence    2.13880753517151    
+  In round            2  convergence=  0.000000000000000E+000
+  delta convergence=  0.000000000000000E+000
+ new R
+   0.0000    
+ new G
+   8.6883    
+ * END ITERATION: 12-21-2026  12h 55m 30s 197
+ solutions and s.e. stored in file: solutions
+
+Final Estimates
+ Genetic variance(s) for effect  2       
+   8.6883    
+ Residual variance(s)
+   0.0000    
+ inverse of AI matrix (Sampling Variance)
+   0.0000       0.0000    
+   0.0000       0.0000    
+ Correlations from inverse of AI matrix
+   0.0000       0.0000    
+   0.0000       0.0000    
+ SE for G
+   0.0000    
+ SE for R
+   0.0000    
+* Warning * may need to increase # samples     0     2
+  
+ Sampling variances of covariances function of random effects (n=10000)
+  
+Heritability  - Function: g_2_2_1_1/(g_2_2_1_1+r_1_1)
+  Mean:    1.0000    
+  Sample Mean:    1.0000    
+  Sample SD:    0.0000    
+ elapsed time  1.5625000E-02
+ *** Statistical Method: VCE                 
+ * FINISHED (BLUPF90): 12-21-2026  12h 55m 30s 230

@@ -1,0 +1,1120 @@
+ name of parameter file?
+parameters
+     BLUPF90+ ver. 2.73
+
+ Parameter file:             parameters
+ Data file:                  data
+ Number of Traits             2
+ Number of Effects            2
+ Position of Observations      1  2
+ Position of Weights           0  0
+ Value of Missing Trait/Observation           0
+
+EFFECTS
+ #  type                position (2)        levels   [positions for nested]
+    1  covariable             3    3         1
+    2  cross-classified       4    4        30
+
+ Residual (co)variance Matrix
+ 0.70000     0.12000    
+ 0.12000     0.65000    
+
+ Random Effect(s)    2
+ Type of Random Effect:      diagonal
+ trait   effect    (CO)VARIANCES
+  1       2    0.7000      0.1200    
+  2       2    0.1200      0.6500    
+
+ REMARKS
+  (1) Weight position 0 means no weights utilized
+  (2) Effect positions of 0 for some effects and traits means that such
+      effects are missing for specified traits
+ 
+
+ * The default number of OpenMP threads by "OMP_NUM_THREADS" = 1
+
+ * BLUPF90+ sparse operations version
+ 
+ * START JOB (BLUPF90): 12-21-2026  13h 13m 48s 713
+ 
+ *** Statistical method from OPTION VCE                 
+ * maximum number of iterations (default=10000):        3000
+ * store solutions and s.e. *** se                  
+ 
+ IJA4 version
+ Data record length =            4
+ # free parameters=           6
+ # parameters=           8
+ # random effects=           1
+ # elements for random effects=           3
+ # maximum (ntrait*random)**2=           4
+ # (co)variance matrices=           1
+
+Read 300 records in .28 s,  213 nonzeroes
+
+
+finished peds (VCE) in .28 s,  213 nonzeroes
+
+ rank=          62
+               **************
+               **** FSPAK ***
+               **************
+               MPE / IM / MAE
+                   Jun 1994
+
+              SPARSE STATISTICS
+      DIMENSION OF MATRIX     =                       62
+      RANK                    =                       62
+      STORAGE AVAILABLE       =                     1593
+      MAXIMUM NEEDED          =                     1593
+      NZE IN UPPER TRIANGULAR =                      275
+      NZE IN FACTOR           =                      151
+      NO. OF CALLS NUM FACT   =                        1
+      NO. OF CALLS SOLVE      =                        1
+      NO. OF CALLS SPARS SOLV =                        0
+      NO. OF CALLS DET / LDET =                        1
+      NO. OF CALLS SPARS INV  =                        1
+      TOTAL CPU TIME IN FSPAK =                 0.000000
+      TIME FOR FINDING ORDER  =                 0.000000
+      TIME FOR SYMBOLIC FAC   =                 0.000000
+      TIME FOR NUMERICAL FAC  =                 0.000000
+      TIME FOR SOLVE          =                 0.000000
+      TIME FOR SPARSE SOLVE   =                 0.000000
+      TIME FOR SPARSE INVERSE =                 0.000000
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1384.85869690411     : AIC =     1396.85869690411    logL convergence   0.927790462970734    
+Corrections made:   70 , final bending proportions of AI and EM     0.300000    0.700000
+  In round            1  convergence=   1.00847604357716     
+  delta convergence=  0.274494192871126     
+ new R
+   1.0384      0.33759E-01
+  0.33759E-01  0.94275    
+ new G
+  0.28602      0.29169    
+  0.29169      0.30610    
+ * START ITERATION: 12-21-2026  13h 13m 49s 004
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1262.99843093955     : AIC =     1274.99843093955    logL convergence   0.964848920702934E-01
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round            2  convergence=  6.636581233504750E-003
+  delta convergence=  4.644622505851559E-002
+ new R
+   1.1303     -0.91763E-02
+ -0.91763E-02   1.0194    
+ new G
+  0.26392      0.27034    
+  0.27034      0.28241    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.63521276267     : AIC =     1271.63521276267    logL convergence   0.266999378800392E-02
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round            3  convergence=  1.180667686999544E-005
+  delta convergence=  5.263890612149894E-003
+ new R
+   1.1419     -0.17688E-01
+ -0.17688E-01   1.0285    
+ new G
+  0.26449      0.27152    
+  0.27152      0.28307    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.57763692341     : AIC =     1271.57763692341    logL convergence   0.457104324596003E-04
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round            4  convergence=  3.801313794624433E-007
+  delta convergence=  2.217516087077172E-004
+ new R
+   1.1422     -0.17962E-01
+ -0.17962E-01   1.0288    
+ new G
+  0.26431      0.27169    
+  0.27169      0.28292    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.56987727996     : AIC =     1271.56987727996    logL convergence   0.616055012869765E-05
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round            5  convergence=  1.831161615226631E-007
+  delta convergence=  1.017018642970316E-004
+ new R
+   1.1423     -0.18048E-01
+ -0.18048E-01   1.0289    
+ new G
+  0.26418      0.27180    
+  0.27180      0.28282    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.56461403634     : AIC =     1271.56461403634    logL convergence   0.417862156609772E-05
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round            6  convergence=  1.014072395794540E-007
+  delta convergence=  7.619975706894508E-005
+ new R
+   1.1424     -0.18114E-01
+ -0.18114E-01   1.0289    
+ new G
+  0.26409      0.27189    
+  0.27189      0.28274    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.56076095579     : AIC =     1271.56076095579    logL convergence   0.305906678477186E-05
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round            7  convergence=  6.151283422297263E-008
+  delta convergence=  5.962887335204030E-005
+ new R
+   1.1424     -0.18165E-01
+ -0.18165E-01   1.0290    
+ new G
+  0.26401      0.27196    
+  0.27196      0.28268    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.55779752942     : AIC =     1271.55779752942    logL convergence   0.235275138038560E-05
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round            8  convergence=  3.983482270766510E-008
+  delta convergence=  4.815457402460944E-005
+ new R
+   1.1425     -0.18207E-01
+ -0.18207E-01   1.0290    
+ new G
+  0.26395      0.27201    
+  0.27201      0.28263    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.55543658153     : AIC =     1271.55543658153    logL convergence   0.187442947208183E-05
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round            9  convergence=  2.710508470435294E-008
+  delta convergence=  3.983163946287791E-005
+ new R
+   1.1425     -0.18242E-01
+ -0.18242E-01   1.0290    
+ new G
+  0.26390      0.27206    
+  0.27206      0.28260    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.55350503086     : AIC =     1271.55350503086    logL convergence   0.153352016241115E-05
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           10  convergence=  1.917439650704364E-008
+  delta convergence=  3.357596699322423E-005
+ new R
+   1.1425     -0.18271E-01
+ -0.18271E-01   1.0291    
+ new G
+  0.26385      0.27209    
+  0.27209      0.28256    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.55189162218     : AIC =     1271.55189162218    logL convergence   0.128093859075307E-05
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           11  convergence=  1.399704140344713E-008
+  delta convergence=  2.873972376649761E-005
+ new R
+   1.1426     -0.18296E-01
+ -0.18296E-01   1.0291    
+ new G
+  0.26382      0.27213    
+  0.27213      0.28254    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.55052122978     : AIC =     1271.55052122978    logL convergence   0.108800111320306E-05
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           12  convergence=  1.048633529625826E-008
+  delta convergence=  2.491419244473429E-005
+ new R
+   1.1426     -0.18318E-01
+ -0.18318E-01   1.0291    
+ new G
+  0.26379      0.27215    
+  0.27215      0.28251    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54934110668     : AIC =     1271.54934110668    logL convergence   0.936940750762005E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           13  convergence=  8.029594777240544E-009
+  delta convergence=  2.183004264542359E-005
+ new R
+   1.1426     -0.18337E-01
+ -0.18337E-01   1.0291    
+ new G
+  0.26376      0.27218    
+  0.27218      0.28249    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54831302577     : AIC =     1271.54831302577    logL convergence   0.816229828615178E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           14  convergence=  6.264096112780673E-009
+  delta convergence=  1.930334982240676E-005
+ new R
+   1.1426     -0.18354E-01
+ -0.18354E-01   1.0291    
+ new G
+  0.26373      0.27220    
+  0.27220      0.28247    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54740854282     : AIC =     1271.54740854282    logL convergence   0.718101546226535E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           15  convergence=  4.966150158004649E-009
+  delta convergence=  1.720469378496635E-005
+ new R
+   1.1426     -0.18369E-01
+ -0.18369E-01   1.0291    
+ new G
+  0.26371      0.27222    
+  0.27222      0.28245    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54660601792     : AIC =     1271.54660601792    logL convergence   0.637153789284639E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           16  convergence=  3.992941359105473E-009
+  delta convergence=  1.544067286272783E-005
+ new R
+   1.1427     -0.18383E-01
+ -0.18383E-01   1.0292    
+ new G
+  0.26369      0.27224    
+  0.27224      0.28244    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54588867130     : AIC =     1271.54588867130    logL convergence   0.569527969673800E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           17  convergence=  3.250524937632693E-009
+  delta convergence=  1.394238650385095E-005
+ new R
+   1.1427     -0.18395E-01
+ -0.18395E-01   1.0292    
+ new G
+  0.26367      0.27225    
+  0.27225      0.28243    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54524327591     : AIC =     1271.54524327591    logL convergence   0.512403516950144E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           18  convergence=  2.675476207085954E-009
+  delta convergence=  1.265802855961240E-005
+ new R
+   1.1427     -0.18406E-01
+ -0.18406E-01   1.0292    
+ new G
+  0.26366      0.27226    
+  0.27226      0.28241    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54465925258     : AIC =     1271.54465925258    logL convergence   0.463678134110523E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           19  convergence=  2.223985757070076E-009
+  delta convergence=  1.154800038192932E-005
+ new R
+   1.1427     -0.18417E-01
+ -0.18417E-01   1.0292    
+ new G
+  0.26364      0.27228    
+  0.27228      0.28240    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54412803301     : AIC =     1271.54412803301    logL convergence   0.421755430579651E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           20  convergence=  1.865174012694894E-009
+  delta convergence=  1.058156655072518E-005
+ new R
+   1.1427     -0.18426E-01
+ -0.18426E-01   1.0292    
+ new G
+  0.26363      0.27229    
+  0.27229      0.28239    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54364259718     : AIC =     1271.54364259718    logL convergence   0.385406110581243E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           21  convergence=  1.576878008866297E-009
+  delta convergence=  9.734569315510320E-006
+ new R
+   1.1427     -0.18435E-01
+ -0.18435E-01   1.0292    
+ new G
+  0.26362      0.27230    
+  0.27230      0.28238    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54319713619     : AIC =     1271.54319713619    logL convergence   0.353668696106979E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           22  convergence=  1.342930302598255E-009
+  delta convergence=  8.987782788797533E-006
+ new R
+   1.1427     -0.18443E-01
+ -0.18443E-01   1.0292    
+ new G
+  0.26361      0.27231    
+  0.27231      0.28237    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54278679761     : AIC =     1271.54278679761    logL convergence   0.325783759080878E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           23  convergence=  1.151362622416295E-009
+  delta convergence=  8.325745894088838E-006
+ new R
+   1.1427     -0.18450E-01
+ -0.18450E-01   1.0292    
+ new G
+  0.26360      0.27232    
+  0.27232      0.28237    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54240749594     : AIC =     1271.54240749594    logL convergence   0.301142449643521E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           24  convergence=  9.931962279358729E-010
+  delta convergence=  7.735903269010947E-006
+ new R
+   1.1427     -0.18457E-01
+ -0.18457E-01   1.0292    
+ new G
+  0.26359      0.27233    
+  0.27233      0.28236    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54205576459     : AIC =     1271.54205576459    logL convergence   0.279253356438858E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           25  convergence=  8.616126523337074E-010
+  delta convergence=  7.207968698232530E-006
+ new R
+   1.1428     -0.18463E-01
+ -0.18463E-01   1.0292    
+ new G
+  0.26358      0.27234    
+  0.27234      0.28235    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54172864101     : AIC =     1271.54172864101    logL convergence   0.259716358641526E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           26  convergence=  7.513758625549861E-010
+  delta convergence=  6.733438963973316E-006
+ new R
+   1.1428     -0.18469E-01
+ -0.18469E-01   1.0292    
+ new G
+  0.26357      0.27234    
+  0.27234      0.28235    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54142357931     : AIC =     1271.54142357931    logL convergence   0.242200599132048E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           27  convergence=  6.584235035197924E-010
+  delta convergence=  6.305249541465847E-006
+ new R
+   1.1428     -0.18475E-01
+ -0.18475E-01   1.0292    
+ new G
+  0.26356      0.27235    
+  0.27235      0.28234    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54113837686     : AIC =     1271.54113837686    logL convergence   0.226433613192967E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           28  convergence=  5.795738130791968E-010
+  delta convergence=  5.917466247622756E-006
+ new R
+   1.1428     -0.18480E-01
+ -0.18480E-01   1.0292    
+ new G
+  0.26355      0.27236    
+  0.27236      0.28233    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54087111879     : AIC =     1271.54087111879    logL convergence   0.212186904491318E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           29  convergence=  5.123127751669324E-010
+  delta convergence=  5.565089550171231E-006
+ new R
+   1.1428     -0.18485E-01
+ -0.18485E-01   1.0292    
+ new G
+  0.26355      0.27236    
+  0.27236      0.28233    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54062013200     : AIC =     1271.54062013200    logL convergence   0.199268512801609E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           30  convergence=  4.546377083298844E-010
+  delta convergence=  5.243884920730834E-006
+ new R
+   1.1428     -0.18490E-01
+ -0.18490E-01   1.0293    
+ new G
+  0.26354      0.27237    
+  0.27237      0.28232    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54038394750     : AIC =     1271.54038394750    logL convergence   0.187516420169231E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           31  convergence=  4.049411057535759E-010
+  delta convergence=  4.950225129897035E-006
+ new R
+   1.1428     -0.18494E-01
+ -0.18494E-01   1.0293    
+ new G
+  0.26353      0.27237    
+  0.27237      0.28232    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.54016127051     : AIC =     1271.54016127051    logL convergence   0.176792283923533E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           32  convergence=  3.619234829052431E-010
+  delta convergence=  4.681013029892161E-006
+ new R
+   1.1428     -0.18498E-01
+ -0.18498E-01   1.0293    
+ new G
+  0.26353      0.27238    
+  0.27238      0.28231    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53995095421     : AIC =     1271.53995095421    logL convergence   0.166978665561146E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           33  convergence=  3.245273500715523E-010
+  delta convergence=  4.433566602640006E-006
+ new R
+   1.1428     -0.18502E-01
+ -0.18502E-01   1.0293    
+ new G
+  0.26352      0.27238    
+  0.27238      0.28231    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53975197985     : AIC =     1271.53975197985    logL convergence   0.157973857994875E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           34  convergence=  2.918867770250663E-010
+  delta convergence=  4.205586503504577E-006
+ new R
+   1.1428     -0.18506E-01
+ -0.18506E-01   1.0293    
+ new G
+  0.26352      0.27239    
+  0.27239      0.28231    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53956343903     : AIC =     1271.53956343903    logL convergence   0.149690279727110E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           35  convergence=  2.632885160121186E-010
+  delta convergence=  3.995043809734903E-006
+ new R
+   1.1428     -0.18509E-01
+ -0.18509E-01   1.0293    
+ new G
+  0.26351      0.27239    
+  0.27239      0.28230    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53938451866     : AIC =     1271.53938451866    logL convergence   0.142052229534784E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           36  convergence=  2.381418595758687E-010
+  delta convergence=  3.800192445741067E-006
+ new R
+   1.1428     -0.18513E-01
+ -0.18513E-01   1.0293    
+ new G
+  0.26351      0.27240    
+  0.27240      0.28230    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53921448914     : AIC =     1271.53921448914    logL convergence   0.134993427991503E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           37  convergence=  2.159550136001822E-010
+  delta convergence=  3.619486672343704E-006
+ new R
+   1.1428     -0.18516E-01
+ -0.18516E-01   1.0293    
+ new G
+  0.26350      0.27240    
+  0.27240      0.28230    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53905269330     : AIC =     1271.53905269330    logL convergence   0.128456392189946E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           38  convergence=  1.963165244626439E-010
+  delta convergence=  3.451581027105653E-006
+ new R
+   1.1428     -0.18519E-01
+ -0.18519E-01   1.0293    
+ new G
+  0.26350      0.27240    
+  0.27240      0.28229    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53889853857     : AIC =     1271.53889853857    logL convergence   0.122389806733736E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           39  convergence=  1.788805451094598E-010
+  delta convergence=  3.295270631675755E-006
+ new R
+   1.1428     -0.18522E-01
+ -0.18522E-01   1.0293    
+ new G
+  0.26349      0.27241    
+  0.27241      0.28229    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53875148758     : AIC =     1271.53875148758    logL convergence   0.116749873768640E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           40  convergence=  1.633550958868990E-010
+  delta convergence=  3.149511705780966E-006
+ new R
+   1.1428     -0.18525E-01
+ -0.18525E-01   1.0293    
+ new G
+  0.26349      0.27241    
+  0.27241      0.28229    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53861105337     : AIC =     1271.53861105337    logL convergence   0.111496554211499E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           41  convergence=  1.494926240544897E-010
+  delta convergence=  3.013359256617108E-006
+ new R
+   1.1428     -0.18528E-01
+ -0.18528E-01   1.0293    
+ new G
+  0.26349      0.27241    
+  0.27241      0.28228    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53847679267     : AIC =     1271.53847679267    logL convergence   0.106595152260525E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           42  convergence=  1.370824222158731E-010
+  delta convergence=  2.885980739781391E-006
+ new R
+   1.1428     -0.18530E-01
+ -0.18530E-01   1.0293    
+ new G
+  0.26348      0.27242    
+  0.27242      0.28228    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53834830133     : AIC =     1271.53834830133    logL convergence   0.102014631409020E-06
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           43  convergence=  1.259444541136874E-010
+  delta convergence=  2.766626313849143E-006
+ new R
+   1.1428     -0.18533E-01
+ -0.18533E-01   1.0293    
+ new G
+  0.26348      0.27242    
+  0.27242      0.28228    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53822521032     : AIC =     1271.53822521032    logL convergence   0.977270957491783E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           44  convergence=  1.159243397687345E-010
+  delta convergence=  2.654628627121494E-006
+ new R
+   1.1428     -0.18535E-01
+ -0.18535E-01   1.0293    
+ new G
+  0.26348      0.27242    
+  0.27242      0.28228    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53810718150     : AIC =     1271.53810718150    logL convergence   0.937080173457616E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           45  convergence=  1.068892342581685E-010
+  delta convergence=  2.549400585976432E-006
+ new R
+   1.1428     -0.18537E-01
+ -0.18537E-01   1.0293    
+ new G
+  0.26347      0.27243    
+  0.27243      0.28227    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53799390444     : AIC =     1271.53799390444    logL convergence   0.899354049010981E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           46  convergence=  9.872444174971861E-011
+  delta convergence=  2.450387200158356E-006
+ new R
+   1.1428     -0.18539E-01
+ -0.18539E-01   1.0293    
+ new G
+  0.26347      0.27243    
+  0.27243      0.28227    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53788509458     : AIC =     1271.53788509458    logL convergence   0.863887166246968E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           47  convergence=  9.133064569505894E-011
+  delta convergence=  2.357108736409704E-006
+ new R
+   1.1428     -0.18542E-01
+ -0.18542E-01   1.0293    
+ new G
+  0.26347      0.27243    
+  0.27243      0.28227    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53778048874     : AIC =     1271.53778048874    logL convergence   0.830509776506005E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           48  convergence=  8.462156463705604E-011
+  delta convergence=  2.269135364234326E-006
+ new R
+   1.1428     -0.18544E-01
+ -0.18544E-01   1.0293    
+ new G
+  0.26346      0.27243    
+  0.27243      0.28227    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53767984524     : AIC =     1271.53767984524    logL convergence   0.799051065314416E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           49  convergence=  7.852202685424662E-011
+  delta convergence=  2.186051809265716E-006
+ new R
+   1.1428     -0.18546E-01
+ -0.18546E-01   1.0293    
+ new G
+  0.26346      0.27244    
+  0.27244      0.28226    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53758294021     : AIC =     1271.53758294021    logL convergence   0.769369918884877E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           50  convergence=  7.296637636822171E-011
+  delta convergence=  2.107514734350719E-006
+ new R
+   1.1429     -0.18547E-01
+ -0.18547E-01   1.0293    
+ new G
+  0.26346      0.27244    
+  0.27244      0.28226    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53748956643     : AIC =     1271.53748956643    logL convergence   0.741333820997170E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           51  convergence=  6.789708981983944E-011
+  delta convergence=  2.033183430418568E-006
+ new R
+   1.1429     -0.18549E-01
+ -0.18549E-01   1.0293    
+ new G
+  0.26346      0.27244    
+  0.27244      0.28226    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53739953197     : AIC =     1271.53739953197    logL convergence   0.714821624114848E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           52  convergence=  6.326366113687514E-011
+  delta convergence=  1.962769123476974E-006
+ new R
+   1.1429     -0.18551E-01
+ -0.18551E-01   1.0293    
+ new G
+  0.26345      0.27244    
+  0.27244      0.28226    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53731265879     : AIC =     1271.53731265879    logL convergence   0.689722980951046E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           53  convergence=  5.902162261655367E-011
+  delta convergence=  1.895994400388123E-006
+ new R
+   1.1429     -0.18553E-01
+ -0.18553E-01   1.0293    
+ new G
+  0.26345      0.27245    
+  0.27245      0.28226    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53722878150     : AIC =     1271.53722878150    logL convergence   0.665937349708656E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           54  convergence=  5.513173880123204E-011
+  delta convergence=  1.832620221280936E-006
+ new R
+   1.1429     -0.18554E-01
+ -0.18554E-01   1.0293    
+ new G
+  0.26345      0.27245    
+  0.27245      0.28225    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53714774552     : AIC =     1271.53714774552    logL convergence   0.643379109988018E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           55  convergence=  5.155930025910774E-011
+  delta convergence=  1.772387052842678E-006
+ new R
+   1.1429     -0.18556E-01
+ -0.18556E-01   1.0293    
+ new G
+  0.26345      0.27245    
+  0.27245      0.28225    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53706940762     : AIC =     1271.53706940762    logL convergence   0.621957880753143E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           56  convergence=  4.827356532871850E-011
+  delta convergence=  1.715130675830629E-006
+ new R
+   1.1429     -0.18557E-01
+ -0.18557E-01   1.0293    
+ new G
+  0.26344      0.27245    
+  0.27245      0.28225    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53699363358     : AIC =     1271.53699363358    logL convergence   0.601602394567635E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           57  convergence=  4.524719662812395E-011
+  delta convergence=  1.660626946691567E-006
+ new R
+   1.1429     -0.18559E-01
+ -0.18559E-01   1.0293    
+ new G
+  0.26344      0.27245    
+  0.27245      0.28225    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53692029797     : AIC =     1271.53692029797    logL convergence   0.582242556390611E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           58  convergence=  4.245588417064277E-011
+  delta convergence=  1.608716092961097E-006
+ new R
+   1.1429     -0.18560E-01
+ -0.18560E-01   1.0293    
+ new G
+  0.26344      0.27245    
+  0.27245      0.28225    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53684928408     : AIC =     1271.53684928408    logL convergence   0.563809585685249E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           59  convergence=  3.987793540025322E-011
+  delta convergence=  1.559221296147416E-006
+ new R
+   1.1429     -0.18562E-01
+ -0.18562E-01   1.0293    
+ new G
+  0.26344      0.27246    
+  0.27246      0.28225    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53678048169     : AIC =     1271.53678048169    logL convergence   0.546251506250428E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           60  convergence=  3.749397895886248E-011
+  delta convergence=  1.512008241406711E-006
+ new R
+   1.1429     -0.18563E-01
+ -0.18563E-01   1.0293    
+ new G
+  0.26344      0.27246    
+  0.27246      0.28225    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53671378852     : AIC =     1271.53671378852    logL convergence   0.529505577162581E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           61  convergence=  3.528666198596666E-011
+  delta convergence=  1.466924006373897E-006
+ new R
+   1.1429     -0.18564E-01
+ -0.18564E-01   1.0293    
+ new G
+  0.26343      0.27246    
+  0.27246      0.28224    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53664910737     : AIC =     1271.53664910737    logL convergence   0.513531333012907E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           62  convergence=  3.324043342906441E-011
+  delta convergence=  1.423852222862167E-006
+ new R
+   1.1429     -0.18566E-01
+ -0.18566E-01   1.0293    
+ new G
+  0.26343      0.27246    
+  0.27246      0.28224    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53658634842     : AIC =     1271.53658634842    logL convergence   0.498270154025704E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           63  convergence=  3.134131764571475E-011
+  delta convergence=  1.382680643584967E-006
+ new R
+   1.1429     -0.18567E-01
+ -0.18567E-01   1.0293    
+ new G
+  0.26343      0.27246    
+  0.27246      0.28224    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53652542551     : AIC =     1271.53652542551    logL convergence   0.483693121111628E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           64  convergence=  2.957673220496478E-011
+  delta convergence=  1.343264944457252E-006
+ new R
+   1.1429     -0.18568E-01
+ -0.18568E-01   1.0293    
+ new G
+  0.26343      0.27246    
+  0.27246      0.28224    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53646625892     : AIC =     1271.53646625892    logL convergence   0.469748897558020E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           65  convergence=  2.793535981450483E-011
+  delta convergence=  1.305546830777977E-006
+ new R
+   1.1429     -0.18569E-01
+ -0.18569E-01   1.0293    
+ new G
+  0.26343      0.27247    
+  0.27247      0.28224    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53640877281     : AIC =     1271.53640877281    logL convergence   0.456406894500105E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           66  convergence=  2.640695867331441E-011
+  delta convergence=  1.269409071312108E-006
+ new R
+   1.1429     -0.18570E-01
+ -0.18570E-01   1.0293    
+ new G
+  0.26343      0.27247    
+  0.27247      0.28224    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53635289607     : AIC =     1271.53635289607    logL convergence   0.443629417645752E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           67  convergence=  2.498228133150863E-011
+  delta convergence=  1.234754482266427E-006
+ new R
+   1.1429     -0.18572E-01
+ -0.18572E-01   1.0293    
+ new G
+  0.26342      0.27247    
+  0.27247      0.28224    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53629856131     : AIC =     1271.53629856131    logL convergence   0.431386979471426E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           68  convergence=  2.365296171420784E-011
+  delta convergence=  1.201532451300816E-006
+ new R
+   1.1429     -0.18573E-01
+ -0.18573E-01   1.0293    
+ new G
+  0.26342      0.27247    
+  0.27247      0.28224    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53624570480     : AIC =     1271.53624570480    logL convergence   0.419650554306372E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           69  convergence=  2.241139675391115E-011
+  delta convergence=  1.169639451593439E-006
+ new R
+   1.1429     -0.18574E-01
+ -0.18574E-01   1.0293    
+ new G
+  0.26342      0.27247    
+  0.27247      0.28223    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53619426653     : AIC =     1271.53619426653    logL convergence   0.408390583572782E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           70  convergence=  2.125069527943582E-011
+  delta convergence=  1.138995198423144E-006
+ new R
+   1.1429     -0.18575E-01
+ -0.18575E-01   1.0293    
+ new G
+  0.26342      0.27247    
+  0.27247      0.28223    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53614418997     : AIC =     1271.53614418997    logL convergence   0.397579391631098E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           71  convergence=  2.016460025789632E-011
+  delta convergence=  1.109575603927335E-006
+ new R
+   1.1429     -0.18576E-01
+ -0.18576E-01   1.0293    
+ new G
+  0.26342      0.27247    
+  0.27247      0.28223    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53609542070     : AIC =     1271.53609542070    logL convergence   0.387200209672756E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           72  convergence=  1.914739126850969E-011
+  delta convergence=  1.081270182780278E-006
+ new R
+   1.1429     -0.18577E-01
+ -0.18577E-01   1.0293    
+ new G
+  0.26342      0.27247    
+  0.27247      0.28223    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53604790799     : AIC =     1271.53604790799    logL convergence   0.377223905445589E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           73  convergence=  1.819387932671823E-011
+  delta convergence=  1.054068071656127E-006
+ new R
+   1.1429     -0.18578E-01
+ -0.18578E-01   1.0293    
+ new G
+  0.26342      0.27248    
+  0.27248      0.28223    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53600160358     : AIC =     1271.53600160358    logL convergence   0.367630761388682E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           74  convergence=  1.729930407922925E-011
+  delta convergence=  1.027868330255520E-006
+ new R
+   1.1429     -0.18578E-01
+ -0.18578E-01   1.0293    
+ new G
+  0.26341      0.27248    
+  0.27248      0.28223    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53595646132     : AIC =     1271.53595646132    logL convergence   0.358403866584922E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           75  convergence=  1.645933962762286E-011
+  delta convergence=  1.002658794059995E-006
+ new R
+   1.1429     -0.18579E-01
+ -0.18579E-01   1.0293    
+ new G
+  0.26341      0.27248    
+  0.27248      0.28223    
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+quadr_ija: OpenMP threads=  1  1        30 OMP= F
+-2logL =     1259.53591243769     : AIC =     1271.53591243769    logL convergence   0.349522650822109E-07
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round           76  convergence=  1.567000780361263E-011
+  delta convergence=  9.783598286322406E-007
+ new R
+   1.1429     -0.18580E-01
+ -0.18580E-01   1.0293    
+ new G
+  0.26341      0.27248    
+  0.27248      0.28223    
+ * END ITERATION: 12-21-2026  13h 13m 49s 119
+ solutions and s.e. stored in file: solutions
+
+Final Estimates
+ Genetic variance(s) for effect  2       
+  0.26341      0.27248    
+  0.27248      0.28223    
+   correlations
+   1.0000      0.99935    
+  0.99935       1.0000    
+   eigenvectors
+ -0.71920      0.69480    
+  0.69480      0.71920    
+  eigenvalues
+  0.17786E-03  0.54546    
+ Residual variance(s)
+   1.1429     -0.18580E-01
+ -0.18580E-01   1.0293    
+   correlations
+   1.0000     -0.17131E-01
+ -0.17131E-01   1.0000    
+   eigenvectors
+ -0.15747     -0.98752    
+ -0.98752      0.15747    
+  eigenvalues
+   1.0264       1.1459    
+ inverse of AI matrix (Sampling Variance)
+  0.71331E-02  0.70783E-02  0.70109E-02 -0.24412E-03 -0.20280E-03 -0.15849E-03
+  0.70783E-02  0.73024E-02  0.75333E-02 -0.20280E-03 -0.20598E-03 -0.20895E-03
+  0.70109E-02  0.75333E-02  0.80839E-02 -0.15849E-03 -0.20895E-03 -0.26292E-03
+ -0.24412E-03 -0.20280E-03 -0.15849E-03  0.92953E-02  0.80832E-04 -0.13170E-03
+ -0.20280E-03 -0.20598E-03 -0.20895E-03  0.80832E-04  0.41389E-02  0.51607E-04
+ -0.15849E-03 -0.20895E-03 -0.26292E-03 -0.13170E-03  0.51607E-04  0.76045E-02
+ Correlations from inverse of AI matrix
+   1.0000      0.98074      0.92326     -0.29980E-01 -0.37324E-01 -0.21520E-01
+  0.98074       1.0000      0.98049     -0.24615E-01 -0.37468E-01 -0.28039E-01
+  0.92326      0.98049       1.0000     -0.18284E-01 -0.36123E-01 -0.33534E-01
+ -0.29980E-01 -0.24615E-01 -0.18284E-01   1.0000      0.13032E-01 -0.15664E-01
+ -0.37324E-01 -0.37468E-01 -0.36123E-01  0.13032E-01   1.0000      0.91988E-02
+ -0.21520E-01 -0.28039E-01 -0.33534E-01 -0.15664E-01  0.91988E-02   1.0000    
+ SE for G
+  0.84458E-01  0.85454E-01
+  0.85454E-01  0.89910E-01
+ SE for R
+  0.96412E-01  0.64334E-01
+  0.64334E-01  0.87204E-01
+ *** Statistical Method: VCE                 
+ * FINISHED (BLUPF90): 12-21-2026  13h 13m 49s 119

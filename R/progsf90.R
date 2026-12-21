@@ -386,6 +386,123 @@ reml_stopped_at_cap <- function(reml.out, round, convergence) {
 }
 
 
+# Whether an AI-REML run ended on its way to a bound of the parameter space
+# (#211): its last round bent the AI matrix, and it was not stopped by its limit
+# of rounds (#40 reports that case). BLUPF90+ prints 'Corrections made: ...
+# bending proportions of AI and EM' above the 'In round' line of each round
+# whose AI matrix it had to bend. Whether convergence= met the criterion does
+# not matter: a run bent to its end has the S.E. of the bending, not of the data.
+reml_stopped_near_bound <- function(reml.out, round, convergence) {
+  at <- grep('In round', reml.out)
+  if (!length(at)) return(FALSE)
+  from <- if (length(at) > 1L) at[length(at) - 1L] + 1L else 1L
+  any(grepl('Corrections made', reml.out[seq.int(from, at[length(at)])],
+            fixed = TRUE)) &&
+    !reml_stopped_at_cap(reml.out, round, convergence)
+}
+
+
+# Index of the component whose (co)variance matrix, scaled by the phenotypic
+# variances, has the smallest eigenvalue. For one trait and single variances:
+# the variance with the smallest share of the total. A component can be a group
+# of several effects (the direct and competition genetic effects of a
+# competition model), whose rows are effect-major, trait-inner, as BLUPF90+
+# reads and prints them (#252): row i is of trait (i - 1) %% ntraits + 1. The
+# phenotypic variance of a trait is the sum of the diagonal elements of its rows
+# in all components, and each element is scaled by those of the traits of its
+# row and column. Rows with a variance of exactly 0 are left out: a trait absent
+# from the component (traits =) or a variance held at 0 by its start, neither
+# estimated.
+bound_component <- function(est, ntraits = 1L) {
+  est <- lapply(est, as.matrix)
+  trait_of <- function(m) (seq_len(nrow(m)) - 1L) %% ntraits + 1L
+  pv <- vapply(seq_len(ntraits), function(t)
+    sum(vapply(est, function(m) sum(diag(m)[trait_of(m) == t]), 0)), 0)
+  score <- vapply(est, function(m) {
+    keep <- diag(m) != 0
+    if (!any(keep)) return(Inf)
+    s <- 1 / sqrt(pv[trait_of(m)][keep])
+    min(eigen(m[keep, keep, drop = FALSE] * outer(s, s), symmetric = TRUE,
+              only.values = TRUE)$values)
+  }, 0)
+  which.min(score)
+}
+
+
+# Warn of an AI-REML fit whose values are not REML estimates (#211), from the
+# backend's output alone, so that breedR.qget() and the fit an AR rho grid
+# returns are covered too. Nothing is changed: the values stay as printed.
+#
+# Case A, a void fit: a residual variance (a diagonal element of the final
+# residual block, not under hetres, which has none) of exactly 0, or an inverse
+# AI matrix (absent under EM) every printed entry of which is exactly 0. A
+# residual covariance of 0 does not count: traits never observed together have
+# one (#214).
+# Case B, otherwise: the last round was bent and the run was not stopped at its
+# cap (reml_stopped_near_bound()). The component named is bound_component()'s.
+#
+# vc_names: the names of the components, in the order of the blocks of the
+# output (random groups, then 'Residual' unless hetres); trait_names: NULL for
+# one trait.
+warn_degenerate_fit <- function(reml.out, vc_names, trait_names, round,
+                                convergence) {
+  est <- reml_final_variances(reml.out)
+  is_hetres <- any(grepl(hetres_coef_re, reml.out))
+  void <- character(0)
+  if (!is_hetres && length(est)) {
+    zero <- diag(as.matrix(est[[length(est)]])) == 0
+    if (any(zero)) {
+      void <- 'a residual variance'
+      if (!is.null(trait_names)) {
+        tr <- paste0("'", trait_names[zero], "'")
+        void <- if (length(tr) > 1L)
+          paste0('residual variances for ',
+                 paste(paste(tr[-length(tr)], collapse = ', '), 'and',
+                       tr[length(tr)]))
+          else paste0(void, ' for ', tr)
+      }
+    }
+  }
+  at <- grep('inverse of AI matrix', reml.out)
+  if (length(at) == 2L && at[2] - at[1] > 1L &&
+      isTRUE(all(parse.txtmat(reml.out[(at[1] + 1L):(at[2] - 1L)]) == 0)))
+    void <- c(void, 'an inverse AI matrix')
+  if (length(void)) {
+    warning(structure(
+      class = c('breedR_void_fit', 'breedR_degenerate_fit', 'warning',
+                'condition'),
+      list(message = paste0(
+        'The backend returned ', paste(void, collapse = ' and '),
+        ' of exactly 0: this fit is void. Its variance components, their ',
+        'standard errors and the functions of them are not estimates, and ',
+        'its solutions and likelihood may not be either.'),
+        call = NULL)))
+  } else if (reml_stopped_near_bound(reml.out, round, convergence)) {
+    ## the wording for a matrix for several traits, or for a component of
+    ## several effects (competition) of one trait
+    at_bound <- bound_component(est, max(1L, length(trait_names)))
+    component <- paste0("'", vc_names[at_bound], "'")
+    warning(structure(
+      class = c('breedR_fit_near_bound', 'breedR_degenerate_fit', 'warning',
+                'condition'),
+      list(message = paste0(
+        'The AI-REML run ended with the AI matrix bent in its last round, ',
+        if (is.null(trait_names) && length(as.matrix(est[[at_bound]])) == 1L)
+          paste0('while moving the variance of ', component, ' towards 0: ',
+                 'read that variance as 0, and its standard error and those ',
+                 'of the functions of it as meaningless.')
+        else
+          paste0('while moving the (co)variance matrix of ', component,
+                 ' to a bound of its parameter space (a variance at 0, or a ',
+                 'correlation at 1 or -1): read that matrix as on that bound, ',
+                 'and its standard errors and those of the functions of it as ',
+                 'meaningless.')),
+        call = NULL)))
+  }
+  invisible(NULL)
+}
+
+
 # Read the backend's fixed-width solution fields, including touching trait and
 # effect columns when a virtual effect has four digits (issue #24).
 read_pf90_solutions <- function(solfile, restricted = FALSE) {
@@ -838,6 +955,10 @@ parse_results <- function (solfile, effects, mf, reml.out, method, mcout) {
             ' of (co)variances ', paste(names(nonfinite)[nonfinite], collapse = ', '),
             '. The values are kept as reported in funvars; see summary().',
             call. = FALSE)
+  ## A void fit, or one that ended on its way to a bound (#211): warned of,
+  ## its values kept as printed.
+  warn_degenerate_fit(reml.out, vc_names, trait_names, last.round[1],
+                      last.round[2])
 
   # Fit info
   last.fit <- parse_logl(reml.out)

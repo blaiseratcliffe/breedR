@@ -1,0 +1,140 @@
+ name of parameter file?
+parameters
+     BLUPF90+ ver. 2.73
+
+ Parameter file:             parameters
+ Data file:                  data
+ Number of Traits             1
+ Number of Effects            2
+ Position of Observations      1
+ Position of Weights           0
+ Value of Missing Trait/Observation           0
+
+EFFECTS
+ #  type                position (2)        levels   [positions for nested]
+    1  covariable             2         1
+    2  cross-classified       3       285
+
+ Residual (co)variance Matrix
+  11.000    
+
+ Random Effect(s)    2
+ Type of Random Effect:      user defined from file
+ User File:                  ar_spatial                                                                                                                                                                                                                                                
+ trait   effect    (CO)VARIANCES
+  1       2     11.00    
+
+ REMARKS
+  (1) Weight position 0 means no weights utilized
+  (2) Effect positions of 0 for some effects and traits means that such
+      effects are missing for specified traits
+ 
+
+ * The default number of OpenMP threads by "OMP_NUM_THREADS" = 1
+
+ * BLUPF90+ sparse operations version
+ 
+ * START JOB (BLUPF90): 12-21-2026  13h 13m 46s 315
+ 
+ *** Statistical method from OPTION VCE                 
+ * store solutions and s.e. *** se                  
+ 
+ IJA4 version
+ Data record length =            3
+ # free parameters=           2
+ # parameters=           2
+ # random effects=           1
+ # elements for random effects=           1
+ # maximum (ntrait*random)**2=           1
+ # (co)variance matrices=           1
+
+Read 264 records in .27 s,  529 nonzeroes
+
+ g_usr_inv: read         1325  elements
+ largest row, column, diagonal:         285         285         285
+
+finished peds (VCE) in .27 s,  1590 nonzeroes
+
+ rank=         286
+               **************
+               **** FSPAK ***
+               **************
+               MPE / IM / MAE
+                   Jun 1994
+
+              SPARSE STATISTICS
+      DIMENSION OF MATRIX     =                      286
+      RANK                    =                      286
+      STORAGE AVAILABLE       =                    16457
+      MAXIMUM NEEDED          =                    16457
+      NZE IN UPPER TRIANGULAR =                     1876
+      NZE IN FACTOR           =                     3694
+      NO. OF CALLS NUM FACT   =                        1
+      NO. OF CALLS SOLVE      =                        1
+      NO. OF CALLS SPARS SOLV =                        0
+      NO. OF CALLS DET / LDET =                        1
+      NO. OF CALLS SPARS INV  =                        1
+      TOTAL CPU TIME IN FSPAK =                 0.000000
+      TIME FOR FINDING ORDER  =                 0.000000
+      TIME FOR SYMBOLIC FAC   =                 0.000000
+      TIME FOR NUMERICAL FAC  =                 0.000000
+      TIME FOR SOLVE          =                 0.000000
+      TIME FOR SPARSE SOLVE   =                 0.000000
+      TIME FOR SPARSE INVERSE =                 0.000000
+quadr_ija: OpenMP threads=  1  1      1325 OMP= F
+-2logL =     1538.94582558985     : AIC =     1542.94582558985    logL convergence   0.935020446777344    
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round            1  convergence=  0.155528513699145     
+  delta convergence=   8.11493990093249     
+ new R
+   1.9331    
+ new G
+   18.163    
+ * START ITERATION: 12-21-2026  13h 13m 46s 586
+quadr_ija: OpenMP threads=  1  1      1325 OMP= F
+-2logL =     1532.49490912245     : AIC =     1536.49490912245    logL convergence   0.539585098824347E-09
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round         1503  convergence=  1.003781024242358E-012
+  delta convergence=  1.965345168363875E-005
+ new R
+  0.32375E-01
+ new G
+   20.952    
+quadr_ija: OpenMP threads=  1  1      1325 OMP= F
+-2logL =     1532.49490827203     : AIC =     1536.49490827203    logL convergence   0.554930879026472E-09
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round         1504  convergence=  1.001425057647828E-012
+  delta convergence=  1.963038794546914E-005
+ new R
+  0.32357E-01
+ new G
+   20.952    
+quadr_ija: OpenMP threads=  1  1      1325 OMP= F
+-2logL =     1532.49490744234     : AIC =     1536.49490744234    logL convergence   0.541398648135072E-09
+Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000
+  In round         1505  convergence=  9.990758595556258E-013
+  delta convergence=  1.960736451206919E-005
+ new R
+  0.32339E-01
+ new G
+   20.952    
+ * END ITERATION: 12-21-2026  13h 13m 48s 096
+ solutions and s.e. stored in file: solutions
+
+Final Estimates
+ Genetic variance(s) for effect  2       
+   20.952    
+ Residual variance(s)
+  0.32339E-01
+ inverse of AI matrix (Sampling Variance)
+   3.3484     -0.90206E-03
+ -0.90206E-03  0.79314E-03
+ Correlations from inverse of AI matrix
+   1.0000     -0.17504E-01
+ -0.17504E-01   1.0000    
+ SE for G
+   1.8299    
+ SE for R
+  0.28163E-01
+ *** Statistical Method: VCE                 
+ * FINISHED (BLUPF90): 12-21-2026  13h 13m 48s 100
