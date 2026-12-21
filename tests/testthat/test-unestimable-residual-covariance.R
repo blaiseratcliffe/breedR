@@ -239,11 +239,12 @@ issue214_echo_data <- function() {
              y3 = u[as.integer(fam), 3] + rnorm(300))
 }
 
-test_that("an echo of the initial residual that cannot be parsed falls back to the estimates (#214)", {
+test_that("an echo of the initial residual that does not split on blanks is read, and names all 12 rows (#214, #265)", {
   ## BLUPF90+ 2.73 fit of issue214_echo_data() from G0 and a residual start
   ## with 0.05 and -0.05 off the diagonal. The backend echoes it as
-  ## '0.50000E-01-0.50000E-01', which parse.txtmat() cannot split. Every
-  ## estimate is non-zero, so the estimates give the 12 names.
+  ## '0.50000E-01-0.50000E-01', which parse.txtmat() cannot split; it is read
+  ## by its fields (#265). Every estimate is non-zero, so the estimates, the
+  ## fallback where the echo cannot be read, would give the same 12 names.
   data <- issue214_echo_data()
   mc <- call('remlf90', fixed = quote(cbind(y1, y2, y3) ~ 1),
              random = ~ fam, data = quote(data))
@@ -252,8 +253,8 @@ test_that("an echo of the initial residual that cannot be parsed falls back to t
   out <- readLines(file.path(testdata, 'issue214_echo_ai.log'))
   at <- grep('Residual (co)variance Matrix', out, fixed = TRUE)
   expect_identical(out[at + 3L], '-0.50000E-01-0.50000E-01  2.0000    ')
-  ## the premise of this test: if parse.txtmat() learns to split it, this
-  ## fixture no longer exercises the fallback
+  ## splitting on blanks cannot read it: parse_results() reads it by its
+  ## fields (test-initial-residual-echo.R)
   expect_error(suppressWarnings(parse.txtmat(extract_block(at + 1L, out))))
   res <- NULL
   expect_warning(

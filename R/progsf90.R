@@ -877,10 +877,11 @@ parse_results <- function (solfile, effects, mf, reml.out, method, mcout) {
     initial <- lapply(effects[effect.type == 'random'], function(g) g$cov.ini)
     if (!is_hetres) {
       at <- grep('Residual (co)variance Matrix', reml.out, fixed = TRUE)
-      parse_echo <- function() parse.txtmat(extract_block(at + 1L, reml.out))
-      ## parse.txtmat() cannot split the echo where a negative value follows
-      ## another without a space between them (#214). A fit with traits=
-      ## stops there, as it did; any other falls back to the estimates.
+      parse_echo <- function()
+        parse_residual_echo(extract_block(at + 1L, reml.out), ntraits)
+      ## Read by its fields: the backend runs a negative value into the one
+      ## before it (#265). If the echo cannot be read, a fit with traits=
+      ## stops; any other falls back to the estimates (#214).
       residual.ini <- if (length(at) == 1L) {
         if (restricted) parse_echo()
         else tryCatch(suppressWarnings(parse_echo()), error = function(e) NULL)
@@ -1205,6 +1206,28 @@ pf90_default_heritability <- function (rglist, traits = NULL, quiet = FALSE) {
   }
   
   return(option.str)
+}
+
+
+## The backend's echo of the initial residual (co)variance matrix: Fortran
+## G12.5 fields with no blank between them, 20 to a line, a row of more
+## traits continuing on the next line. A negative value in E notation fills
+## its field and runs into the value before it, 0.50000E-01-0.50000E-01,
+## which splitting by blanks cannot read (#265). Such an echo is read field
+## by field, row by row; any other as before. A three-digit exponent is
+## printed without its E: 0.10000+101.
+parse_residual_echo <- function(x, ntraits) {
+  m <- tryCatch(suppressWarnings(parse.txtmat(x)), error = function(e) NULL)
+  if (identical(dim(m), rep(as.integer(ntraits), 2L)) && !anyNA(m)) return(m)
+  fields <- unlist(lapply(x, function(l) {
+    k <- seq_len(ceiling(nchar(l) / 12))
+    substring(l, 12L * k - 11L, 12L * k)
+  }))
+  fields <- sub('([0-9])([-+][0-9]{3})$', '\\1E\\2', trimws(fields))
+  if (length(fields) != ntraits^2)
+    stop('Could not read the echo of the initial residual (co)variance matrix.',
+         call. = FALSE)
+  matrix(suppressWarnings(as.numeric(fields)), ntraits, ntraits, byrow = TRUE)
 }
 
 
