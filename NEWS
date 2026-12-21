@@ -1,3 +1,14 @@
+* With no `var.ini`, a multi-trait `remlf90()` or `gibbsf90()` whose records
+observing every trait have a singular covariance (2 to k such records for k
+traits, or a trait that is constant or a linear combination of others in them)
+now stops with an error that says so, rather than one about a `var.ini` the
+user did not give: such data leave the likelihood of the residual covariance
+without a maximum, whatever the starting values. Calls that ran before, because
+two digits of that singular covariance happened to be positive definite, now
+stop too (their fits mostly ended void, #211); give `var.ini` to fit them from
+values of your own. A trait constant on those records only is no longer
+reported as constant (#297)
+
 * `remlf90()` with `traits` no longer stops with "Could not figure out square
 matrix dimensions" when BLUPF90+ prints two of the starting residual
 (co)variances run together, as it does for a negative value in E notation

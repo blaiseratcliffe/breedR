@@ -249,9 +249,9 @@ breedR.setOption <- function(...) {
 #' more significant digits (up to 15) as it needs to stay positive definite,
 #' by the criterion of \code{validate_variance()}. If
 #' none does, it is rounded to \code{digits} as before, and refused as not a
-#' SPD matrix. A matrix that is not positive definite before rounding, as for
-#' traits that are linearly dependent in the data, is rounded to
-#' \code{digits}, with no search for more digits.
+#' SPD matrix. A matrix built with \code{cor.trait} that is not positive
+#' definite before rounding is rounded to \code{digits}, with no search for
+#' more digits.
 #' 
 #' \eqn{\psi(dim)} is intended to model correlated random effects within
 #' traits, and only has an effect when \code{dim} > 1.
@@ -270,6 +270,13 @@ breedR.setOption <- function(...) {
 #' \code{random} none of whose levels has records of both (see Initial
 #' variances in \code{?remlf90}). To hold any other covariance at zero, pass
 #' \code{var.ini} with an exact zero in that cell.
+#' 
+#' When two or more records observe every trait but their covariance matrix is
+#' singular, as with 2 to k such records for k traits, or with a trait that is
+#' constant or a linear combination of others in them, the function stops with
+#' an error: such data leave the likelihood of the residual covariance without
+#' a maximum, whatever the starting values. Remove a trait, or give
+#' \code{var.ini} to start from values of your own.
 #' 
 #' If any column in \code{x} is constant (i.e. empirical variance of 0) then the
 #' function stops. It is better to remove this trait from the analysis. It also
@@ -302,7 +309,25 @@ default_initial_variance <-
   ## Empirical half-variances of each trait
   halfvar <- stats::var(x, na.rm = TRUE)/2
   ## Undefined with fewer than two records observing every trait (#71)
-  if (anyNA(halfvar)) halfvar <- pairwise_halfvar(x, digits)
+  if (anyNA(halfvar)) {
+    halfvar <- pairwise_halfvar(x, digits)
+  } else if (!is_positive_definite(halfvar) &&
+             all(apply(x, 2L, stats::var, na.rm = TRUE) > 0)) {
+    ## Singular with 2 to k of them for k traits, or with a trait that is a
+    ## linear combination of others in them: such data leave the likelihood
+    ## of the residual covariance without a maximum, whatever the start (#297).
+    ## A trait constant on all its records is reported below, as before.
+    n <- sum(stats::complete.cases(x))
+    stop('Could not build the default initial variances: the covariance ',
+         'matrix of the ', n, ' records that observe all ', ncol(x),
+         ' traits is singular (',
+         if (n <= ncol(x)) paste('fewer than', ncol(x) + 1L, 'such records')
+         else 'a trait is constant or a linear combination of others in them',
+         '). Such data do not identify the residual covariance of the traits ',
+         'whatever the starting values. Remove a trait, or give var.ini (and ',
+         'the var.ini of each component) to start from values of your own.',
+         call. = FALSE)
+  }
   
   ## Check for degenerate variances
   if (any(idx <- which(diag(halfvar) == 0))) {
@@ -339,9 +364,11 @@ default_initial_variance <-
   ## rounding made singular whatever the sign of its round-off (#289). A
   ## matrix that is not positive definite even then is rounded to `digits`
   ## as before, and refused by validate_variance(). One that is not positive
-  ## definite before rounding, as for traits linearly dependent in the data,
-  ## is rounded to `digits` with no search, and validate_variance() judges
-  ## it: rounding noise could make some number of digits pass (#289).
+  ## definite before rounding, which now comes only from cor.trait or
+  ## cor.effect (a singular covariance of the data stops above, #297), is
+  ## rounded to `digits` with
+  ## no search, and validate_variance() judges it: rounding noise could make
+  ## some number of digits pass (#289).
   if (!is.null(digits)) {
     rounded <- signif(sigma, digits)
     for (d in if (is_positive_definite(sigma))

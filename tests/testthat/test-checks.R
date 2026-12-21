@@ -1170,13 +1170,13 @@ test_that('default initial variances that work today are unchanged (#71)', {
                      listwise(x, d))
 
   ## Two complete records for three traits: a finite, singular listwise
-  ## estimate, which still fails as before
+  ## estimate, from which no default is built (#297)
   x2 <- cbind(c(1, 2, 3, NA, NA), c(2, 1, NA, 4, NA), c(5, 7, NA, NA, 1))
-  for (d in 1:2) {
-    v <- default_initial_variance(x2, dim = d, cor.effect = 0.1, digits = 2)
-    expect_identical(v, listwise(x2, d))
-    expect_error(validate_variance(v), 'must be a SPD matrix')
-  }
+  expect_identical(sum(stats::complete.cases(x2)), 2L)
+  for (d in 1:2)
+    expect_error(default_initial_variance(x2, dim = d, cor.effect = 0.1,
+                                          digits = 2),
+                 'Could not build the default initial variances')
 })
 
 test_that('The variance checker check.var_ini() works as expected', {

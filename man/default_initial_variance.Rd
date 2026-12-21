@@ -53,9 +53,9 @@ a positive definite matrix indefinite or singular: it then keeps as many
 more significant digits (up to 15) as it needs to stay positive definite,
 by the criterion of \code{validate_variance()}. If
 none does, it is rounded to \code{digits} as before, and refused as not a
-SPD matrix. A matrix that is not positive definite before rounding, as for
-traits that are linearly dependent in the data, is rounded to
-\code{digits}, with no search for more digits.
+SPD matrix. A matrix built with \code{cor.trait} that is not positive
+definite before rounding is rounded to \code{digits}, with no search for
+more digits.
 
 \eqn{\psi(dim)} is intended to model correlated random effects within
 traits, and only has an effect when \code{dim} > 1.
@@ -74,6 +74,13 @@ covariance of two traits in a term of
 \code{random} none of whose levels has records of both (see Initial
 variances in \code{?remlf90}). To hold any other covariance at zero, pass
 \code{var.ini} with an exact zero in that cell.
+
+When two or more records observe every trait but their covariance matrix is
+singular, as with 2 to k such records for k traits, or with a trait that is
+constant or a linear combination of others in them, the function stops with
+an error: such data leave the likelihood of the residual covariance without
+a maximum, whatever the starting values. Remove a trait, or give
+\code{var.ini} to start from values of your own.
 
 If any column in \code{x} is constant (i.e. empirical variance of 0) then the
 function stops. It is better to remove this trait from the analysis. It also
