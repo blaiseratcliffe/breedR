@@ -1,3 +1,20 @@
+* In a multi-trait `gibbsf90()` run, a term of `random` none of whose levels has
+records of two of the traits, such as a block nested in the sites of a
+sites-as-traits model, now starts its covariance of those traits at an exact 0
+by default, as in `remlf90()` since #213, and gibbsf90+ holds it there: it is
+not sampled, and `samples` has no column for it, so the columns after it move.
+With the non-zero default it was sampled from no information: with `prior` its
+sampled correlations stayed near the prior's 0.1, and without one they drifted
+toward a singular matrix. Results change, not only starting values: with
+`prior` the posterior of that term's variances moves a little (medians 4% to
+12% higher in the issue's example) and the other components and the solutions
+of the levels' own traits do not; without `prior` the variances of such a term
+can mix worse and may not settle (as in the issue's example), so give a
+`prior`. With `fixed_var` the zero is the value held. A non-zero value given in
+`var.ini` for such a covariance, or for the residual covariance of two traits
+that no record observes together, is kept and sampled (held under
+`fixed_var`), now with a warning naming the traits (and the term), as
+`remlf90()` gives. Genetic, spatial and generic effects are not affected (#290)
 * `remlf90()` now warns of two kinds of AI-REML fit that it returned as
 ordinary ones, and keeps their values. A residual variance of any trait, or
 an inverse AI matrix, of exactly 0 makes the fit void: its variance

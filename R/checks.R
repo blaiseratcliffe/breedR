@@ -70,10 +70,10 @@ check_var.ini <- function (x, random, response, traits = NULL,
       x$residuals <- pairwise_halfvar(as.matrix(response), digits = 2,
                                       zero = never)
     ## The covariance in a random term of two traits that share none of its
-    ## levels does not enter the likelihood either, and BLUPF90+ estimates
-    ## it from no information unless its initial value is 0 (#213). Start
-    ## it at an exact 0, as the residual one; bending keeps the result
-    ## positive definite.
+    ## levels does not enter the likelihood either, and the backend estimates
+    ## or samples it from no information unless its initial value is 0
+    ## (#213, #290). Start it at an exact 0, as the residual one; bending
+    ## keeps the result positive definite.
     if (!isTRUE(from_checkpoint) && !is.null(mf) &&
         identical(div_fun, quote(default_initial_variance))) {
       for (term in setdiff(random.terms, 'residuals')) {
@@ -172,8 +172,9 @@ var_ini_names <- function(nm, n, terms, others = NULL) {
 ## pairs (#214). The warning has class 'breedR_unestimable_residual', so that
 ## the fits of an AR rho grid, which share the residual matrix of the call
 ## that has already warned, can muffle it. The pairs are returned, invisibly,
-## as a two-column matrix of trait indices.
-warn_unestimable_residual <- function(residual, response) {
+## as a two-column matrix of trait indices. gibbsf90() passes gibbs = TRUE:
+## gibbsf90+ samples such a covariance (#290).
+warn_unestimable_residual <- function(residual, response, gibbs = FALSE) {
   response <- as.matrix(response)
   residual <- as.matrix(residual)
   never <- crossprod(!is.na(response)) == 0
@@ -185,10 +186,17 @@ warn_unestimable_residual <- function(residual, response) {
   if (is.null(tr)) tr <- paste('trait', seq_len(ncol(response)))
   msg <- paste0('No record observes both traits of ',
                 paste(tr[pairs[, 1L]], 'and', tr[pairs[, 2L]], collapse = ', '),
-                ', so their residual covariance cannot be estimated: the ',
-                'backend holds it at 0. Its initial value is not 0, so it is ',
-                'counted as a parameter in the AIC and in the df of logLik(). ',
-                'An initial value of 0 leaves it out.')
+                if (gibbs)
+                  paste0(', so their residual covariance cannot be estimated. ',
+                         'Its initial value is not 0, so gibbsf90+ samples it ',
+                         'from no information (with fixed_var, holds it at ',
+                         'that value). An initial value of 0 holds it at 0.')
+                else
+                  paste0(', so their residual covariance cannot be estimated: ',
+                         'the backend holds it at 0. Its initial value is not ',
+                         '0, so it is counted as a parameter in the AIC and in ',
+                         'the df of logLik(). An initial value of 0 leaves it ',
+                         'out.'))
   warning(structure(class = c('breedR_unestimable_residual', 'warning',
                               'condition'),
                     list(message = msg, call = NULL)))
@@ -213,8 +221,9 @@ unlinked_traits <- function(f, response) {
 ## Random terms whose initial covariance of two traits that share none of
 ## their levels is not 0: one warning per term, naming the pairs (#213). The
 ## warning has class 'breedR_unestimable_covariance', muffled in the fits of
-## an AR rho grid as the residual one is.
-warn_unestimable_covariance <- function(var.ini, mf, response) {
+## an AR rho grid as the residual one is. gibbsf90() passes gibbs = TRUE:
+## gibbsf90+ samples such a covariance (#290).
+warn_unestimable_covariance <- function(var.ini, mf, response, gibbs = FALSE) {
   response <- as.matrix(response)
   tt <- attr(attr(mf, 'terms'), 'term.types')
   tr <- colnames(response)
@@ -230,10 +239,15 @@ warn_unestimable_covariance <- function(var.ini, mf, response) {
                   "both traits of ",
                   paste(tr[pairs[, 1L]], 'and', tr[pairs[, 2L]], collapse = ', '),
                   ", so their covariance in '", term, "' cannot be ",
-                  "estimated. Its initial value is not 0, so the backend ",
-                  "estimates it from no information and counts it as a ",
-                  "parameter in the AIC and in the df of logLik(). An initial ",
-                  "value of 0 holds it at 0.")
+                  "estimated. Its initial value is not 0, so ",
+                  if (gibbs)
+                    paste0("gibbsf90+ samples it from no information (with ",
+                           "fixed_var, holds it at that value). ")
+                  else
+                    paste0("the backend estimates it from no information and ",
+                           "counts it as a parameter in the AIC and in the df ",
+                           "of logLik(). "),
+                  "An initial value of 0 holds it at 0.")
     warning(structure(class = c('breedR_unestimable_covariance', 'warning',
                                 'condition'),
                       list(message = msg, call = NULL)))
