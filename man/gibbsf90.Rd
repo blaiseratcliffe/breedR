@@ -183,6 +183,18 @@ The model is specified as for \code{\link{remlf90}}: see the
   'Details' of \code{\link{remlf90}} for the \code{fixed} formula, the
   elements of the \code{genetic}, \code{spatial} and \code{generic}
   components, and \code{var.ini}.
+
+  As in \code{\link{remlf90}}, by default the covariance of two traits in a
+  term of \code{random} none of whose levels has records of both, and the
+  residual covariance of two traits that no record observes together, start
+  at 0, and GIBBSF90+ holds them there: they are not sampled, and
+  \code{samples} has no column for them. With \code{prior} the initial
+  matrices are also the prior's scale, and with \code{fixed_var} the values
+  held, so these zeros are both. A non-zero value given in \code{var.ini}
+  for such a covariance is kept, and sampled (held under \code{fixed_var}),
+  with a warning. Without \code{prior}, the variances of such a term can mix
+  slowly or not settle, since most of its levels have no record of most
+  traits; a prior helps.
 }
 \examples{
 \dontrun{

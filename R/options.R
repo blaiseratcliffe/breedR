@@ -263,9 +263,10 @@ breedR.setOption <- function(...) {
 #' a correlation of 0.1, and if the resulting matrix is not positive definite
 #' all correlations are shrunk toward zero by a common factor until it is. This
 #' is a starting value, which REML estimates. Two covariances that do not
-#' enter the likelihood are not taken from it: \code{remlf90()} starts them at
-#' an exact zero instead. They are the residual covariance of two traits that no
-#' record observes together, and the covariance of two traits in a term of
+#' enter the likelihood are not taken from it: \code{remlf90()} and
+#' \code{gibbsf90()} start them at an exact zero instead. They are the residual
+#' covariance of two traits that no record observes together, and the
+#' covariance of two traits in a term of
 #' \code{random} none of whose levels has records of both (see Initial
 #' variances in \code{?remlf90}). To hold any other covariance at zero, pass
 #' \code{var.ini} with an exact zero in that cell.
