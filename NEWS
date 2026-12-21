@@ -1,3 +1,11 @@
+* `remlf90()` with `traits` no longer stops with "Could not figure out square
+matrix dimensions" when BLUPF90+ prints two of the starting residual
+(co)variances run together, as it does for a negative value in E notation
+(such as -0.05) right after another value in E notation
+(`0.50000E-01-0.50000E-01`), which default starting values can give as well.
+Without `traits`, such a fit now names the rows of its inverse AI matrix when
+a residual covariance of traits no record observes together is estimated at
+0; they were left unnamed (#265)
 * In a multi-trait `gibbsf90()` run, a term of `random` none of whose levels has
 records of two of the traits, such as a block nested in the sites of a
 sites-as-traits model, now starts its covariance of those traits at an exact 0

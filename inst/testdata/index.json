@@ -288,5 +288,45 @@
     "n_rounds": 376,
     "converged": "TRUE",
     "notes": "Issue #211, case B in a competition model, whose genetic component is a 2 x 2 matrix (direct, competition) for one trait. Data: globulus trees of the first two blocks (bl 1 and 2, 137 records). Model phe_X ~ 1 + genetic competition (pedigree globulus[, 1:3], id 'self', coord (x, y), competition_decay 1), default initial variances; OPTION maxrounds 400, sol se, method VCE. 376 rounds, every one bent, convergence= 9.998e-13 below the criterion and below the limit of rounds; residual variance 0.0036664, falling from round to round. TRIMMED: rounds 2 to 373 are cut from the log (one contiguous block of lines); every other line, the Final Estimates included, is byte-identical to the capture. Captured 2026-12-21. Binary SHA-256 e446871e91d40eca0a24a48130da270dafdba83a1a12788b24c22eeb98b929e5 (Windows build)."
+  },
+  {
+    "file_name": "issue265_traits_ai.log",
+    "solutions_file": "issue265_traits_ai.sol",
+    "program": "BLUPF90+ 2.73",
+    "data_type": "log",
+    "n_traits": 3,
+    "n_effects": 2,
+    "n_parameters": 7,
+    "n_records": 300,
+    "n_random_effects": 1,
+    "n_rounds": 8,
+    "converged": "TRUE",
+    "notes": "Issue #265: the backend's echo of the initial residual runs a negative value in E notation into the one before it ('  1.0000     0.50000E-01-0.50000E-01'). Data: issue265_data() in test-initial-residual-echo.R (set.seed(2); 30 families, 300 records, y1 and y2 with a family effect, y3 without). Model cbind(y1, y2, y3) ~ 1 + random fam with traits = list(fam = c('y1', 'y2')), initial fam diag(0.5, 3), residual 1 on the diagonal, 0.05 for y1-y2 and -0.05 for y1-y3; OPTION sol se, method VCE. issue265_traits_ai.par is the parameter file breedR wrote for it. # free parameters= 7. Captured 2026-12-21. Binary SHA-256 e446871e91d40eca0a24a48130da270dafdba83a1a12788b24c22eeb98b929e5 (Windows build)."
+  },
+  {
+    "file_name": "issue265_rows_ai.log",
+    "solutions_file": "issue265_rows_ai.sol",
+    "program": "BLUPF90+ 2.73",
+    "data_type": "log",
+    "n_traits": 3,
+    "n_effects": 2,
+    "n_parameters": 8,
+    "n_records": 300,
+    "n_random_effects": 1,
+    "n_rounds": 7,
+    "converged": "TRUE",
+    "notes": "Issue #265: every row of the backend's echo of the initial residual runs its values together (' 0.80000E-01-0.20000E-01-0.20000E-01'). Data: issue265_data(0.3) in test-initial-residual-echo.R (the data of issue265_traits_ai, every trait times 0.3). Model cbind(y1, y2, y3) ~ 1 + random fam with traits = list(fam = c('y1', 'y2')), initial fam diag(0.04, 3), residual 0.08 on the diagonal and -0.02 off it; OPTION sol se, method VCE. issue265_rows_ai.par is the parameter file breedR wrote for it. # free parameters= 8. Captured 2026-12-21. Binary SHA-256 e446871e91d40eca0a24a48130da270dafdba83a1a12788b24c22eeb98b929e5 (Windows build)."
+  },
+  {
+    "file_name": "issue265_echo_25traits.log",
+    "program": "BLUPF90+ 2.73",
+    "data_type": "log",
+    "n_traits": 25,
+    "n_effects": 2,
+    "n_records": 300,
+    "n_random_effects": 1,
+    "n_rounds": 1,
+    "converged": "NA",
+    "notes": "Issue #265: an excerpt of the output of a 25-trait fit, the echo of its initial residual (co)variance matrix with the two lines before it and the blank line after it. Each row of 25 values is printed as a line of 20 fields and a line of 5, every negative value run into the one before it. Data: set.seed(25); 20 families, 300 records, 25 traits rnorm(sd = 0.3). Model cbind(y1, ..., y25) ~ 1 + random fam, initial fam diag(0.01, 25), residual matrix(-0.001, 25, 25) with 0.05 on the diagonal (the parameter file's residual matrix); method 'em', OPTION maxrounds 1, so the fit is not converged: only the echo is kept. Captured 2026-12-21. Binary SHA-256 e446871e91d40eca0a24a48130da270dafdba83a1a12788b24c22eeb98b929e5 (Windows build)."
   }
 ]
