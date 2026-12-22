@@ -11,7 +11,10 @@
 #' that all downstream BLUPF90 programs consume.
 #'
 #' @param parfile path to a pre-written RENUMF90 parameter file. If provided,
-#'   all other arguments except \code{dir} are ignored.
+#'   all other arguments except \code{dir} are ignored. Do not name it
+#'   \file{renf90.par}, as the file that RENUMF90 writes: an earlier parameter
+#'   file in \code{dir} is then overwritten, and it is not noticed if RENUMF90
+#'   writes none.
 #' @param datafile path to the raw data file (space-separated, no header
 #'   unless \code{skip_header} is used).
 #' @param traits integer vector. Column positions of trait(s) in the data file.
@@ -104,14 +107,14 @@ renumf90 <- function(parfile = NULL,
   }
 
   # A parameter file left here by an earlier call must not pass for this call's.
-  # It is set aside, and put back unless RENUMF90 writes a new one. Not unlink()
+  # It is set aside, and put back unless this call succeeds. Not unlink()
   # on these paths: it takes the [ ] of a folder name for a wildcard.
   par_file <- file.path(dir, "renf90.par")
   if (par_name != basename(par_file) && file.exists(par_file)) {
     earlier <- tempfile("breedR_earlier_renf90_par_", tmpdir = dir)
-    written <- FALSE
+    succeeded <- FALSE
     on.exit(if (file.exists(earlier)) {
-      if (written) file.remove(earlier) else file.rename(earlier, par_file)
+      if (succeeded) file.remove(earlier) else file.rename(earlier, par_file)
     })
     if (!file.rename(par_file, earlier))
       stop("Could not set aside the earlier parameter file '", par_file, "'.",
@@ -128,10 +131,10 @@ renumf90 <- function(parfile = NULL,
          "input file, give that file with its full path: a file name alone is ",
          "looked for in 'dir', by default a new folder.\nOutput:\n",
          paste(utils::tail(renum_out, 20), collapse = "\n"), call. = FALSE)
-  written <- TRUE
 
   # Parse outputs
   result <- parse_renumf90(dir)
+  succeeded <- TRUE
   result$output <- renum_out
   result$dir <- dir
 
@@ -439,7 +442,16 @@ renum_md5 <- function(par_lines, dir) {
   ## FILE is followed by an empty line in a random effect without a pedigree
   files <- unique(files[!is.na(files) & nzchar(files)])
   full <- grepl("^([A-Za-z]:|[/\\\\])", files)
-  stats::setNames(tools::md5sum(ifelse(full, files, file.path(dir, files))), files)
+  paths <- ifelse(full, files, file.path(dir, files))
+  sums <- tools::md5sum(paths)
+  ## md5sum() gives NA for a missing file, but also for one that it cannot read,
+  ## which must not be taken for missing: a missing one is not checked later
+  unread <- paths[is.na(sums) & file.exists(paths)]
+  if (length(unread) > 0)
+    stop("The checksum of ", toString(paste0("'", unread, "'")), " could not be ",
+         "taken: the file exists but could not be read, for instance because ",
+         "another program has it open. Run the call again.", call. = FALSE)
+  stats::setNames(sums, files)
 }
 
 

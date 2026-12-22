@@ -414,6 +414,72 @@ test_that("an _XrefID file written after renumf90() is not checked, nor its repl
   expect_length(seen, 0L)
 })
 
+## Evaluate `expr` while the file of this name, if it exists, cannot be read for
+## its checksum: tools::md5sum() then gives NA, as for a file that is missing
+unreadable <- function(name, expr) {
+  real_md5sum <- tools::md5sum
+  local_mocked_bindings(
+    md5sum = function(files, ...) {
+      out <- real_md5sum(files, ...)
+      out[basename(files) == name] <- NA
+      out
+    }, .package = 'tools')
+  force(expr)
+}
+
+test_that("renumf90() stops when it cannot read a file for its checksum (#326)", {
+  src <- new_dir()
+  on.exit(unlink(src, recursive = TRUE))
+  snp <- file.path(src, 'geno.txt')
+  writeLines(c('1 012', '2 120', '3 201'), snp)
+  for (name in c('renf90.dat', 'renadd01.ped', 'geno.txt_XrefID')) {
+    d <- new_dir()
+    par_file <- file.path(d, 'renf90.par')
+    msg <- NULL
+    seen <- fits_of({
+      r1 <- from_data('y1', snp_file = snp, dir = d)
+      reml(r1)                       # its options stay in the file
+      before <- readLines(par_file)
+      files <- list.files(d, all.files = TRUE)
+      msg <- outcome(unreadable(name, from_data('y2', snp_file = snp, dir = d)))
+      again <- outcome(reml(r1))
+    })
+    expect_match(msg, paste0(name, "'"), fixed = TRUE, info = name)
+    expect_match(msg, 'could not be read', fixed = TRUE, info = name)
+    ## as after any call that fails: the earlier parameter file is back. The data
+    ## are those of the new call, so the earlier result is refused
+    expect_identical(readLines(par_file), before, info = name)
+    expect_identical(list.files(d, all.files = TRUE), files, info = name)
+    expect_match(again, "'renf90.dat'", fixed = TRUE, info = name)
+    expect_identical(dats(seen), list(dat_y1), info = name)
+    unlink(d, recursive = TRUE)
+  }
+})
+
+test_that("a file that is missing when renumf90() runs is skipped, one that cannot be read is not (#326)", {
+  src <- new_dir(); d <- new_dir()
+  on.exit(unlink(c(src, d), recursive = TRUE))
+  snp <- file.path(src, 'geno.txt')
+  xref <- paste0(snp, '_XrefID')
+  writeLines(c('1 012', '2 120', '3 201'), snp)
+  call <- function() from_data('y1', options = paste('SNP_file', snp), dir = d)
+  msg <- list()
+  fits_of({
+    msg$missing <- outcome(unreadable('geno.txt_XrefID', r <- call()))
+    writeLines(c('1 1', '2 2', '3 3'), xref)
+    msg$fit <- outcome(reml(r))
+    msg$unreadable <- outcome(unreadable('geno.txt_XrefID', call()))
+  })
+  expect_identical(msg$missing, 'no error')
+  expect_identical(msg$fit, 'no error')
+  expect_match(msg$unreadable, "geno.txt_XrefID'", fixed = TRUE)
+  expect_match(msg$unreadable, 'could not be read', fixed = TRUE)
+
+  ## reading a folder without the data is no error either
+  file.remove(file.path(d, 'renf90.dat'))
+  expect_identical(parse_renumf90(d)$md5[['renf90.dat']], NA_character_)
+})
+
 test_that("a result without checksums is fitted with a warning at each fit (#326)", {
   d <- new_dir()
   on.exit(unlink(d, recursive = TRUE))

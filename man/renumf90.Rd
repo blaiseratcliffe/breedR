@@ -24,7 +24,10 @@ renumf90(
 }
 \arguments{
 \item{parfile}{path to a pre-written RENUMF90 parameter file. If provided,
-all other arguments except \code{dir} are ignored.}
+all other arguments except \code{dir} are ignored. Do not name it
+\file{renf90.par}, as the file that RENUMF90 writes: an earlier parameter
+file in \code{dir} is then overwritten, and it is not noticed if RENUMF90
+writes none.}
 
 \item{datafile}{path to the raw data file (space-separated, no header
 unless \code{skip_header} is used).}
