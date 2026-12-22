@@ -1,8 +1,8 @@
 * `plot(fit, 'fullspatial')` and `model.matrix(fullgrid = TRUE)` of a splines
 effect fitted with `autofill = FALSE` use the rows and columns of the
-observations, as the fit did. They added the empty ones between them, and
-refused a trial with a position off the grid. A fit saved by an earlier version
-keeps the filled grid until it is refitted (#256)
+observations, as the fit did. They added the empty ones between them. A fit
+saved by an earlier version keeps the filled grid, and is refused if it has a
+position off the grid, until it is refitted (#256)
 * `gibbsf90()` and `gibbsf90_from_renum()` now stop with the program's message when
 gibbsf90+ ends before finishing its run. It exits normally after errors of its
 own, such as a `prior` of the wrong length, a `cat` that does not fit the data
