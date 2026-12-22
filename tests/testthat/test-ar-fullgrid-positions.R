@@ -58,6 +58,22 @@ test_that("evenly spaced lines and filled lines are where they were", {
   expect_full_grid(ar(gap_xy, TRUE), gap_xy, 1:12, 1:14)
 })
 
+test_that("the full grid reads autofill as the fit did, also where it is not a logical (#320)", {
+  for (autofill in list(0, 0L, 'FALSE', 'F')) {
+    expect_full_grid(ar(gap_x, autofill), gap_x, c(1:15, 18:30), 1:10)
+    expect_full_grid(ar(stray, autofill), stray, c(1:5, 5.5, 6:30), 1:10)
+  }
+  ## if() reads the code of a factor, so that the fit fills the empty lines
+  for (autofill in list(1, 'TRUE', factor('FALSE')))
+    expect_full_grid(ar(gap_x, autofill), gap_x, 1:30, 1:10)
+})
+
+test_that("a grid that does not say autofill is taken as evenly spaced", {
+  effect <- ar(gap_x, TRUE)
+  attr(effect, 'grid')$autofill <- NULL
+  expect_full_grid(effect, gap_x, 1:30, 1:10)
+})
+
 test_that("the full grids of splines and blocks effects are those of their trial", {
   at <- function(effect) attr(model.matrix(effect, fullgrid = TRUE), 'coordinates')
   expect_equal(at(breedr_splines(gap_x, autofill = FALSE)),
