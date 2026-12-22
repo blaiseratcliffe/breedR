@@ -3,14 +3,20 @@ context("A renumf90() result is fitted to the files its own call wrote (#326)")
 
 ## No program is run: base::system2() is mocked. The stand-in for RENUMF90
 ## writes a renf90.par that, as the real one, does not tell one trait, record or
-## pedigree from another, and none when an input file is not found. The stand-in
-## for the fitting programs keeps the lines of the files it would read.
+## pedigree from another, and none when an input file is not found. With OPTION
+## exit_47 it fails with half a file written, and with OPTION r_error R itself
+## stops. The stand-in for the fitting programs keeps the lines it would read.
 fake_renumf90 <- function(par) {
   after <- function(key) par[which(par == key) + 1L]
   ped <- after('FILE')
   snp <- after('SNP_FILE')
   for (f in c(after('DATAFILE'), ped, snp))
     if (!file.exists(f)) return(c(' RENUMF90 stand-in', paste0(' File is not found. file=', f)))
+  if ('OPTION r_error' %in% par) stop('stopped inside the run')
+  if ('OPTION exit_47' %in% par) {
+    writeLines('DATAFILE', 'renf90.par')
+    return(structure(' half way', status = 47L))
+  }
   out <- sprintf('renadd%02d.ped', seq_along(ped))
   d <- read.table(after('DATAFILE'))
   writeLines(c(
@@ -20,7 +26,8 @@ fake_renumf90 <- function(par) {
     ' 2         3 cross ', 'RANDOM_RESIDUAL VALUES', '   10.000    ',
     rbind(' RANDOM_GROUP', '     1', ' RANDOM_TYPE', ' add_an_upginb', ' FILE',
           paste0(out, '      '), '(CO)VARIANCES', '   5.0000    '),
-    if (length(snp)) paste('OPTION SNP_file', snp)), 'renf90.par')
+    if (length(snp)) paste('OPTION SNP_file', snp),
+    grep('^OPTION', par, value = TRUE)), 'renf90.par')
   writeLines(paste('', d[[as.integer(after('TRAITS'))]], d[[1]]), 'renf90.dat')
   file.copy(ped, out, overwrite = TRUE)
   if (length(snp)) writeLines(paste(d[[1]], d[[1]]), paste0(snp, '_XrefID'))
@@ -166,6 +173,77 @@ test_that("renumf90() stops when RENUMF90 writes no parameter file (#326)", {
   }
 })
 
+test_that("a failed call in a used 'dir' leaves the earlier result usable (#326)", {
+  src <- new_dir()
+  on.exit(unlink(src, recursive = TRUE))
+  inputs(src)
+  d_txt <- file.path(src, 'd.txt')
+  p_txt <- file.path(src, 'p.txt')
+  fails <- list(
+    'wrote no parameter file' = function(d) call_on(3, 'zz.txt', p_txt, dir = d),
+    'failed with exit code 47' = function(d) call_on(3, d_txt, p_txt, options = 'exit_47', dir = d),
+    'stopped inside the run' = function(d) call_on(3, d_txt, p_txt, options = 'r_error', dir = d))
+  bytes <- function(f) readBin(f, 'raw', file.size(f))
+  for (what in names(fails)) {
+    d <- new_dir()
+    par_file <- file.path(d, 'renf90.par')
+    msg <- NULL
+    seen <- fits_of({
+      r1 <- call_on(2, d_txt, p_txt, dir = d)
+      reml(r1)                       # its options stay in the file
+      before <- bytes(par_file)
+      files <- list.files(d, all.files = TRUE)
+      msg <- outcome(fails[[what]](d))
+      after <- if (file.exists(par_file)) bytes(par_file)
+      left <- setdiff(list.files(d, all.files = TRUE), files)
+      again <- outcome(reml(r1))
+    })
+    expect_match(msg, what, fixed = TRUE, info = what)
+    expect_identical(after, before, info = what)
+    expect_identical(left, character(0), info = what)      # nothing set aside
+    expect_identical(again, 'no error', info = what)
+    expect_identical(dats(seen), list(dat_y1, dat_y1), info = what)
+    unlink(d, recursive = TRUE)
+  }
+})
+
+test_that("a second call that succeeds leaves no earlier parameter file behind (#326)", {
+  d <- new_dir()
+  on.exit(unlink(d, recursive = TRUE))
+  fits_of({
+    from_data('y1', dir = d)
+    files <- list.files(d, all.files = TRUE)
+    r2 <- from_data('y2', options = 'maxrounds 3', dir = d)
+  })
+  expect_identical(list.files(d, all.files = TRUE), files)
+  expect_identical(tail(readLines(file.path(d, 'renf90.par')), 1), 'OPTION maxrounds 3')
+})
+
+test_that("wildcard characters in the name of 'dir' do not reach other folders (#326)", {
+  base <- new_dir()
+  on.exit(unlink(base, recursive = TRUE))
+  ## as patterns, these match the folders beside them
+  beside <- c('run[1]' = 'run1', 'site [abc]' = 'site a')
+  for (wild in names(beside)) {
+    d <- file.path(base, wild)
+    msg <- NULL
+    seen <- fits_of({
+      r1 <- from_data('y1', dir = file.path(base, beside[[wild]]))
+      rw <- from_data('y2', dir = d)
+      files <- list.files(d, 'par')
+      again <- outcome(reml(r1))
+      ## the file of the folder itself is not taken for that of a call that fails
+      from_data('y1', dir = file.path(base, beside[[wild]]))
+      msg <- outcome(call_on(2, 'zz.txt', character(0), dir = d))
+      reml(rw)
+    })
+    expect_identical(again, 'no error', info = wild)
+    expect_match(msg, 'wrote no parameter file', fixed = TRUE, info = wild)
+    expect_identical(list.files(d, 'par'), files, info = wild)
+    expect_identical(dats(seen), list(dat_y1, dat_y2), info = wild)
+  }
+})
+
 test_that("a result whose data or pedigree another call in its 'dir' replaced is refused (#326)", {
   other <- list(
     data = function(d) from_data('y2', dir = d),
@@ -303,6 +381,37 @@ test_that("a result whose _XrefID file another call replaced is refused (#326)",
   expect_match(msg, "'geno.txt_XrefID'", fixed = TRUE)
   expect_length(seen, 1L)
   unlink(d, recursive = TRUE)
+})
+
+test_that("an _XrefID file written after renumf90() is not checked, nor its replacement noticed (#326)", {
+  ## The SNP file is named in an OPTION line, so RENUMF90 writes no _XrefID file;
+  ## the user does, from the renumbered codes
+  src <- new_dir(); d <- new_dir()
+  on.exit(unlink(c(src, d), recursive = TRUE))
+  snp <- file.path(src, 'geno.txt')
+  xref <- paste0(snp, '_XrefID')
+  writeLines(c('1 012', '2 120', '3 201'), snp)
+  msg <- list()
+  expect_silent(seen <- fits_of({
+    r <- from_data('y1', options = paste('SNP_file', snp), dir = d)
+    expect_false(file.exists(xref))
+    for (lines in list(c('1 1', '2 2', '3 3'), c('2 2', '3 3'))) {
+      writeLines(lines, xref)
+      for (f in list(reml, gibbs)) msg <- c(msg, outcome(f(r)))
+    }
+  }))
+  expect_identical(msg, rep(list('no error'), 4L))
+  expect_identical(dats(seen), rep(list(dat_y1), 4L))
+
+  ## one that was there when renumf90() ran has a checksum, and must stay
+  msg <- NULL
+  seen <- fits_of({
+    r <- from_data('y1', options = paste('SNP_file', snp), dir = d)
+    unlink(xref)
+    msg <- outcome(reml(r))
+  })
+  expect_match(msg, 'geno.txt_XrefID', fixed = TRUE)
+  expect_length(seen, 0L)
 })
 
 test_that("a result without checksums is fitted with a warning at each fit (#326)", {

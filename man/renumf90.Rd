@@ -75,13 +75,15 @@ renumbering (or NULL).}
 new folder under \code{tempdir()} for each call. Input files given
 without their full path, here or in \code{parfile}, are looked for in
 \code{dir}. The call stops if RENUMF90 writes no parameter file, as when it
-does not find an input file.}
+does not find an input file; an earlier result in \code{dir} can still be
+fitted after that, unless its files changed.}
 }
 \value{
 A list with paths to output files and parsed statistics. Its component
   \code{md5} holds the checksums of the data and pedigree files, and of the
   \file{_XrefID} file that RENUMF90 writes beside a SNP file, by which a later
-  fit recognises them.
+  fit recognises them. It is \code{NA} for a file that did not exist, which is
+  then not checked.
 }
 \description{
 Runs the RENUMF90 program to renumber data, validate pedigrees, compute

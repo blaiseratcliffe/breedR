@@ -15,11 +15,15 @@ Without `dir`, each `renumf90()` or `renumf90_from_data()` call now works in a n
 folder under `tempdir()`. The result also keeps checksums (`md5`) of its data and
 pedigree files and of the `_XrefID` file beside a SNP file, and is refused if one
 of them has changed, also when it was edited by hand. The SNP file itself is not
-checked. A result without checksums, saved by an earlier version or made by hand,
-is fitted with a warning. Input files in `tempdir()` must now be given with their
-full path, unless `dir = tempdir()` is given: `renumf90()` stops when RENUMF90
-writes no parameter file, as when it does not find an input file, where it
-returned a result without files, or an earlier call's (#326)
+checked, nor is a file that did not exist when `renumf90()` ran, such as an
+`_XrefID` file written afterwards for a SNP file named in an `OPTION` line: a
+later replacement of it is not noticed. A result without checksums, saved by an
+earlier version or made by hand, is fitted with a warning. Input files in
+`tempdir()` must now be given with their full path, unless `dir = tempdir()` is
+given: `renumf90()` stops when RENUMF90 writes no parameter file, as when it does
+not find an input file, where it returned a result without files, or an earlier
+call's. An earlier result in the same `dir` can still be fitted after such a call
+(#326)
 * `remlf90_from_renum()`, `gibbsf90_from_renum()` and `validate_prediction()` now
 run under the options given to `renumf90()` and their own only. They also ran
 under those of every earlier call on the same `renumf90()` result, which won

@@ -48,11 +48,13 @@
 #'   new folder under \code{tempdir()} for each call. Input files given
 #'   without their full path, here or in \code{parfile}, are looked for in
 #'   \code{dir}. The call stops if RENUMF90 writes no parameter file, as when it
-#'   does not find an input file.
+#'   does not find an input file; an earlier result in \code{dir} can still be
+#'   fitted after that, unless its files changed.
 #' @return A list with paths to output files and parsed statistics. Its component
 #'   \code{md5} holds the checksums of the data and pedigree files, and of the
 #'   \file{_XrefID} file that RENUMF90 writes beside a SNP file, by which a later
-#'   fit recognises them.
+#'   fit recognises them. It is \code{NA} for a file that did not exist, which is
+#'   then not checked.
 #' @export
 renumf90 <- function(parfile = NULL,
                      datafile = NULL,
@@ -101,9 +103,20 @@ renumf90 <- function(parfile = NULL,
     writeLines(par_content, file.path(dir, par_name))
   }
 
-  # A parameter file left here by an earlier call is not this call's
+  # A parameter file left here by an earlier call must not pass for this call's.
+  # It is set aside, and put back unless RENUMF90 writes a new one. Not unlink()
+  # on these paths: it takes the [ ] of a folder name for a wildcard.
   par_file <- file.path(dir, "renf90.par")
-  if (par_name != basename(par_file)) unlink(par_file)
+  if (par_name != basename(par_file) && file.exists(par_file)) {
+    earlier <- tempfile("breedR_earlier_renf90_par_", tmpdir = dir)
+    written <- FALSE
+    on.exit(if (file.exists(earlier)) {
+      if (written) file.remove(earlier) else file.rename(earlier, par_file)
+    })
+    if (!file.rename(par_file, earlier))
+      stop("Could not set aside the earlier parameter file '", par_file, "'.",
+           call. = FALSE)
+  }
 
   # Run RENUMF90
   renum_out <- run_renumf90(dir, bin_path, par_name)
@@ -115,6 +128,7 @@ renumf90 <- function(parfile = NULL,
          "input file, give that file with its full path: a file name alone is ",
          "looked for in 'dir', by default a new folder.\nOutput:\n",
          paste(utils::tail(renum_out, 20), collapse = "\n"), call. = FALSE)
+  written <- TRUE
 
   # Parse outputs
   result <- parse_renumf90(dir)
@@ -397,8 +411,10 @@ renum_parameters <- function(renum) {
     return(par_lines)
   }
   now <- renum_md5(par_lines, renum$dir)
-  ## paste(): a file that is missing has a checksum of NA
-  changed <- names(now)[paste(now) != paste(renum$md5[names(now)])]
+  own <- renum$md5[names(now)]
+  ## NA: no such file. One that was not there when renumf90() ran is the user's,
+  ## as the _XrefID file of a SNP file named in an OPTION line, and is not checked
+  changed <- names(now)[!is.na(own) & (is.na(now) | now != own)]
   if (length(changed) > 0)
     stop("The renumf90() result in '", renum$dir, "' does not have its own files ",
          "any more: ", toString(paste0("'", changed, "'")), " was edited or ",
@@ -449,8 +465,11 @@ renum_md5 <- function(par_lines, dir) {
 #' beside a SNP file, are not those that RENUMF90 wrote for \code{renum}: they
 #' were edited or removed, or another \code{renumf90()} call in the same
 #' \code{dir}, or with the same SNP file, replaced them. The SNP file itself is
-#' not checked. A \code{renum} without checksums (component \code{md5}), saved by
-#' an earlier version of breedR or made by hand, is fitted with a warning.
+#' not checked, nor is a file that did not exist when \code{renumf90()} ran, such
+#' as the \file{_XrefID} file that a user writes afterwards for a SNP file named
+#' in an \code{OPTION} line: a later replacement of it is not noticed. A
+#' \code{renum} without checksums (component \code{md5}), saved by an earlier
+#' version of breedR or made by hand, is fitted with a warning.
 #'
 #' @param renum output from \code{\link{renumf90}}.
 #' @param method either 'ai' or 'em'.
