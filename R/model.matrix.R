@@ -23,7 +23,8 @@ model.matrix.splines <- function(object, fullgrid = FALSE, ...) {
   if (!fullgrid) return(model.matrix.breedr_effect(object))
   
   coord <- coordinates(object)
-  obs.loc <- loc_grid(coord, autofill = TRUE)
+  ## The lines of the fit's own grid: gaps are filled only if it filled them
+  obs.loc <- loc_grid(coord, autofill = attr(object$knots, 'autofill'))
   grid <- expand.grid(obs.loc, KEEP.OUT.ATTRS = FALSE)
   
   inc.mat <- bispline_incidence(object$knots,

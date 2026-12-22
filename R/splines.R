@@ -140,7 +140,7 @@ distribute_knots_uniformgrid <- function (coordinates, n.knots, autofill) {
   ans <- structure(knots,
                    strategy = 'uniformgrid',
                    n.knots = n.knots,
-                   autofill = TRUE)
+                   autofill = autofill)
   
   return(ans)
 }

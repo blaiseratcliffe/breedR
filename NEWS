@@ -1,3 +1,8 @@
+* `plot(fit, 'fullspatial')` and `model.matrix(fullgrid = TRUE)` of a splines
+effect fitted with `autofill = FALSE` use the rows and columns of the
+observations, as the fit did. They added the empty ones between them. A fit
+saved by an earlier version keeps the filled grid, and is refused if it has a
+position off the grid, until it is refitted (#256)
 * `gibbsf90()` and `gibbsf90_from_renum()` now stop with the program's message when
 gibbsf90+ ends before finishing its run. It exits normally after errors of its
 own, such as a `prior` of the wrong length, a `cat` that does not fit the data
@@ -299,10 +304,7 @@ with "There is a hole ..." or "factor level ... is duplicated". A grid that
 would need more than max(1e4, 100 times the number of positions) lines along a
 coordinate is now refused, as are very small spacings at very large
 coordinates, such as x = 1e7 + 0.3 + 0.05 * (0:29); other grids are built as
-before. `autofill = FALSE` is unchanged, except that `plot(fit, 'fullspatial')`
-of a splines fit with `autofill = FALSE` and a position off the grid is now
-refused, because `model.matrix()` rebuilds the splines grid with
-`autofill = TRUE`; the fit itself is unchanged
+before. `autofill = FALSE` is unchanged
 * A pedigree given to `remlf90()` or `gibbsf90()` as a `pedigree` object, from
 `pedigreemm::pedigree()`, with a label that is not a whole number, such as 3.5,
 is now refused, and the message names the label, as for a pedigree given as a
