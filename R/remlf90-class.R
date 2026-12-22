@@ -483,6 +483,10 @@
 #'   See \code{\link{extractors}} for the list of these functions and what
 #'   each of them returns.
 #'
+#'   Printing it shows a description of the model, the formula, the data, the
+#'   fit measures, the parameters of the spatial component and the variance
+#'   components; \code{summary()} gives the rest.
+#'
 #'   Among its components, \code{funvars} holds the functions of (co)variances
 #'   requested through \code{OPTION se_covar_function} (see
 #'   \code{\link{var_functions}}), and is a matrix with one column per requested
@@ -2319,6 +2323,60 @@ residuals.remlf90 <- function (object, ...) {
   model.response(object$mf) - fitted(object)
 }
 
+## One sentence that describes a fitted model: its random effects by their kind,
+## read from the classes of the effects, its traits when there are several, the
+## REML method, and the program that fit it when the fit holds it (#226)
+model_description <- function(object) {
+  ## a trait without a name (an expression in cbind()) goes by its number
+  response <- as.matrix(model.response(object$mf))
+  traits <- colnames(response)
+  if (is.null(traits)) traits <- character(ncol(response))
+  traits <- ifelse(nzchar(traits), traits, seq_along(traits))
+
+  describe_group <- function(nm) {
+    group <- object$effects[[nm]]
+    is_a <- function(cl) any(vapply(group$effects, inherits, TRUE, cl))
+    kind <-
+      if (is_a('additive_genetic_competition'))
+        'additive genetic direct and competition effects'
+      else if (is_a('additive_genetic_animal')) 'additive genetic effect'
+      else if (is_a('permanent_environmental_competition'))
+        'permanent environmental competition effect'
+      else if (is_a('ar')) 'spatial AR effect'
+      else if (is_a('splines')) 'spatial splines effect'
+      else if (is_a('blocks')) 'spatial blocks effect'
+      else if (is_a('generic')) paste('generic effect', nm)
+      else paste('random effect', nm)
+    ## the traits the argument `traits` restricts the effect to
+    active <- group$trait.active
+    if (is.null(active) || all(active)) return(kind)
+    paste(kind, 'on', paste(traits[active], collapse = ', '))
+  }
+
+  random <- names(object$effects)[
+    vapply(object$effects, effect_type, '') == 'random']
+  items <- c(if (length(random)) vapply(random, describe_group, '')
+             else 'fixed effects only',
+             if (!is.null(object$hetres)) 'heterogeneous residual variances')
+  n <- length(items)
+  if (n > 1L)
+    items <- paste(paste(items[-n], collapse = ', '), 'and', items[n])
+
+  version <- object$reml$version
+  has_version <- length(version) == 1L && !is.na(version) && nzchar(version)
+  how <- c(if (!is.null(object$method))
+             paste('by', c(ai = 'AI-REML', em = 'EM-REML')[[object$method]]),
+           if (has_version) paste('with', version))
+
+  paste0(if (length(traits) > 1L)
+           paste0('Multi-trait (', paste(traits, collapse = ', '), ') linear')
+         else 'Linear',
+         if (length(random)) ' mixed',
+         ' model with ', items,
+         if (length(how)) paste(c(', fit', how), collapse = ' '))
+}
+
+
 #' @rdname extractors
 #' @method summary remlf90
 #' @importFrom stats logLik AIC BIC
@@ -2333,16 +2391,13 @@ summary.remlf90 <- function(object, ...) {
   } 
   
   # Literal description of the model
-  effects <- paste(names(object$components), sep=' and ')
-  title <- paste('Linear Mixed Model with', 
-                 paste(effects, collapse = ' and '), 
-                 ifelse(length(effects)==1, 'effect', 'effects'), 
-                 'fit by', object$reml$version)
+  title <- model_description(object)
   
   # Formula
   fml.spec <- names(object$components)[unlist(object$components)]
-  fml <- paste(c(deparse(attr(object$mf, 'terms')), fml.spec),
-               collapse = ' + ')
+  # deparse() breaks a long formula into several lines
+  fml <- paste(trimws(deparse(attr(object$mf, 'terms'))), collapse = ' ')
+  fml <- paste(c(fml, fml.spec), collapse = ' + ')
   
   # Coefficients
   # TODO: How to avoid showing the unused levels
@@ -2391,7 +2446,30 @@ summary.remlf90 <- function(object, ...) {
 
 
 
-## This is modeled a bit after  print.summary.lm :
+## The variance components of a summary, with the notes needed to read them:
+## printed by both print methods below
+print_variance_components <- function(x, digits, ...) {
+  cat("\nVariance components:\n")
+  print(x$var, quote = FALSE, digits = digits, ...)
+  if (has_trait_restrictions(x$effects)) {
+    omitted <- vapply(names(x$effects), function(nm) {
+      active <- x$effects[[nm]]$trait.active
+      if (is.null(active)) return('')
+      paste0(nm, ' on ', paste(names(active)[!active], collapse = ', '))
+    }, '')
+    cat('\nAbsent random effects: ', paste(omitted[nzchar(omitted)], collapse = '; '),
+        '.\nNA for these combinations means not fitted.\n', sep = '')
+  }
+  
+  ## heterogeneous residual variances replace the Residual row above
+  if (!is.null(x$hetres)) {
+    cat("\nResidual variance model: log(var(e)) = a0 + a1*X1 + ...\n")
+    print(x$hetres, digits = digits, ...)
+  }
+}
+
+
+## A short description of the fit; summary() gives the rest (#184)
 #' @method print remlf90
 #' @export
 print.remlf90 <- function(x, digits = max(3, getOption("digits") - 3), ...) {
@@ -2403,25 +2481,27 @@ print.remlf90 <- function(x, digits = max(3, getOption("digits") - 3), ...) {
     return(print(breedR.qstat(x)))
   } 
   
-  cat(x$model.description, '\n')
-  if(!is.null(x$call$formula))
-    cat("Formula:", x$formula,"\n")
+  s <- summary(x)
+  cat(s$model.description, '\n')
+  cat("Formula:", s$formula,"\n")
   if(!is.null(x$call$data))
     cat("   Data:", deparse(x$call$data),"\n")
   if(!is.null(x$call$subset))
     cat(" Subset:", x$call$subset,"\n")
-  print(x$model.fit, digits = digits)
+  print(s$model.fit, digits = digits)
   
-  if( x$components$spatial & !is.null(x$spatial$name)) {
-    switch(x$spatial$name,
-           AR = cat(paste("\nAutoregressive parameters for rows and columns: (",
-                          paste(x$spatial$model$param, collapse = ', '),
-                          ")\n", sep = '')),
-           splines = cat(paste("\nNumber of inner knots for rows and columns: (",
-                               paste(x$spatial$model$param, collapse =', '),
-                               ")\n", sep = ''))
-    )
+  ## only the spatial component has parameters
+  parl <- Filter(length, get_param.remlf90(x))
+  if (length(parl)) {
+    cat("\nParameters of special components:\n")
+    for (comp.nm in names(parl))
+      for (par.nm in names(parl[[comp.nm]]))
+        cat(comp.nm, ': ', par.nm, ': ',
+            paste(parl[[comp.nm]][[par.nm]], collapse = ' '), '\n', sep = '')
   }
+  
+  print_variance_components(s, digits = digits, ...)
+  cat("\nFixed effects and further details: summary()\n")
   
   invisible(x)
 }
@@ -2474,7 +2554,7 @@ print.summary.remlf90 <- function(x, digits = max(3, getOption("digits") - 3),
                                   correlation = TRUE, symbolic.cor = FALSE,
                                   signif.stars = getOption("show.signif.stars"), ...) {
   
-  # cat(x$model.description, '\n')
+  cat(x$model.description, '\n')
   if(!is.null(x$formula))
     cat("Formula:", x$formula,"\n")
   if(!is.null(x$call$data))
@@ -2499,23 +2579,7 @@ print.summary.remlf90 <- function(x, digits = max(3, getOption("digits") - 3),
   }
   cat("\n")
 
-  cat("\nVariance components:\n")
-  print(x$var, quote = FALSE, digits = digits, ...)
-  if (has_trait_restrictions(x$effects)) {
-    omitted <- vapply(names(x$effects), function(nm) {
-      active <- x$effects[[nm]]$trait.active
-      if (is.null(active)) return('')
-      paste0(nm, ' on ', paste(names(active)[!active], collapse = ', '))
-    }, '')
-    cat('\nAbsent random effects: ', paste(omitted[nzchar(omitted)], collapse = '; '),
-        '.\nNA for these combinations means not fitted.\n', sep = '')
-  }
-  
-  ## heterogeneous residual variances replace the Residual row above
-  if (!is.null(x$hetres)) {
-    cat("\nResidual variance model: log(var(e)) = a0 + a1*X1 + ...\n")
-    print(x$hetres, digits = digits, ...)
-  }
+  print_variance_components(x, digits = digits, ...)
 
   if (length(x$funvars)) {
     cat("\nFunctions of variance components:\n")

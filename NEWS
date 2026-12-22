@@ -1,3 +1,12 @@
+* Printing a fitted model shows a description of the model, its formula, data,
+fit measures, the parameters of its spatial component and its variance
+components, and points to `summary()` for the rest; it showed only the name of
+the data and `NULL`. `summary()` also shows a long formula on one line, without
+the stray ` + ` it had where the formula wrapped (#184)
+* `summary()` describes the model by the random effects it has, its traits, the
+REML method and the program that fit it (`model.description`), and printing the
+summary now starts with that description. It named a pedigree and a spatial
+effect whatever the model (#226)
 * `fit$reml$version` holds the program and version that the banner of the
 backend's output gives, such as "BLUPF90+ ver. 2.73", or `NA` if the output has
 no banner. With BLUPF90+ it was empty for a fit by AI-REML and held unrelated
