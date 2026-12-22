@@ -9,13 +9,9 @@ fewer (co)variances of the random effects than start non-zero: gibbsf90+ has set
 the others to zero, not always the same ones in each round, and the samples
 could come back with values in the columns of other components, also for a model
 of 6 or fewer. This happens in chains that degenerate and, with no `prior`, for a
-random effect with few levels for the number of traits (3 levels for two
-traits): such a model now gives `NULL` and the warning, where it gave a matrix
+random effect with one level more than there are traits (2 levels for one trait,
+3 for two): such a model now gives `NULL` and the warning, where it gave a matrix
 without that effect. The file is kept in the `dir` of the result (#299)
-
-in some runs without saying which are missing. The file is kept in the `dir` of
-the result (#299)
-
 * Printing a fitted model shows a description of the model, its formula, data,
 fit measures, the parameters of its spatial component and its variance
 components, and points to `summary()` for the rest; it showed only the name of

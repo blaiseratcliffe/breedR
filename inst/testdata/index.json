@@ -367,7 +367,7 @@
     "n_parameters": 14,
     "n_records": 300,
     "n_rounds": 2,
-    "notes": "Issue #299: 14 values a round, on two lines of 7 followed by an empty one. Data: set.seed(299); 300 records, 21 factors of 8 levels drawn at random, y = 10 + N(0, 1) + the factor effects. Model y ~ 1 + random f1, ..., f13, default initial variances, seed c(11, 13), n_samples 40, burnin 0, thin 1. First 2 rounds kept. The header and the rounds kept are those of the capture, line for line (line ends are LF in the repository, CRLF in the capture). Captured 2026-12-21. Binary SHA-256 38da287bbc3a4116532e2705aaf595790f728df2756bd385743c7256720e3349 (Windows build)."
+    "notes": "Issue #299: 14 values a round, on two lines of 7 followed by an empty one. Data: 300 records; set.seed(299); y = 10 + rnorm(300); then for j in 1 to 21, in this order, fj = factor(sample(1:8, 300, replace = TRUE)) and y = y + rnorm(8, sd = sqrt(j / 4))[fj] (all 21 factors are in y, whichever are in the model). Model y ~ 1 + random f1, ..., f13, default initial variances, seed c(11, 13), n_samples 40, burnin 0, thin 1. First 2 rounds kept. The header and the rounds kept are those of the capture, line for line (line ends are LF in the repository, CRLF in the capture). Captured 2026-12-21. Binary SHA-256 38da287bbc3a4116532e2705aaf595790f728df2756bd385743c7256720e3349 (Windows build)."
   },
   {
     "file_name": "issue299_k16.gibbs_samples",
@@ -387,7 +387,7 @@
     "n_parameters": 21,
     "n_records": 300,
     "n_rounds": 2,
-    "notes": "Issue #299: 21 values a round, on three lines of 7 followed by an empty one. Data: set.seed(299); 300 records, 21 factors of 8 levels drawn at random, y = 10 + N(0, 1) + the factor effects. Model y ~ 1 + random f1, ..., f20, default initial variances, seed c(11, 13), n_samples 40, burnin 0, thin 1. First 2 rounds kept. The header and the rounds kept are those of the capture, line for line (line ends are LF in the repository, CRLF in the capture). Captured 2026-12-21. Binary SHA-256 38da287bbc3a4116532e2705aaf595790f728df2756bd385743c7256720e3349 (Windows build)."
+    "notes": "Issue #299: 21 values a round, on three lines of 7 followed by an empty one. Data: 300 records; set.seed(299); y = 10 + rnorm(300); then for j in 1 to 21, in this order, fj = factor(sample(1:8, 300, replace = TRUE)) and y = y + rnorm(8, sd = sqrt(j / 4))[fj] (all 21 factors are in y, whichever are in the model). Model y ~ 1 + random f1, ..., f20, default initial variances, seed c(11, 13), n_samples 40, burnin 0, thin 1. First 2 rounds kept. The header and the rounds kept are those of the capture, line for line (line ends are LF in the repository, CRLF in the capture). Captured 2026-12-21. Binary SHA-256 38da287bbc3a4116532e2705aaf595790f728df2756bd385743c7256720e3349 (Windows build)."
   },
   {
     "file_name": "issue299_k16_dropped.gibbs_samples",

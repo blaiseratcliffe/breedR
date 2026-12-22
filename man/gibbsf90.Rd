@@ -166,8 +166,8 @@ A list with components:
       hold fewer components than its header lists, or when GIBBSF90+ has set
       (co)variances of the random effects to zero, so that its header lists
       fewer than start non-zero. That happens in chains that degenerate and,
-      without \code{prior}, for a random effect with few levels for the
-      number of traits (3 levels for two traits)}
+      without \code{prior}, for a random effect with one level more than
+      there are traits (2 levels for one trait, 3 for two)}
     \item{deviance}{numeric vector of -2logL per round}
     \item{output}{character vector of program stdout}
     \item{dir}{path to working directory with all output files}

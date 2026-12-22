@@ -108,6 +108,48 @@ test_that("samples with every component that starts non-zero are returned", {
   expect_equal(unname(r$samples), matrix(c(1.5, 2, 3, 0.9), 1))
 })
 
+test_that("a starting matrix is counted whatever lines its rows are on", {
+  ## RENUMF90 writes a (CO)VARIANCES matrix seven numbers to a line: a row of
+  ## 14 takes two lines of 7, one of 21 three, and one of 10 lines of 7 and 3
+  wrapped <- function(m)
+    unlist(apply(m, 1, function(x) tapply(
+      formatC(x, digits = 5, width = 13, format = 'f'), (seq_along(x) - 1) %/% 7,
+      paste, collapse = ''), simplify = FALSE), use.names = FALSE)
+  par <- function(m)
+    c('RANDOM_RESIDUAL VALUES', '   1.0000    ', ' RANDOM_GROUP', '     2',
+      ' RANDOM_TYPE', ' diagonal     ', ' FILE', '      ', '(CO)VARIANCES',
+      wrapped(m), 'OPTION seed 1 2')
+  ## A round of g (co)variances of effect 2 and one residual: 1, 2, ..., g + 1
+  samples <- function(g) {
+    x <- formatC(seq_len(g + 1), digits = 3, width = 12, format = 'f')
+    c(sprintf('%8d%8d%8d', -1L, g + 1L, 4L),
+      sprintf('%5d%5d%5d%5d%5d', seq_len(g + 1), c(rep(2L, g), 0L),
+              c(rep(2L, g), 0L), 1L, 1L),
+      sprintf('%8d%8d', 1L, g + 1L),
+      unname(tapply(x, (seq_along(x) - 1) %/% 7, paste, collapse = '')))
+  }
+  ## Every element non-zero: n (n + 1) / 2 of them. And with element (1, n) at
+  ## zero, which is on the last line of row 1: one fewer
+  starts <- c('10' = 55L, '14' = 105L, '21' = 231L)
+  for (n in names(starts)) for (zero in 0:1) {
+    m <- diag(as.integer(n)) + 0.2
+    if (zero) m[1, ncol(m)] <- m[ncol(m), 1] <- 0
+    g <- starts[[n]] - zero
+    lab <- paste(n, 'columns,', zero, 'zero')
+    expect_identical(max(lengths(strsplit(trimws(wrapped(m)), ' +'))), 7L)
+    expect_identical(count_start_covariances(par(m)), g, label = lab)
+    r <- read_run(samples(g), par(m))
+    expect_identical(length(r$warnings), 0L, label = lab)
+    expect_equal(as.vector(r$samples), as.numeric(seq_len(g + 1)), label = lab)
+    ## One (co)variance fewer in the header is still refused
+    r <- read_run(samples(g - 1L), par(m))
+    expect_null(r$samples, label = lab)
+    expect_match(paste(vapply(r$warnings, conditionMessage, ''), collapse = ''),
+                 sprintf('lists %d of the %d (co)variances', g - 1L, g),
+                 fixed = TRUE, label = lab)
+  }
+})
+
 test_that("samples are not returned when the starting (co)variances cannot be read", {
   ## Never an error, nor a second warning: no block of numbers; numbers run
   ## together; a matrix that is not square; no file

@@ -71,8 +71,8 @@
 #'       hold fewer components than its header lists, or when GIBBSF90+ has set
 #'       (co)variances of the random effects to zero, so that its header lists
 #'       fewer than start non-zero. That happens in chains that degenerate and,
-#'       without \code{prior}, for a random effect with few levels for the
-#'       number of traits (3 levels for two traits)}
+#'       without \code{prior}, for a random effect with one level more than
+#'       there are traits (2 levels for one trait, 3 for two)}
 #'     \item{deviance}{numeric vector of -2logL per round}
 #'     \item{output}{character vector of program stdout}
 #'     \item{dir}{path to working directory with all output files}
@@ -431,12 +431,17 @@ read_gibbs_samples <- function(file, par_file = NULL) {
 
 ## The number of (co)variances of the random effects that the lines of a
 ## parameter file start at a value other than zero, each pair counted once.
-## NA if a value is not a number. In upper case, since extract_block() does not
-## know the exponents that R writes (5e+09)
+## NA if a value is not a number, and an error if a matrix is not square. Its
+## size comes from how many numbers it has, not from its lines: RENUMF90 writes
+## seven to a line, so that a row of 14 is two lines like any other. In upper
+## case, since extract_block() does not know the exponents that R writes (5e+09)
 count_start_covariances <- function(par) {
   par <- toupper(trimws(par))
   sum(vapply(which(par == '(CO)VARIANCES'), function(l) {
-    m <- parse.txtmat(extract_block(l + 1L, par))
+    x <- as.numeric(unlist(strsplit(extract_block(l + 1L, par), '\\s+')))
+    n <- sqrt(length(x))
+    if (n != round(n)) stop('a matrix of (co)variances that is not square')
+    m <- matrix(x, n, n, byrow = TRUE)
     sum(m[upper.tri(m, diag = TRUE)] != 0)
   }, 1L))
 }
