@@ -137,8 +137,9 @@ gibbsf90 <- function(fixed,
   ## gibbsf90+ continues a run from the files in its folder, and every call has
   ## a new folder (#301)
   if (!is.null(cont) && !isFALSE(cont))
-    stop("'cont = TRUE' is not supported: gibbsf90() runs in a new folder, ",
-         "without the files of a previous run to continue from. ",
+    stop("'cont' must be FALSE: continuing a previous run is not supported, ",
+         "because each call runs in a new folder, without the files of a ",
+         "previous run. ",
          "Run the whole chain in one call, with a larger 'n_samples'.",
          call. = FALSE)
 

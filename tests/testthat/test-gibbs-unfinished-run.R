@@ -48,22 +48,27 @@ test_that("gibbsf90(cont = TRUE) stops before gibbsf90+ runs, rather than return
   ## what gibbsf90+ prints, in a new folder, for each value of save_samples
   refusal <- ' ??? cannot specify both cont and solutions or fixed_var at the same time'
   absent <- '!!! Error on last_solutions file !!!'
+  ## the same message for every refused value, so it must not name one
+  wording <- paste0("^'cont' must be FALSE: continuing a previous run is not ",
+                    "supported, .* new folder, .* larger 'n_samples'\\.$")
 
   for (x in list(list(refusal, 'mean'), list(absent, NULL))) {
     got <- with_gibbs(fit(bin, cont = TRUE, save_samples = x[[2]]), x[[1]])
-    expect_match(got$msg, "'cont = TRUE' is not supported", fixed = TRUE)
+    expect_match(got$msg, wording)
     expect_false(got$ran)
   }
   ## any other value than FALSE or NULL is refused too, and with no binary to run
-  for (x in list(1, c(TRUE, FALSE), NA))
+  for (x in list(0, 1, NA, 'yes', 'FALSE', c(FALSE, FALSE)))
     expect_match(with_gibbs(fit(file.path(bin, 'absent'), cont = x), '')$msg,
-                 "'cont = TRUE' is not supported", fixed = TRUE)
+                 wording)
 
-  ## and the default still runs
-  ok <- with_gibbs(fit(bin, cont = FALSE), end_line,
-                   list(gibbs_samples = samples, final_solutions = solutions))
-  expect_true(ok$ran)
-  expect_identical(dim(ok$res$samples), c(1L, 2L))
+  ## and FALSE, NULL and the default still run
+  for (arg in list(list(cont = FALSE), list(cont = NULL), list())) {
+    ok <- with_gibbs(do.call(fit, c(list(bin), arg)), end_line,
+                     list(gibbs_samples = samples, final_solutions = solutions))
+    expect_true(ok$ran)
+    expect_identical(dim(ok$res$samples), c(1L, 2L))
+  }
 })
 
 test_that("gibbsf90() stops with the program's message when gibbsf90+ exits 0 before its end (#301)", {

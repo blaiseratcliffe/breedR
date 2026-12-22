@@ -7,7 +7,6 @@ the stop, or, from `gibbsf90_from_renum()`, with the samples and solutions of an
 earlier run in the folder. `gibbsf90(cont = TRUE)`, which could not continue a
 run because each call works in a new folder, is now an error: run the whole
 chain in one call, with a larger `n_samples` (#301)
-
 * `plot(fit, 'spatial')` and `plot(fit, 'fullspatial')` no longer fail when the
 `spatial` specification was given to `remlf90()` in a variable, by a function
 call or through a wrapper function, rather than as a `list()` written in the
