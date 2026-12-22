@@ -6,10 +6,14 @@ where they conflicted: a default call after one with `maxrounds 2` stopped after
 `prior`, or with another `seed`, repeated the earlier one, and after a Gibbs call
 stopped by a wrong `prior` the corrected call stopped too. Refit any such later
 call. Options added to `renf90.par` by hand are no longer used: give them in
-`progsf90.options`. A result whose `renf90.par` was edited in another way, or
-replaced by another `renumf90()` call in the same `dir`, is now refused with an
-error: run `renumf90()` again, with a `dir` of its own (#313)
-
+`progsf90.options`. A result is now refused with an error if its `renf90.par` on
+disk differs from the lines RENUMF90 wrote in anything but `OPTION` or blank
+lines at its end, because it was edited or because another `renumf90()` call in
+the same `dir` wrote other lines. Give each `renumf90()` call whose result is
+fitted later a `dir` of its own: a call in the same `dir` that writes the same
+parameter lines, or the same and more `OPTION` lines, for instance for another
+trait with the same starting variances, is not noticed, and the earlier result
+is then fitted to the later call's data (#313)
 * `plot(fit, 'fullspatial')` and `model.matrix(fullgrid = TRUE)` of a splines
 effect fitted with `autofill = FALSE` use the rows and columns of the
 observations, as the fit did. They added the empty ones between them. A fit

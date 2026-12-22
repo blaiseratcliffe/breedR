@@ -842,8 +842,14 @@ parse_postout_tables <- function(lines) {
 #' Each call runs under the options given to \code{\link{renumf90}} and its own
 #' only. It rewrites \file{renf90.par} in the folder of \code{renum}, and does
 #' not use \code{OPTION} lines added to that file: give them in
-#' \code{progsf90.options}. If the file was edited in another way, or replaced
-#' by another \code{renumf90()} call in the same \code{dir}, the call stops.
+#' \code{progsf90.options}. The call stops if the file differs from the lines
+#' RENUMF90 wrote in anything but \code{OPTION} or blank lines at its end.
+#'
+#' Give each \code{renumf90()} call whose result is fitted later a \code{dir} of
+#' its own. A later call in the same \code{dir} that writes the same parameter
+#' lines, or the same and more \code{OPTION} lines, for instance for another
+#' trait with the same starting variances, is not noticed, and the earlier
+#' result is then fitted to the later call's data.
 #'
 #' @param renum output from \code{\link{renumf90}}.
 #' @param n_samples integer. Total MCMC samples.
