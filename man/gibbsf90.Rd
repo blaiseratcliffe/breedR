@@ -126,14 +126,16 @@ or "all" (store all samples — creates large files).}
 
 \item{save_effects}{integer vector or NULL. Which effects to save.}
 
-\item{cont}{logical. Continue from a previous run (default FALSE). Emitted
-as the GIBBSF90+ \code{OPTION cont}, so the backend does the restarting.
-\code{\link{remlf90}} has an argument of the same name and meaning, but a
-different mechanism: AIREMLF90 offers no such option, so breedR resumes
-from its own log, which records every round.}
+\item{cont}{logical. Must be \code{FALSE} (the default). Continuing a
+previous run is not supported, and \code{TRUE} is an error: each call runs
+in a new folder, without the files GIBBSF90+ would continue from. Run the
+whole chain in one call, with a larger \code{n_samples}. The argument of
+the same name of \code{\link{remlf90}} does resume a fit, from its log.}
 
 \item{save_halfway}{integer or NULL. Save checkpoint every N rounds.
-Emitted as \code{OPTION save_halfway_samples}. There is no counterpart in
+Emitted as \code{OPTION save_halfway_samples}. \code{gibbsf90()} cannot
+restart from the files this writes in \code{dir}: they only serve to
+continue a run by hand, with GIBBSF90+ itself. There is no counterpart in
 \code{\link{remlf90}}: a REML log already holds a checkpoint for every
 round, so there is no interval to choose.}
 

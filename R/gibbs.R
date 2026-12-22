@@ -43,13 +43,15 @@
 #' @param save_samples character or NULL. "mean" (posterior means + SDs only)
 #'   or "all" (store all samples — creates large files).
 #' @param save_effects integer vector or NULL. Which effects to save.
-#' @param cont logical. Continue from a previous run (default FALSE). Emitted
-#'   as the GIBBSF90+ \code{OPTION cont}, so the backend does the restarting.
-#'   \code{\link{remlf90}} has an argument of the same name and meaning, but a
-#'   different mechanism: AIREMLF90 offers no such option, so breedR resumes
-#'   from its own log, which records every round.
+#' @param cont logical. Must be \code{FALSE} (the default). Continuing a
+#'   previous run is not supported, and \code{TRUE} is an error: each call runs
+#'   in a new folder, without the files GIBBSF90+ would continue from. Run the
+#'   whole chain in one call, with a larger \code{n_samples}. The argument of
+#'   the same name of \code{\link{remlf90}} does resume a fit, from its log.
 #' @param save_halfway integer or NULL. Save checkpoint every N rounds.
-#'   Emitted as \code{OPTION save_halfway_samples}. There is no counterpart in
+#'   Emitted as \code{OPTION save_halfway_samples}. \code{gibbsf90()} cannot
+#'   restart from the files this writes in \code{dir}: they only serve to
+#'   continue a run by hand, with GIBBSF90+ itself. There is no counterpart in
 #'   \code{\link{remlf90}}: a REML log already holds a checkpoint for every
 #'   round, so there is no interval to choose.
 #' @param hetres_int list or NULL. Heterogeneous residual variances.
@@ -131,6 +133,14 @@ gibbsf90 <- function(fixed,
                       weights = NULL) {
 
   mc <- match.call()
+
+  ## gibbsf90+ continues a run from the files in its folder, and every call has
+  ## a new folder (#301)
+  if (!is.null(cont) && !isFALSE(cont))
+    stop("'cont = TRUE' is not supported: gibbsf90() runs in a new folder, ",
+         "without the files of a previous run to continue from. ",
+         "Run the whole chain in one call, with a larger 'n_samples'.",
+         call. = FALSE)
 
   # Validate MCMC parameters
   n_samples <- as.integer(n_samples)
@@ -249,6 +259,7 @@ gibbsf90 <- function(fixed,
   }
 
   writeLines(out, file.path(tmpdir, "gibbsf90.out"))
+  check_gibbs_finished(out, tmpdir)
 
   ## --- Parse results ---
 
@@ -267,6 +278,19 @@ gibbsf90 <- function(fixed,
   result$pedigree <- ped
 
   return(result)
+}
+
+
+## gibbsf90+ exits 0 also when it stops on an error it found itself: an option it
+## refuses, a matrix that is not positive definite, a missing file. Whatever is
+## then in its folder is not the result of the run: nothing, the rounds before
+## the stop, or the files of an earlier run. Only a run that reached its end
+## prints this line, whichever files its options make it write (#301).
+check_gibbs_finished <- function(out, dir) {
+  if (!any(grepl("*** End program ***", out, fixed = TRUE)))
+    stop("gibbsf90+ stopped before the end of its run; its files are in ", dir,
+         ".\nOutput:\n", paste(utils::tail(out, 20), collapse = "\n"),
+         call. = FALSE)
 }
 
 
@@ -888,6 +912,7 @@ gibbsf90_from_renum <- function(renum,
          call. = FALSE)
 
   writeLines(out, file.path(dir, "gibbsf90.out"))
+  check_gibbs_finished(out, dir)
 
   # Parse results
   result <- parse_gibbs_results(dir, file.path(dir, 'renf90.par'))

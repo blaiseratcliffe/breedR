@@ -192,7 +192,7 @@ test_that("gibbsf90() returns the pedigree that translates its genetic levels (#
       writeLines(c('trait/effect level  solution        SD',
                    paste(1L, 2L, d[[3]], d[[1]], 0)),
                  'final_solutions')
-      character(0)
+      ' *** End program ***'
     }, .package = 'base')
 
   res <- suppressWarnings(
