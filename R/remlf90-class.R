@@ -502,10 +502,14 @@
 #'   standard error of the estimate.}
 #'   }
 #'
-#'   \code{summary()} prints all three. A gap between the first two means the
-#'   sampling distribution of the function is skewed, either by the
-#'   non-linearity of the function itself or by the boundary of the parameter
-#'   space, and therefore that the variance components are poorly determined.
+#'   \code{summary()} prints all three. The draws are normal and are not kept
+#'   inside the parameter space: a variance can be drawn negative, and a
+#'   heritability or a correlation can then leave its range. A draw at which
+#'   the function is undefined, such as a correlation when one of the two
+#'   variances is negative, counts as 0 in the sample mean and the sample sd.
+#'   A gap between the first two comes from the non-linearity of the function
+#'   and from the draws at which it is undefined, and means that the variance
+#'   components are poorly determined.
 #'   A value the backend reports as not finite (for instance a function whose
 #'   denominator is zero at the estimate) is kept as \code{NaN}, \code{Inf} or
 #'   \code{-Inf}; reading the fit then warns, naming the function, and
@@ -2592,10 +2596,10 @@ print.summary.remlf90 <- function(x, digits = max(3, getOption("digits") - 3),
           " the Sample Mean departs from the Estimate.\n",
           "  The S.E. is obtained by drawing the variance components from their\n",
           "  asymptotic distribution at the REML solution and evaluating the\n",
-          "  function at each draw. Because the function is non-linear, the mean\n",
-          "  of those draws need not equal the function of the means, and draws\n",
-          "  falling outside the parameter space are pulled back to its boundary.\n",
-          "  Both effects grow with the S.E., so a gap here means the variance\n",
+          "  function at each draw. When it is non-linear, the mean of those draws\n",
+          "  need not equal the function of the means. A variance can be drawn\n",
+          "  negative, and a draw where the function is undefined counts as 0.\n",
+          "  Both tend to grow with the S.E., so a gap here means the variance\n",
           "  components are poorly determined: read the S.E. as indicative only.\n",
           sep = "")
     }
@@ -2605,9 +2609,9 @@ print.summary.remlf90 <- function(x, digits = max(3, getOption("digits") - 3),
           " the backend reported a non-finite value (NaN, Inf or -Inf).\n",
           "  An Estimate of Inf or -Inf means the function is infinite at the REML\n",
           "  solution, e.g. its denominator is zero there. A Sample Mean or S.E. that\n",
-          "  is not finite means the function was undefined or infinite at some draws\n",
-          "  of the variance components, so its S.E. is not available. Check the\n",
-          "  formula given to OPTION se_covar_function.\n", sep = "")
+          "  is not finite means the function was infinite at some draws of the\n",
+          "  variance components, so its S.E. is not available. Check the formula\n",
+          "  given to OPTION se_covar_function.\n", sep = "")
     }
   }
 

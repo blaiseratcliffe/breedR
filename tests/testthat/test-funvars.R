@@ -132,7 +132,7 @@ test_that("summary() explains why the estimate and the sample mean diverge", {
 
   ## the note must say *why*, not merely flag the gap
   expect_true(any(grepl("non-linear", out)))
-  expect_true(any(grepl("boundary", out)))
+  expect_true(any(grepl("counts as 0", out)))
 
   ## and it is not the note for a function that is not finite (#129)
   expect_false(any(grepl("non-finite", out)))
