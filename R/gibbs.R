@@ -61,7 +61,18 @@
 #' @return A list with components:
 #'   \describe{
 #'     \item{solutions}{data.frame of posterior means + SDs for solutions}
-#'     \item{samples}{matrix of variance component samples per round}
+#'     \item{samples}{matrix of the sampled (co)variance components, followed
+#'       by the thresholds sampled for an ordinal trait of 4 or more
+#'       categories: one row per stored round, named by its number, and one
+#'       column per component or threshold, in the order of the mapping lines
+#'       at the head of the file \code{gibbs_samples} in \code{dir}.
+#'       \code{NULL} if that file is empty, as with \code{fixed_var}, and,
+#'       with a warning, if it cannot be read, such as when some of its rounds
+#'       hold fewer components than its header lists, or when GIBBSF90+ has set
+#'       (co)variances of the random effects to zero, so that its header lists
+#'       fewer than start non-zero. That happens in chains that degenerate and,
+#'       without \code{prior}, for a random effect with one level more than
+#'       there are traits (2 levels for one trait, 3 for two)}
 #'     \item{deviance}{numeric vector of -2logL per round}
 #'     \item{output}{character vector of program stdout}
 #'     \item{dir}{path to working directory with all output files}
@@ -241,7 +252,7 @@ gibbsf90 <- function(fixed,
 
   ## --- Parse results ---
 
-  result <- parse_gibbs_results(tmpdir)
+  result <- parse_gibbs_results(tmpdir, file.path(tmpdir, 'parameters'))
   result$output <- out
   result$call <- mc
   result$n_samples <- n_samples
@@ -259,8 +270,8 @@ gibbsf90 <- function(fixed,
 }
 
 
-## Parse GIBBSF90+ output files
-parse_gibbs_results <- function(dir) {
+## Parse GIBBSF90+ output files. par_file is the parameter file of the run
+parse_gibbs_results <- function(dir, par_file = NULL) {
 
   result <- list()
 
@@ -279,52 +290,12 @@ parse_gibbs_results <- function(dir) {
     }
   }
 
-  # Gibbs samples (variance components per round). Verified against gibbsf90+
-  # output: a header of one line giving the number of (co)variance components
-  # followed by one effect/trait mapping line per component, then alternating
-  # pairs of
-  #   round_number  n_components
-  #   value1  value2  ...  valueN
-  #
-  # The header is therefore as long as the model is wide: 3 lines for one
-  # random effect plus the residual, but 2 for a fixed-effects model, 4 for two
-  # random effects or for residuals in two classes, and 7 for two traits. It is
-  # found here by its end rather than assumed, because a header taken as three
-  # lines everywhere pairs each round line with the next round line as soon as
-  # the model has any other number of components, and returns round numbers and
-  # component counts in place of the variances (#77). Only the round lines hold
-  # nothing but two integers: the first header line has three fields, the
-  # mapping lines five, and the values are always written as reals.
+  # Gibbs samples (variance components per round). gibbsf90+ leaves the file
+  # empty when it stores no round (fixed_var, or a burn-in past the last
+  # round), which gives no samples.
   samples_file <- file.path(dir, "gibbs_samples")
-  if (file.exists(samples_file) && file.info(samples_file)$size > 0) {
-    raw_lines <- readLines(samples_file)
-    first_round <- which(grepl("^\\s*[0-9]+\\s+[0-9]+\\s*$", raw_lines))[1]
-    if (!is.na(first_round) && length(raw_lines) > first_round) {
-      data_lines <- raw_lines[first_round:length(raw_lines)]
-      # Whole (round, value) pairs only; drop a dangling unpaired final line so
-      # seq() cannot receive a wrong-signed 'by' when a single line remains.
-      n_pairs <- length(data_lines) %/% 2L
-      if (n_pairs > 0L) {
-        round_idx <- seq_len(n_pairs) * 2L - 1L
-        value_idx <- seq_len(n_pairs) * 2L
-        result$samples <- tryCatch({
-          con <- textConnection(data_lines[value_idx])
-          mat <- as.matrix(utils::read.table(con))
-          close(con)
-          rounds <- trimws(data_lines[round_idx])
-          ## Each round line declares how many values follow it. Checked, so
-          ## that a layout this does not expect gives nothing rather than
-          ## numbers read from the wrong lines.
-          declared <- as.integer(sub("^[0-9]+\\s+", "", rounds))
-          if (!all(declared[seq_len(nrow(mat))] == ncol(mat)))
-            stop("unexpected layout of gibbs_samples")
-          round_nums <- as.integer(sub("\\s+.*", "", rounds))
-          rownames(mat) <- round_nums[seq_len(nrow(mat))]
-          mat
-        }, error = function(e) NULL)
-      }
-    }
-  }
+  if (file.exists(samples_file) && file.info(samples_file)$size > 0)
+    result$samples <- read_gibbs_samples(samples_file, par_file)
 
   # Deviance per round
   deviance_file <- file.path(dir, "fort.99")
@@ -336,6 +307,143 @@ parse_gibbs_results <- function(dir) {
   }
 
   return(result)
+}
+
+
+## Read the gibbs_samples file of GIBBSF90+: a matrix with one row per stored
+## round and one column per (co)variance component. Verified against output of
+## gibbsf90+ ver. 3.24: a header of one line whose second field is the number k
+## of components, followed by one effect/trait mapping line per component, then
+## for each round
+##   round_number  k
+##   value1  value2  ...  value7
+##   value8  ...  valuek
+## with the values seven to a line, and an empty line after a line of seven
+## that ends them. Value j is the component of mapping line j.
+##
+## The header is therefore as long as the model is wide. It is found here by its
+## end rather than assumed (#77), and the values of a round are all those up to
+## the next round line, on however many lines (#299). Only the round lines hold
+## nothing but two integers: the first header line has three fields, the mapping
+## lines five, and the values are always written as reals.
+##
+## gibbsf90+ can also write rounds of fewer or more than k values, without
+## saying which components they hold. Every round must declare and hold exactly
+## k numbers, or the file gives NULL and a warning. That is all that is checked
+## of the rounds: values swapped inside a round, and rounds repeated or out of
+## order, which only a file edited by hand would have, are read as they are.
+##
+## Nor do k values make a round hold the components of the header. In each
+## round gibbsf90+ writes the (co)variances of the random effects that are not
+## zero, then every residual one that starts non-zero. It can set some of the
+## first to zero, not always the same ones, and the header lists those of the
+## first stored round: a later round can hold as many values of other
+## components. A (co)variance of a random effect that started at zero was never
+## seen to leave it, so a header that lists every one that par_file starts
+## non-zero lists all that a round can hold, and a round of k values holds them
+## all. A file whose header lists fewer gives NULL and the warning too. Without
+## par_file, or without a header, this is not checked.
+read_gibbs_samples <- function(file, par_file = NULL) {
+
+  unread <- function(why) {
+    warning(structure(
+      class = c('breedR_gibbs_samples_unread', 'warning', 'condition'),
+      list(message = paste0('The samples in ', file, ' were not read, ',
+                            'and samples is NULL: ', why, '.'),
+           call = NULL)))
+    NULL
+  }
+  fields <- function(l) strsplit(trimws(l), '\\s+')
+
+  ## A number cut short can still read as a number, in a round that then holds
+  ## its k values: only the missing line end tells
+  bytes <- readBin(file, 'raw', file.info(file)$size)
+  if (bytes[length(bytes)] != as.raw(10L))
+    return(unread(paste('the file does not end with a line end, so its last',
+                        'line may be cut short')))
+
+  lines <- readLines(file)
+  lines <- lines[nzchar(trimws(lines))]
+  is_round <- grepl('^\\s*[0-9]+\\s+[0-9]+\\s*$', lines)
+  if (!any(is_round)) return(unread('it has no round line'))
+
+  ## One row per round: its number and how many values it declares
+  rounds <- matrix(as.integer(unlist(fields(lines[is_round]))), ncol = 2L,
+                   byrow = TRUE)
+
+  ## The number of components: from the header, or from the first round in a
+  ## file that starts at a round line
+  k <- rounds[1L, 2L]
+  header <- fields(lines[seq_len(which(is_round)[1L] - 1L)])
+  if (length(header) > 0L) {
+    k <- suppressWarnings(as.integer(header[[1L]][2L]))
+    pos <- suppressWarnings(as.integer(vapply(header[-1L], `[`, '', 1L)))
+    if (length(header[[1L]]) != 3L || is.na(k) || k < 1L ||
+        !identical(pos, seq_len(k)))
+      return(unread(paste('its header is not one line giving the number of',
+                          'components followed by one line per component')))
+
+    if (!is.null(par_file)) {
+      ## The second field is the effect: 0 or less for a residual or a threshold
+      listed <- sum(!grepl('^(0|-)', vapply(header[-1L], `[`, '', 2L)))
+      started <- tryCatch(
+        suppressWarnings(count_start_covariances(readLines(par_file))),
+        error = function(e) NA_integer_)
+      if (is.na(started))
+        return(unread(paste('the starting (co)variances of the random effects',
+                            'could not be read from', par_file)))
+      if (listed < started)
+        return(unread(sprintf(paste('its header lists %d of the %d',
+                                    '(co)variances of the random effects that',
+                                    'start non-zero, so gibbsf90+ set the',
+                                    'others to zero, and its rounds need not',
+                                    'hold the same ones'), listed, started)))
+    }
+  } else if (k < 1L) {
+    return(unread(sprintf('round %d declares 0 components', rounds[1L, 1L])))
+  }
+
+  ## The values, and the round (row of rounds) that each belongs to
+  is_value <- !is_round & cumsum(is_round) > 0L
+  tokens <- fields(lines[is_value])
+  owner <- rep(cumsum(is_round)[is_value], lengths(tokens))
+  tokens <- unlist(tokens)
+  values <- suppressWarnings(as.numeric(tokens))
+
+  n_values <- tabulate(owner, nbins = nrow(rounds))
+  bad <- which(rounds[, 2L] != k | n_values != k)[1L]
+  if (!is.na(bad)) {
+    if (rounds[bad, 2L] != k)
+      return(unread(sprintf('round %d declares %d components, not %d',
+                            rounds[bad, 1L], rounds[bad, 2L], k)))
+    return(unread(sprintf('round %d has %d values, not %d',
+                          rounds[bad, 1L], n_values[bad], k)))
+  }
+  bad <- which(is.na(values) & !is.nan(values))[1L]
+  if (!is.na(bad))
+    return(unread(sprintf("round %d has the value '%s', not a number",
+                          rounds[owner[bad], 1L], tokens[bad])))
+
+  matrix(values, ncol = k, byrow = TRUE,
+         dimnames = list(rounds[, 1L], paste0('V', seq_len(k))))
+}
+
+
+## The number of (co)variances of the random effects that the lines of a
+## parameter file start at a value other than zero, each pair counted once.
+## NA if a value is not a number, and an error if a matrix is not square. Its
+## size comes from how many numbers it has, not from its lines: RENUMF90 writes
+## seven to a line, so that a row of 14 is two lines like any other. In upper
+## case, since extract_block() does not know the exponents that R writes (5e+09)
+count_start_covariances <- function(par) {
+  par <- toupper(trimws(par))
+  sum(vapply(which(par == '(CO)VARIANCES'), function(l) {
+    x <- as.numeric(unlist(strsplit(extract_block(l + 1L, par), '\\s+')))
+    n <- sqrt(length(x))
+    if (n != round(n)) stop('a matrix of (co)variances that is not square')
+    m <- matrix(x, n, n, byrow = TRUE)
+    sum(m[upper.tri(m, diag = TRUE)] != 0)
+  }, 1L))
 }
 
 
@@ -782,7 +890,7 @@ gibbsf90_from_renum <- function(renum,
   writeLines(out, file.path(dir, "gibbsf90.out"))
 
   # Parse results
-  result <- parse_gibbs_results(dir)
+  result <- parse_gibbs_results(dir, file.path(dir, 'renf90.par'))
   result$output <- out
   result$n_samples <- as.integer(n_samples)
   result$burnin <- as.integer(burnin)
