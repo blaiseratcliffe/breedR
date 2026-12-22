@@ -45,3 +45,10 @@ Takes the output of \code{\link{renumf90}} and runs GIBBSF90+ for
 Bayesian variance component estimation. Supports threshold/categorical
 traits via the \code{cat} parameter.
 }
+\details{
+Each call runs under the options given to \code{\link{renumf90}} and its own
+only. It rewrites \file{renf90.par} in the folder of \code{renum}, and does
+not use \code{OPTION} lines added to that file: give them in
+\code{progsf90.options}. If the file was edited in another way, or replaced
+by another \code{renumf90()} call in the same \code{dir}, the call stops.
+}

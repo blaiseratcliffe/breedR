@@ -38,6 +38,12 @@ fixed effects per trait. Use \code{\link{renumf90}} to set up per-trait
 effect positions, then fit with this function. For different random-effect
 groups per trait and common fixed effects, \code{\link{remlf90}} supports
 a named \code{traits} list and returns the usual fitted-model object.
+
+Each call runs under the options given to \code{\link{renumf90}} and its own
+only. It rewrites \file{renf90.par} in the folder of \code{renum}, and does
+not use \code{OPTION} lines added to that file: give them in
+\code{progsf90.options}. If the file was edited in another way, or replaced
+by another \code{renumf90()} call in the same \code{dir}, the call stops.
 }
 \examples{
 \dontrun{

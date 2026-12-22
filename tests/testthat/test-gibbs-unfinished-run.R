@@ -134,7 +134,8 @@ test_that("gibbsf90_from_renum() does not return an earlier run's files when gib
   writeLines(samples, file.path(dir, 'gibbs_samples'))
   writeLines(solutions, file.path(dir, 'final_solutions'))
 
-  got <- with_gibbs(gibbsf90_from_renum(list(par_file = par, dir = dir), n_samples = 10L),
+  got <- with_gibbs(gibbsf90_from_renum(list(par_file = par, dir = dir, par_content = readLines(par)),
+                                        n_samples = 10L),
                     ' There is no such data file: renf90.dat')
   expect_true(got$ran)
   expect_match(got$msg, 'There is no such data file', fixed = TRUE)
@@ -143,7 +144,8 @@ test_that("gibbsf90_from_renum() does not return an earlier run's files when gib
   expect_true(file.exists(file.path(dir, 'gibbsf90.out')))
 
   ## a run that reaches its end is returned
-  ok <- with_gibbs(gibbsf90_from_renum(list(par_file = par, dir = dir), n_samples = 10L),
+  ok <- with_gibbs(gibbsf90_from_renum(list(par_file = par, dir = dir, par_content = readLines(par)),
+                                        n_samples = 10L),
                    end_line)$res
   expect_identical(dim(ok$samples), c(1L, 2L))
   expect_identical(nrow(ok$solutions), 2L)

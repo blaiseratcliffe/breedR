@@ -348,6 +348,28 @@ parse_renumf90 <- function(dir) {
 }
 
 
+## The lines of renf90.par as RENUMF90 wrote them. The *_from_renum() functions
+## and validationf90() rewrite that file in place with options at the end, so
+## the file on disk also holds those of an earlier call, and the programs take
+## the first of two conflicting options (#313). Any other difference means that
+## the folder no longer holds the files of this result: another renumf90() call
+## wrote there, or the file was edited. Blank lines at the end are no difference:
+## the programs skip them, and an option that ends in a newline leaves one.
+renum_parameters <- function(renum) {
+  par_lines <- renum$par_content
+  on_disk <- readLines(renum$par_file)
+  own <- seq_along(par_lines)
+  added <- on_disk[-own]
+  if (!identical(on_disk[own], par_lines) ||
+      !all(grepl("^\\s*(OPTION(\\s.*)?)?$", added)))
+    stop("'", renum$par_file, "' is not the parameter file of this renumf90() ",
+         "result any more: it was edited, or another renumf90() call wrote in ",
+         "the same 'dir'. Run renumf90() again, with a 'dir' of its own.",
+         call. = FALSE)
+  par_lines
+}
+
+
 #' Fit a model using RENUMF90 output
 #'
 #' Takes the output of \code{\link{renumf90}} and runs BLUPF90+ on the
@@ -359,6 +381,12 @@ parse_renumf90 <- function(dir) {
 #' effect positions, then fit with this function. For different random-effect
 #' groups per trait and common fixed effects, \code{\link{remlf90}} supports
 #' a named \code{traits} list and returns the usual fitted-model object.
+#'
+#' Each call runs under the options given to \code{\link{renumf90}} and its own
+#' only. It rewrites \file{renf90.par} in the folder of \code{renum}, and does
+#' not use \code{OPTION} lines added to that file: give them in
+#' \code{progsf90.options}. If the file was edited in another way, or replaced
+#' by another \code{renumf90()} call in the same \code{dir}, the call stops.
 #'
 #' @param renum output from \code{\link{renumf90}}.
 #' @param method either 'ai' or 'em'.
@@ -429,8 +457,8 @@ remlf90_from_renum <- function(renum,
     stop("BLUPF90+ binary not installed. See ?install_progsf90",
          call. = FALSE)
 
-  # Read the RENUMF90-generated parameter file
-  par_lines <- readLines(renum$par_file)
+  # The parameter file as RENUMF90 wrote it, without an earlier call's options
+  par_lines <- renum_parameters(renum)
 
   # Add method-specific options
   method_opts <- 'method VCE'

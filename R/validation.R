@@ -219,8 +219,8 @@ validate_prediction <- function(renum,
   if (method == 'em') method_opts <- c(method_opts, 'EM-REML')
   extra_opts <- c("sol se", method_opts, progsf90.options)
 
-  # Read base parameter file
-  par_lines <- readLines(renum$par_file)
+  # The parameter file as RENUMF90 wrote it, without an earlier call's options
+  par_lines <- renum_parameters(renum)
   par_with_opts <- c(par_lines, paste("OPTION", extra_opts))
   ## par_content, not par_lines: the file on disk also holds the options of
   ## whatever was fitted from this renum object last (see remlf90_from_renum).

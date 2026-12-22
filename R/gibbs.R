@@ -839,6 +839,12 @@ parse_postout_tables <- function(lines) {
 #' Bayesian variance component estimation. Supports threshold/categorical
 #' traits via the \code{cat} parameter.
 #'
+#' Each call runs under the options given to \code{\link{renumf90}} and its own
+#' only. It rewrites \file{renf90.par} in the folder of \code{renum}, and does
+#' not use \code{OPTION} lines added to that file: give them in
+#' \code{progsf90.options}. If the file was edited in another way, or replaced
+#' by another \code{renumf90()} call in the same \code{dir}, the call stops.
+#'
 #' @param renum output from \code{\link{renumf90}}.
 #' @param n_samples integer. Total MCMC samples.
 #' @param burnin integer. Burn-in samples to discard.
@@ -880,8 +886,8 @@ gibbsf90_from_renum <- function(renum,
     cat = cat, prior = prior, seed = seed, save_samples = save_samples
   )
 
-  # Read RENUMF90 parameter file and add options
-  par_lines <- readLines(renum$par_file)
+  # The parameter file as RENUMF90 wrote it, plus this call's options
+  par_lines <- renum_parameters(renum)
   par_lines <- c(par_lines,
                   if (length(gibbs_opts) > 0) paste("OPTION", gibbs_opts),
                   if (!is.null(progsf90.options))
