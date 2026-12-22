@@ -4,7 +4,6 @@ column in the trial. Where these are not evenly spaced (an empty row, a position
 off the grid) the values had the positions of other trees, without a warning. A
 fit saved by an earlier version with `autofill = FALSE` gets the right positions
 without a refit. No estimate changes (#320)
-
 * `remlf90_from_renum()`, `gibbsf90_from_renum()` and `validate_prediction()` now
 run under the options given to `renumf90()` and their own only. They also ran
 under those of every earlier call on the same `renumf90()` result, which won
