@@ -26,8 +26,8 @@ start_0.1 <- function(d) {
 off <- function(m) row(m) != col(m)
 
 ## The number of (co)variance components that gibbsf90+ samples and stores, as
-## it declares it on the first line of gibbs_samples. Read from the file, not
-## from g$samples, which breedR does not parse for every number of components.
+## it declares it on the first line of gibbs_samples. Read from the file, so
+## that it does not depend on how breedR parses the samples.
 declared <- function(g)
   as.integer(strsplit(trimws(readLines(file.path(g$dir, 'gibbs_samples'),
                                        n = 1L)), '\\s+')[[1]][2])
@@ -67,6 +67,8 @@ test_that("gibbsf90+ holds the default zeros, and samples a given non-zero resid
     class = 'breedR_unestimable_residual')
   on.exit(unlink(g$dir, recursive = TRUE), add = TRUE)
   expect_identical(declared(g), 9L)
+  ## and breedR returns all 9 for each of the 50 stored rounds (#299)
+  expect_identical(dim(g$samples), c(50L, 9L))
   G <- ave_of(g, 'G')
   expect_identical(G[off(G)], rep(0, 6))
   R <- ave_of(g, 'R')

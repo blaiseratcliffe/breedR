@@ -61,7 +61,13 @@
 #' @return A list with components:
 #'   \describe{
 #'     \item{solutions}{data.frame of posterior means + SDs for solutions}
-#'     \item{samples}{matrix of variance component samples per round}
+#'     \item{samples}{matrix of the sampled (co)variance components: one row
+#'       per stored round, named by its number, and one column per component,
+#'       in the order of the mapping lines at the head of the file
+#'       \code{gibbs_samples} in \code{dir}. \code{NULL} if that file is empty,
+#'       as with \code{fixed_var}, and, with a warning, if it cannot be read,
+#'       such as when some of its rounds hold fewer components than its header
+#'       lists}
 #'     \item{deviance}{numeric vector of -2logL per round}
 #'     \item{output}{character vector of program stdout}
 #'     \item{dir}{path to working directory with all output files}
@@ -279,52 +285,12 @@ parse_gibbs_results <- function(dir) {
     }
   }
 
-  # Gibbs samples (variance components per round). Verified against gibbsf90+
-  # output: a header of one line giving the number of (co)variance components
-  # followed by one effect/trait mapping line per component, then alternating
-  # pairs of
-  #   round_number  n_components
-  #   value1  value2  ...  valueN
-  #
-  # The header is therefore as long as the model is wide: 3 lines for one
-  # random effect plus the residual, but 2 for a fixed-effects model, 4 for two
-  # random effects or for residuals in two classes, and 7 for two traits. It is
-  # found here by its end rather than assumed, because a header taken as three
-  # lines everywhere pairs each round line with the next round line as soon as
-  # the model has any other number of components, and returns round numbers and
-  # component counts in place of the variances (#77). Only the round lines hold
-  # nothing but two integers: the first header line has three fields, the
-  # mapping lines five, and the values are always written as reals.
+  # Gibbs samples (variance components per round). gibbsf90+ leaves the file
+  # empty when it stores no round (fixed_var, or a burn-in past the last
+  # round), which gives no samples.
   samples_file <- file.path(dir, "gibbs_samples")
-  if (file.exists(samples_file) && file.info(samples_file)$size > 0) {
-    raw_lines <- readLines(samples_file)
-    first_round <- which(grepl("^\\s*[0-9]+\\s+[0-9]+\\s*$", raw_lines))[1]
-    if (!is.na(first_round) && length(raw_lines) > first_round) {
-      data_lines <- raw_lines[first_round:length(raw_lines)]
-      # Whole (round, value) pairs only; drop a dangling unpaired final line so
-      # seq() cannot receive a wrong-signed 'by' when a single line remains.
-      n_pairs <- length(data_lines) %/% 2L
-      if (n_pairs > 0L) {
-        round_idx <- seq_len(n_pairs) * 2L - 1L
-        value_idx <- seq_len(n_pairs) * 2L
-        result$samples <- tryCatch({
-          con <- textConnection(data_lines[value_idx])
-          mat <- as.matrix(utils::read.table(con))
-          close(con)
-          rounds <- trimws(data_lines[round_idx])
-          ## Each round line declares how many values follow it. Checked, so
-          ## that a layout this does not expect gives nothing rather than
-          ## numbers read from the wrong lines.
-          declared <- as.integer(sub("^[0-9]+\\s+", "", rounds))
-          if (!all(declared[seq_len(nrow(mat))] == ncol(mat)))
-            stop("unexpected layout of gibbs_samples")
-          round_nums <- as.integer(sub("\\s+.*", "", rounds))
-          rownames(mat) <- round_nums[seq_len(nrow(mat))]
-          mat
-        }, error = function(e) NULL)
-      }
-    }
-  }
+  if (file.exists(samples_file) && file.info(samples_file)$size > 0)
+    result$samples <- read_gibbs_samples(samples_file)
 
   # Deviance per round
   deviance_file <- file.path(dir, "fort.99")
@@ -336,6 +302,87 @@ parse_gibbs_results <- function(dir) {
   }
 
   return(result)
+}
+
+
+## Read the gibbs_samples file of GIBBSF90+: a matrix with one row per stored
+## round and one column per (co)variance component. Verified against output of
+## gibbsf90+ ver. 3.24: a header of one line whose second field is the number k
+## of components, followed by one effect/trait mapping line per component, then
+## for each round
+##   round_number  k
+##   value1  value2  ...  value7
+##   value8  ...  valuek
+## with the values seven to a line, and an empty line after a line of seven
+## that ends them. Value j is the component of mapping line j.
+##
+## The header is therefore as long as the model is wide. It is found here by its
+## end rather than assumed (#77), and the values of a round are all those up to
+## the next round line, on however many lines (#299). Only the round lines hold
+## nothing but two integers: the first header line has three fields, the mapping
+## lines five, and the values are always written as reals.
+##
+## gibbsf90+ can also write rounds of fewer than k values, without saying which
+## components are missing. Every round must hold exactly k numbers, so that a
+## layout this does not expect gives NULL, and a warning, rather than numbers
+## read from the wrong lines.
+read_gibbs_samples <- function(file) {
+
+  unread <- function(why) {
+    warning(structure(
+      class = c('breedR_gibbs_samples_unread', 'warning', 'condition'),
+      list(message = paste0('The samples in ', file, ' were not read, ',
+                            'and samples is NULL: ', why, '.'),
+           call = NULL)))
+    NULL
+  }
+  fields <- function(l) strsplit(trimws(l), '\\s+')
+
+  lines <- readLines(file)
+  lines <- lines[nzchar(trimws(lines))]
+  is_round <- grepl('^\\s*[0-9]+\\s+[0-9]+\\s*$', lines)
+  if (!any(is_round)) return(unread('it has no round line'))
+
+  ## One row per round: its number and how many values it declares
+  rounds <- matrix(as.integer(unlist(fields(lines[is_round]))), ncol = 2L,
+                   byrow = TRUE)
+
+  ## The number of components: from the header, or from the first round in a
+  ## file that starts at a round line
+  k <- rounds[1L, 2L]
+  header <- fields(lines[seq_len(which(is_round)[1L] - 1L)])
+  if (length(header) > 0L) {
+    k <- suppressWarnings(as.integer(header[[1L]][2L]))
+    pos <- suppressWarnings(as.integer(vapply(header[-1L], `[`, '', 1L)))
+    if (length(header[[1L]]) != 3L || is.na(k) || k < 1L ||
+        !identical(pos, seq_len(k)))
+      return(unread(paste('its header is not one line giving the number of',
+                          'components followed by one line per component')))
+  }
+
+  ## The values, and the round (row of rounds) that each belongs to
+  is_value <- !is_round & cumsum(is_round) > 0L
+  tokens <- fields(lines[is_value])
+  owner <- rep(cumsum(is_round)[is_value], lengths(tokens))
+  tokens <- unlist(tokens)
+  values <- suppressWarnings(as.numeric(tokens))
+
+  n_values <- tabulate(owner, nbins = nrow(rounds))
+  bad <- which(rounds[, 2L] != k | n_values != k)[1L]
+  if (!is.na(bad)) {
+    if (rounds[bad, 2L] != k)
+      return(unread(sprintf('round %d declares %d components, not %d',
+                            rounds[bad, 1L], rounds[bad, 2L], k)))
+    return(unread(sprintf('round %d has %d values, not %d',
+                          rounds[bad, 1L], n_values[bad], k)))
+  }
+  bad <- which(is.na(values) & !is.nan(values))[1L]
+  if (!is.na(bad))
+    return(unread(sprintf("round %d has the value '%s', not a number",
+                          rounds[owner[bad], 1L], tokens[bad])))
+
+  matrix(values, ncol = k, byrow = TRUE,
+         dimnames = list(rounds[, 1L], paste0('V', seq_len(k))))
 }
 
 

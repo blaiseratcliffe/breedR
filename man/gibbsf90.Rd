@@ -156,7 +156,13 @@ the OPTIONS field of GIBBSF90+. No checks are performed, handle with care.}
 A list with components:
   \describe{
     \item{solutions}{data.frame of posterior means + SDs for solutions}
-    \item{samples}{matrix of variance component samples per round}
+    \item{samples}{matrix of the sampled (co)variance components: one row
+      per stored round, named by its number, and one column per component,
+      in the order of the mapping lines at the head of the file
+      \code{gibbs_samples} in \code{dir}. \code{NULL} if that file is empty,
+      as with \code{fixed_var}, and, with a warning, if it cannot be read,
+      such as when some of its rounds hold fewer components than its header
+      lists}
     \item{deviance}{numeric vector of -2logL per round}
     \item{output}{character vector of program stdout}
     \item{dir}{path to working directory with all output files}

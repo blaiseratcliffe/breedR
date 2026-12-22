@@ -328,5 +328,75 @@
     "n_rounds": 1,
     "converged": "NA",
     "notes": "Issue #265: an excerpt of the output of a 25-trait fit, the echo of its initial residual (co)variance matrix with the two lines before it and the blank line after it. Each row of 25 values is printed as a line of 20 fields and a line of 5, every negative value run into the one before it. Data: set.seed(25); 20 families, 300 records, 25 traits rnorm(sd = 0.3). Model cbind(y1, ..., y25) ~ 1 + random fam, initial fam diag(0.01, 25), residual matrix(-0.001, 25, 25) with 0.05 on the diagonal (the parameter file's residual matrix); method 'em', OPTION maxrounds 1, so the fit is not converged: only the echo is kept. Captured 2026-12-21. Binary SHA-256 e446871e91d40eca0a24a48130da270dafdba83a1a12788b24c22eeb98b929e5 (Windows build)."
+  },
+  {
+    "file_name": "issue299_k06.gibbs_samples",
+    "program": "GIBBSF90+ 3.24",
+    "data_type": "gibbs_samples",
+    "n_traits": 3,
+    "n_parameters": 6,
+    "n_records": 985,
+    "n_rounds": 2,
+    "notes": "Issue #299: six values, one line a round. Data: douglas records with C13, the first five blocks of each site; one trait per site, C13 at its own site and NA at the others. Model cbind(C13_s1, C13_s2, C13_s3) ~ orig + random block, seed c(11, 13), default initial variances, n_samples 300, burnin 0, thin 1. First 2 rounds kept. The header and the rounds kept are byte-identical to the capture. Captured 2026-12-21. Binary SHA-256 38da287bbc3a4116532e2705aaf595790f728df2756bd385743c7256720e3349 (Windows build)."
+  },
+  {
+    "file_name": "issue299_k07.gibbs_samples",
+    "program": "GIBBSF90+ 3.24",
+    "data_type": "gibbs_samples",
+    "n_traits": 3,
+    "n_parameters": 7,
+    "n_records": 985,
+    "n_rounds": 3,
+    "notes": "Issue #299: seven values a round, on one line followed by an empty one. Data: douglas records with C13, the first five blocks of each site; one trait per site, C13 at its own site and NA at the others. Model cbind(C13_s1, C13_s2, C13_s3) ~ orig + random block, seed c(11, 13), initial block diag(9000, 4900, 11000), residual the same with 700 between the first two traits, n_samples 300, burnin 0, thin 1. First 3 rounds kept. The header and the rounds kept are byte-identical to the capture. Captured 2026-12-21. Binary SHA-256 38da287bbc3a4116532e2705aaf595790f728df2756bd385743c7256720e3349 (Windows build)."
+  },
+  {
+    "file_name": "issue299_k09.gibbs_samples",
+    "program": "GIBBSF90+ 3.24",
+    "data_type": "gibbs_samples",
+    "n_traits": 3,
+    "n_parameters": 9,
+    "n_records": 985,
+    "n_rounds": 3,
+    "notes": "Issue #299: nine values a round, on lines of 7 and 2. Data: douglas records with C13, the first five blocks of each site; one trait per site, C13 at its own site and NA at the others. Model cbind(C13_s1, C13_s2, C13_s3) ~ orig + random block, seed c(11, 13), initial block variances 9000, 4900 and 11000 with covariances 660, 1000 and 740, residual diag(9000, 4900, 11000), n_samples 200, burnin 50, thin 7. First 3 stored rounds (56, 63 and 70) kept. The header and the rounds kept are byte-identical to the capture. Captured 2026-12-21. Binary SHA-256 38da287bbc3a4116532e2705aaf595790f728df2756bd385743c7256720e3349 (Windows build)."
+  },
+  {
+    "file_name": "issue299_k14.gibbs_samples",
+    "program": "GIBBSF90+ 3.24",
+    "data_type": "gibbs_samples",
+    "n_traits": 1,
+    "n_parameters": 14,
+    "n_records": 300,
+    "n_rounds": 2,
+    "notes": "Issue #299: 14 values a round, on two lines of 7 followed by an empty one. Data: set.seed(299); 300 records, 21 factors of 8 levels drawn at random, y = 10 + N(0, 1) + the factor effects. Model y ~ 1 + random f1, ..., f13, default initial variances, seed c(11, 13), n_samples 40, burnin 0, thin 1. First 2 rounds kept. The header and the rounds kept are byte-identical to the capture. Captured 2026-12-21. Binary SHA-256 38da287bbc3a4116532e2705aaf595790f728df2756bd385743c7256720e3349 (Windows build)."
+  },
+  {
+    "file_name": "issue299_k16.gibbs_samples",
+    "program": "GIBBSF90+ 3.24",
+    "data_type": "gibbs_samples",
+    "n_traits": 2,
+    "n_parameters": 16,
+    "n_records": 95,
+    "n_rounds": 2,
+    "notes": "Issue #299: 16 values a round, on lines of 7, 7 and 2, from a two-trait competition model. Data: globulus trees with x <= 10 (95 records), phe_Y = 0.5 phe_X + N(0, 4). Model cbind(phe_X, phe_Y) ~ gg + genetic competition (pedigree globulus[, 1:3], id 'self', coordinates (x, y), competition_decay 1, pec), default initial variances, seed c(11, 13), n_samples 60, burnin 0, thin 1. First 2 rounds kept. The header and the rounds kept are byte-identical to the capture. Captured 2026-12-21. Binary SHA-256 38da287bbc3a4116532e2705aaf595790f728df2756bd385743c7256720e3349 (Windows build)."
+  },
+  {
+    "file_name": "issue299_k21.gibbs_samples",
+    "program": "GIBBSF90+ 3.24",
+    "data_type": "gibbs_samples",
+    "n_traits": 1,
+    "n_parameters": 21,
+    "n_records": 300,
+    "n_rounds": 2,
+    "notes": "Issue #299: 21 values a round, on three lines of 7 followed by an empty one. Data: set.seed(299); 300 records, 21 factors of 8 levels drawn at random, y = 10 + N(0, 1) + the factor effects. Model y ~ 1 + random f1, ..., f20, default initial variances, seed c(11, 13), n_samples 40, burnin 0, thin 1. First 2 rounds kept. The header and the rounds kept are byte-identical to the capture. Captured 2026-12-21. Binary SHA-256 38da287bbc3a4116532e2705aaf595790f728df2756bd385743c7256720e3349 (Windows build)."
+  },
+  {
+    "file_name": "issue299_k16_dropped.gibbs_samples",
+    "program": "GIBBSF90+ 3.24",
+    "data_type": "gibbs_samples",
+    "n_traits": 2,
+    "n_parameters": 16,
+    "n_records": 95,
+    "n_rounds": 4,
+    "notes": "Issue #299: rounds that declare fewer components (12 and 10) than the header (16), without saying which are missing. The run of issue299_k16.gibbs_samples, whose chain diverges. Data: globulus trees with x <= 10 (95 records), phe_Y = 0.5 phe_X + N(0, 4). Model cbind(phe_X, phe_Y) ~ gg + genetic competition (pedigree globulus[, 1:3], id 'self', coordinates (x, y), competition_decay 1, pec), default initial variances, seed c(11, 13), n_samples 60, burnin 0, thin 1. Rounds 5 to 8 kept. The header and the rounds kept are byte-identical to the capture. Captured 2026-12-21. Binary SHA-256 38da287bbc3a4116532e2705aaf595790f728df2756bd385743c7256720e3349 (Windows build)."
   }
 ]

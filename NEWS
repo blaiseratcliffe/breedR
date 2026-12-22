@@ -1,3 +1,12 @@
+* `gibbsf90()` and `gibbsf90_from_renum()` now return the samples of a model
+with 7 or more (co)variance components. gibbsf90+ writes the values of a round
+in `gibbs_samples` seven to a line, and `samples` was `NULL` for such a model,
+without a warning. A `gibbs_samples` that cannot be read now gives a warning of
+class `breedR_gibbs_samples_unread` with the `NULL`: for instance one in which
+some rounds hold fewer components than its header lists, which gibbsf90+ writes
+in some runs without saying which are missing. The file is kept in the `dir` of
+the result (#299)
+
 * Printing a fitted model shows a description of the model, its formula, data,
 fit measures, the parameters of its spatial component and its variance
 components, and points to `summary()` for the rest; it showed only the name of
