@@ -44,8 +44,15 @@
 #' @param gen_int numeric vector of length 3: min, avg, max generation interval.
 #' @param skip_header integer. Number of header lines to skip in data file.
 #' @param options character vector. Additional OPTION lines for RENUMF90.
-#' @param dir character. Working directory for input/output files.
-#' @return A list with paths to output files and parsed statistics.
+#' @param dir character. Working directory for input/output files. By default a
+#'   new folder under \code{tempdir()} for each call. Input files given
+#'   without their full path, here or in \code{parfile}, are looked for in
+#'   \code{dir}. The call stops if RENUMF90 writes no parameter file, as when it
+#'   does not find an input file.
+#' @return A list with paths to output files and parsed statistics. Its component
+#'   \code{md5} holds the checksums of the data and pedigree files, and of the
+#'   \file{_XrefID} file that RENUMF90 writes beside a SNP file, by which a later
+#'   fit recognises them.
 #' @export
 renumf90 <- function(parfile = NULL,
                      datafile = NULL,
@@ -61,7 +68,7 @@ renumf90 <- function(parfile = NULL,
                      gen_int = NULL,
                      skip_header = NULL,
                      options = NULL,
-                     dir = tempdir()) {
+                     dir = tempfile("breedR_renum_")) {
 
   bin_path <- breedR.getOption('breedR.bin')
   if (!check_renumf90(bin_path, quiet = TRUE))
@@ -94,9 +101,20 @@ renumf90 <- function(parfile = NULL,
     writeLines(par_content, file.path(dir, par_name))
   }
 
+  # A parameter file left here by an earlier call is not this call's
+  par_file <- file.path(dir, "renf90.par")
+  if (par_name != basename(par_file)) unlink(par_file)
+
   # Run RENUMF90
   renum_out <- run_renumf90(dir, bin_path, par_name)
   writeLines(renum_out, file.path(dir, "renumf90.out"))
+
+  # RENUMF90 exits normally when it does not find an input file
+  if (!file.exists(par_file))
+    stop("RENUMF90 wrote no parameter file in '", dir, "'. If it did not find an ",
+         "input file, give that file with its full path: a file name alone is ",
+         "looked for in 'dir', by default a new folder.\nOutput:\n",
+         paste(utils::tail(renum_out, 20), collapse = "\n"), call. = FALSE)
 
   # Parse outputs
   result <- parse_renumf90(dir)
@@ -285,7 +303,7 @@ run_renumf90 <- function(dir, bin_path, par_name = "renumf90.par") {
 #' Reads the files produced by RENUMF90 and returns them as a structured list.
 #'
 #' @param dir directory containing RENUMF90 output files.
-#' @return A list with components: par_file, data_file, ped_files, tables,
+#' @return A list with components: par_file, md5, data_file, ped_files, tables,
 #'   inbreeding, xref_files.
 parse_renumf90 <- function(dir) {
 
@@ -296,6 +314,7 @@ parse_renumf90 <- function(dir) {
   if (file.exists(par_file)) {
     result$par_file <- par_file
     result$par_content <- readLines(par_file)
+    result$md5 <- renum_md5(result$par_content, dir)
   }
 
   # Renumbered data
@@ -355,6 +374,8 @@ parse_renumf90 <- function(dir) {
 ## the folder no longer holds the files of this result: another renumf90() call
 ## wrote there, or the file was edited. Blank lines at the end are no difference:
 ## the programs skip them, and an option that ends in a newline leaves one.
+## Another call can write the same lines, so the files they name are compared too,
+## by checksum: other data can have the same size (#326).
 renum_parameters <- function(renum) {
   par_lines <- renum$par_content
   on_disk <- readLines(renum$par_file)
@@ -366,7 +387,43 @@ renum_parameters <- function(renum) {
          "result any more: it was edited, or another renumf90() call wrote in ",
          "the same 'dir'. Run renumf90() again, with a 'dir' of its own.",
          call. = FALSE)
+
+  if (is.null(renum$md5)) {
+    warning("This renumf90() result has no checksums (it was saved by an earlier ",
+            "version of breedR, or made by hand), so it cannot be checked that the ",
+            "data and pedigree files in '", renum$dir, "' are still its own. Run ",
+            "renumf90() again if another call may have written there.",
+            call. = FALSE)
+    return(par_lines)
+  }
+  now <- renum_md5(par_lines, renum$dir)
+  ## paste(): a file that is missing has a checksum of NA
+  changed <- names(now)[paste(now) != paste(renum$md5[names(now)])]
+  if (length(changed) > 0)
+    stop("The renumf90() result in '", renum$dir, "' does not have its own files ",
+         "any more: ", toString(paste0("'", changed, "'")), " was edited or ",
+         "removed, or another renumf90() call wrote in the same 'dir' or used the ",
+         "same SNP file. Run renumf90() again, with a 'dir' (and a copy of the SNP ",
+         "file) of its own.", call. = FALSE)
   par_lines
+}
+
+
+## Checksums of the files that a fit reads besides renf90.par, under the names
+## they have there: the data, the pedigrees and, for a SNP file, the _XrefID file
+## that RENUMF90 writes beside it, which can be outside `dir`. The SNP file
+## itself is not RENUMF90's.
+renum_md5 <- function(par_lines, dir) {
+  after <- function(key)
+    trimws(par_lines[grep(paste0("^\\s*", key, "\\s*$"), par_lines) + 1L])
+  snp <- "^\\s*OPTION\\s+SNP_file\\s+(\\S+).*$"
+  snp_files <- sub(snp, "\\1", grep(snp, par_lines, value = TRUE))
+  files <- c(after("DATAFILE"), after("FILE"),
+             if (length(snp_files) > 0) paste0(snp_files, "_XrefID"))
+  ## FILE is followed by an empty line in a random effect without a pedigree
+  files <- unique(files[!is.na(files) & nzchar(files)])
+  full <- grepl("^([A-Za-z]:|[/\\\\])", files)
+  stats::setNames(tools::md5sum(ifelse(full, files, file.path(dir, files))), files)
 }
 
 
@@ -388,11 +445,12 @@ renum_parameters <- function(renum) {
 #' \code{progsf90.options}. The call stops if the file differs from the lines
 #' RENUMF90 wrote in anything but \code{OPTION} or blank lines at its end.
 #'
-#' Give each \code{renumf90()} call whose result is fitted later a \code{dir} of
-#' its own. A later call in the same \code{dir} that writes the same parameter
-#' lines, or the same and more \code{OPTION} lines, for instance for another
-#' trait with the same starting variances, is not noticed, and the earlier
-#' result is then fitted to the later call's data.
+#' The call also stops if the data or pedigree files, or the \file{_XrefID} file
+#' beside a SNP file, are not those that RENUMF90 wrote for \code{renum}: they
+#' were edited or removed, or another \code{renumf90()} call in the same
+#' \code{dir}, or with the same SNP file, replaced them. The SNP file itself is
+#' not checked. A \code{renum} without checksums (component \code{md5}), saved by
+#' an earlier version of breedR or made by hand, is fitted with a warning.
 #'
 #' @param renum output from \code{\link{renumf90}}.
 #' @param method either 'ai' or 'em'.

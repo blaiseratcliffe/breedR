@@ -90,8 +90,9 @@ fake_renum <- function(par = character(0), file_par = par) {
   dir.create(d)
   par_file <- file.path(d, "renf90.par")
   writeLines(c("DATAFILE", "renf90.dat", file_par), par_file)
-  list(par_file = par_file, dir = d,
-       par_content = c("DATAFILE", "renf90.dat", par))
+  par_content <- c("DATAFILE", "renf90.dat", par)
+  list(par_file = par_file, dir = d, par_content = par_content,
+       md5 = renum_md5(par_content, d))
 }
 
 class_opts <- hetres_options(group_col = 2, n_groups = 2, var_file = "hv")

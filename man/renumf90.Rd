@@ -19,7 +19,7 @@ renumf90(
   gen_int = NULL,
   skip_header = NULL,
   options = NULL,
-  dir = tempdir()
+  dir = tempfile("breedR_renum_")
 )
 }
 \arguments{
@@ -71,10 +71,17 @@ renumbering (or NULL).}
 
 \item{options}{character vector. Additional OPTION lines for RENUMF90.}
 
-\item{dir}{character. Working directory for input/output files.}
+\item{dir}{character. Working directory for input/output files. By default a
+new folder under \code{tempdir()} for each call. Input files given
+without their full path, here or in \code{parfile}, are looked for in
+\code{dir}. The call stops if RENUMF90 writes no parameter file, as when it
+does not find an input file.}
 }
 \value{
-A list with paths to output files and parsed statistics.
+A list with paths to output files and parsed statistics. Its component
+  \code{md5} holds the checksums of the data and pedigree files, and of the
+  \file{_XrefID} file that RENUMF90 writes beside a SNP file, by which a later
+  fit recognises them.
 }
 \description{
 Runs the RENUMF90 program to renumber data, validate pedigrees, compute

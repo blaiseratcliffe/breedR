@@ -127,7 +127,8 @@ renum_dir <- function() {
   writeLines(par, file.path(d, "renf90.par"))
   writeLines(c("1.5 1 4", "2.5 2 5", "3.5 1 1",
                "4.5 2 5", "5.5 1 7", "6.5 2 8"), file.path(d, "renf90.dat"))
-  list(par_file = file.path(d, "renf90.par"), dir = d, par_content = par)
+  list(par_file = file.path(d, "renf90.par"), dir = d, par_content = par,
+       md5 = renum_md5(par, d))
 }
 
 ## Runs validate_prediction() with the backend replaced: returns the partial

@@ -48,7 +48,9 @@
 #' @param ped_depth integer or NULL. Pedigree search depth (0 = all).
 #' @param options character vector or NULL. Additional OPTION lines for
 #'   RENUMF90.
-#' @param dir character. Working directory.
+#' @param dir character. Working directory for input/output files. By default a
+#'   new folder under \code{tempdir()} for each call. A \code{snp_file}
+#'   given without its full path is looked for in \code{dir}.
 #' @return Output from \code{\link{renumf90}} — a list with par_file,
 #'   data_file, pedigree, inbreeding, etc.
 #'
@@ -93,7 +95,7 @@ renumf90_from_data <- function(data,
                                 inbreeding = NULL,
                                 ped_depth = NULL,
                                 options = NULL,
-                                dir = tempdir()) {
+                                dir = tempfile("breedR_renum_")) {
 
   if (!is.data.frame(data))
     stop("'data' must be a data.frame.", call. = FALSE)
