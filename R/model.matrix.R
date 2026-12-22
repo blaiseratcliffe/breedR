@@ -41,11 +41,22 @@ model.matrix.ar <- function(object, fullgrid = FALSE, ...) {
   if (!fullgrid) return(model.matrix.breedr_effect(object))
   
   grid.def <- attr(object, 'grid')
-  pos.idx <- lapply(lapply(grid.def$length, seq_len), `-`, 1)
-  pos.m <- mapply(`*`, lapply(grid.def$step, identity), pos.idx,
-                  SIMPLIFY = FALSE)
-  pos.loc <- mapply(`+`, lapply(grid.def$origin, identity), pos.m,
+  autofill <- grid.def$autofill
+  ## A grid that does not say is taken as evenly spaced
+  if (is.null(autofill)) autofill <- TRUE
+  
+  ## Read autofill with if(), as loc_grid() did for the fit: it may be a 0
+  if (autofill) {
+    pos.idx <- lapply(lapply(grid.def$length, seq_len), `-`, 1)
+    pos.m <- mapply(`*`, lapply(grid.def$step, identity), pos.idx,
                     SIMPLIFY = FALSE)
+    pos.loc <- mapply(`+`, lapply(grid.def$origin, identity), pos.m,
+                      SIMPLIFY = FALSE)
+  } else {
+    ## The lines are those of the observations, which need not be evenly
+    ## spaced (#320)
+    pos.loc <- loc_grid(coordinates(object), autofill = FALSE)
+  }
   grid <- expand.grid(pos.loc)
   
   inc.mat <- as(seq_len(nrow(grid)), 'indMatrix')
