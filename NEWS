@@ -1,3 +1,7 @@
+* `fit$reml$version` holds the program and version that the banner of the
+backend's output gives, such as "BLUPF90+ ver. 2.73", or `NA` if the output has
+no banner. With BLUPF90+ it was empty for a fit by AI-REML and held unrelated
+lines of the output for one by EM-REML (#212)
 * With no `var.ini`, a multi-trait `remlf90()` or `gibbsf90()` whose records
 observing every trait have a singular covariance (2 to k such records for k
 traits, or a trait that is constant or a linear combination of others in them)
