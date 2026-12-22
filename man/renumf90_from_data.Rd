@@ -20,7 +20,7 @@ renumf90_from_data(
   inbreeding = NULL,
   ped_depth = NULL,
   options = NULL,
-  dir = tempdir()
+  dir = tempfile("breedR_renum_")
 )
 }
 \arguments{
@@ -74,7 +74,9 @@ names. If NULL, defaults to 1/10 of phenotypic variance.}
 \item{options}{character vector or NULL. Additional OPTION lines for
 RENUMF90.}
 
-\item{dir}{character. Working directory.}
+\item{dir}{character. Working directory for input/output files. By default a
+new folder under \code{tempdir()} for each call. A \code{snp_file}
+given without its full path is looked for in \code{dir}.}
 }
 \value{
 Output from \code{\link{renumf90}} — a list with par_file,

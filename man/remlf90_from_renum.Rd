@@ -45,11 +45,15 @@ not use \code{OPTION} lines added to that file: give them in
 \code{progsf90.options}. The call stops if the file differs from the lines
 RENUMF90 wrote in anything but \code{OPTION} or blank lines at its end.
 
-Give each \code{renumf90()} call whose result is fitted later a \code{dir} of
-its own. A later call in the same \code{dir} that writes the same parameter
-lines, or the same and more \code{OPTION} lines, for instance for another
-trait with the same starting variances, is not noticed, and the earlier
-result is then fitted to the later call's data.
+The call also stops if the data or pedigree files, or the \file{_XrefID} file
+beside a SNP file, are not those that RENUMF90 wrote for \code{renum}: they
+were edited or removed, or another \code{renumf90()} call in the same
+\code{dir}, or with the same SNP file, replaced them. The SNP file itself is
+not checked, nor is a file that did not exist when \code{renumf90()} ran, such
+as the \file{_XrefID} file that a user writes afterwards for a SNP file named
+in an \code{OPTION} line: a later replacement of it is not noticed. A
+\code{renum} without checksums (component \code{md5}), saved by an earlier
+version of breedR or made by hand, is fitted with a warning.
 }
 \examples{
 \dontrun{

@@ -16,10 +16,12 @@ renf90 <- c(
   ' FILE', 'renadd02.ped                     ', '(CO)VARIANCES', '   10.047    ',
   'OPTION conv_crit 1d-8')
 
-## A folder with that file, read as renumf90() reads it
-new_renum <- function() {
+## A folder with that file, and with a data file if its lines are given, read as
+## renumf90() reads it
+new_renum <- function(dat = NULL) {
   dir <- breedR_workdir('renum_313_')
   writeLines(renf90, file.path(dir, 'renf90.par'))
+  if (!is.null(dat)) writeLines(dat, file.path(dir, 'renf90.dat'))
   c(parse_renumf90(dir), list(dir = dir))
 }
 
@@ -164,9 +166,8 @@ test_that("OPTION lines and empty lines at the end of renf90.par are dropped (#3
 })
 
 test_that("validate_prediction() does not run under an earlier fit's options (#313)", {
-  rn <- new_renum()
+  rn <- new_renum(c('1.5 1 4', '2.5 1 5'))
   on.exit(unlink(rn$dir, recursive = TRUE), add = TRUE)
-  writeLines(c('1.5 1 4', '2.5 1 5'), file.path(rn$dir, 'renf90.dat'))
   parfiles_of(reml(rn, method = 'em', progsf90.options = 'maxrounds 2'))
   local_mocked_bindings(
     run_blupf90_in_dir = function(dir, ...)

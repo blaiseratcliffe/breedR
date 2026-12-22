@@ -46,6 +46,7 @@ Imports:
     processx (>= 3.5.0),
     splines,
     stats,
+    tools,
     utils
 Suggests:
     fmesher,

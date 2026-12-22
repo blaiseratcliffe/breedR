@@ -10,7 +10,7 @@ parse_renumf90(dir)
 \item{dir}{directory containing RENUMF90 output files.}
 }
 \value{
-A list with components: par_file, data_file, ped_files, tables,
+A list with components: par_file, md5, data_file, ped_files, tables,
   inbreeding, xref_files.
 }
 \description{

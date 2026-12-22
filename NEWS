@@ -1,3 +1,26 @@
+* `remlf90_from_renum()`, `gibbsf90_from_renum()` and `validate_prediction()`
+now stop when the files of a `renumf90()` result have changed since its call.
+After another call in the same `dir`, which was `tempdir()` for every call
+without one, that wrote the same parameter lines, for instance for another trait
+with the same starting variances, the first result was silently fitted to the
+second call's data. After a call for other animals with the same SNP file, given
+by its full path, the genotypes were joined to the wrong animals. Refit any such
+result. Without `dir`, each `renumf90()` or `renumf90_from_data()` call now
+works in a new folder under `tempdir()`. The result also keeps checksums (`md5`)
+of its data and pedigree files and of the `_XrefID` file beside a SNP file, and
+is refused if one of them has changed, also when it was edited by hand. The SNP
+file itself is not checked, nor is a file that did not exist when `renumf90()`
+ran, such as an `_XrefID` file written afterwards for a SNP file named in an
+`OPTION` line: a later replacement of it is not noticed. A result without
+checksums, saved by an earlier version or made by hand, is fitted with a
+warning. Input files in `tempdir()` must now be given with their full path,
+unless `dir = tempdir()` is given: `renumf90()` stops when RENUMF90 writes no
+parameter file, as when it does not find an input file, where it returned a
+result without files, or an earlier call's. An earlier result in the same `dir`
+can still be fitted after such a call. It is not noticed when RENUMF90 stops at
+a bad record, such as a row that is too short, but has written its parameter
+file: the new result is then fitted to data that are cut short or empty or, in a
+`dir` used before, to an earlier call's (#326)
 * `plot(fit, 'fullspatial')` and `model.matrix(fullgrid = TRUE)` of an AR effect
 fitted with `autofill = FALSE` give each value the position of its row and
 column in the trial. Where these are not evenly spaced (an empty row, a position
@@ -15,11 +38,7 @@ call. Options added to `renf90.par` by hand are no longer used: give them in
 `progsf90.options`. A result is now refused with an error if its `renf90.par` on
 disk differs from the lines RENUMF90 wrote in anything but `OPTION` or blank
 lines at its end, because it was edited or because another `renumf90()` call in
-the same `dir` wrote other lines. Give each `renumf90()` call whose result is
-fitted later a `dir` of its own: a call in the same `dir` that writes the same
-parameter lines, or the same and more `OPTION` lines, for instance for another
-trait with the same starting variances, is not noticed, and the earlier result
-is then fitted to the later call's data (#313)
+the same `dir` wrote other lines (#313)
 * `plot(fit, 'fullspatial')` and `model.matrix(fullgrid = TRUE)` of a splines
 effect fitted with `autofill = FALSE` use the rows and columns of the
 observations, as the fit did. They added the empty ones between them. A fit
