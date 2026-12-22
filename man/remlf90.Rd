@@ -168,10 +168,15 @@ An object of class 'remlf90' that can be further questioned by
   standard error of the estimate.}
   }
 
-  \code{summary()} prints all three. A gap between the first two means the
-  sampling distribution of the function is skewed, either by the
-  non-linearity of the function itself or by the boundary of the parameter
-  space, and therefore that the variance components are poorly determined.
+  \code{summary()} prints all three. The draws are normal and are not kept
+  inside the parameter space: a variance can be drawn negative, or a
+  covariance too large for its variances, and a heritability or a
+  correlation can then leave its range. A draw at which the function is
+  undefined, such as a correlation when one of the two variances is
+  negative, counts as 0 in the sample mean and the sample sd.
+  A gap between the first two comes from the non-linearity of the function
+  and from the draws at which it is undefined, and means that the variance
+  components are poorly determined.
   A value the backend reports as not finite (for instance a function whose
   denominator is zero at the estimate) is kept as \code{NaN}, \code{Inf} or
   \code{-Inf}; reading the fit then warns, naming the function, and
