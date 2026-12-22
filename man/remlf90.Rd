@@ -189,6 +189,10 @@ An object of class 'remlf90' that can be further questioned by
   \code{weights} holds the argument \code{weights} when it is given, and
   is \code{NULL} otherwise.
 
+  \code{res$reml$version} is the program that made the fit and its version,
+  as the banner of the backend's output gives them (for instance
+  \code{"BLUPF90+ ver. 2.73"}), or \code{NA} if the output has no banner.
+
   \code{res$reml$dir} is the working directory of this particular fit, a
   fresh subdirectory of \code{tempdir()} holding its parameter file, data,
   structure files and solutions. Every fit gets its own, so a later fit in

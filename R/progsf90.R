@@ -620,6 +620,16 @@ parse_trait_variances <- function(x, effects, sizes, vc_names, trait_names,
 }
 
 
+## Program and version from the banner of the backend's output, blanks squeezed:
+## 'BLUPF90+ ver. 2.73', 'AI-REMLF90 ver. 1.122', 'REMLF90 ver. 1.79' (#212).
+## NA if no line has the banner's shape.
+reml_version <- function(reml.out) {
+  banner <- grep('^\\s*[[:graph:]]+ +ver\\. +[0-9]', reml.out, value = TRUE)[1]
+  gsub('\\s+', ' ',
+       sub('^\\s*([[:graph:]]+ +ver\\. +[0-9.]*).*$', '\\1', banner))
+}
+
+
 # Parse results from a progsf90 'solutions' file
 parse_results <- function (solfile, effects, mf, reml.out, method, mcout) {
 
@@ -749,8 +759,6 @@ parse_results <- function (solfile, effects, mf, reml.out, method, mcout) {
 
   # REML info
   # TODO: 'delta convergence' only for AI-REML?
-  reml.ver <- sub('^\\s+([[:graph:]]* +ver\\. +[0-9.]*).*$', '\\1', 
-                  grep('REML', reml.out, value = TRUE))
   last.round.idx <- tail(grep('In round', reml.out), 1)
   last.round <- as.numeric(strsplit(strsplit(reml.out[last.round.idx],
                                              split='In round')[[1]][2],
@@ -852,7 +860,7 @@ parse_results <- function (solfile, effects, mf, reml.out, method, mcout) {
 
   # REML algorithm
   reml <- list(
-    version = gsub('\\s+', ' ', reml.ver),
+    version = reml_version(reml.out),
     rounds = last.round[1],
     convergence = last.round[2],
     delta.conv = as.numeric(strsplit(reml.out[last.round.idx+1],
