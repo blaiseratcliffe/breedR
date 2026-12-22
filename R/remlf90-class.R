@@ -90,10 +90,9 @@
 #'   Cannot be combined with an explicit \code{var.ini}, nor with the
 #'   \code{initial} argument of \code{\link{hetres_options}}. The previous log
 #'   is renamed with a timestamp
-#'   before the new one is written. Default \code{FALSE}. Named after the
-#'   equivalent argument of \code{\link{gibbsf90}}, though the mechanism
-#'   differs: for Gibbs it is a backend \code{OPTION}, whereas AIREMLF90 has no
-#'   such option and the log itself is the checkpoint.
+#'   before the new one is written. Default \code{FALSE}. The argument of the
+#'   same name of \code{\link{gibbsf90}} does not resume a run: \code{TRUE} is
+#'   an error there.
 #' @param debug logical. If \code{TRUE}, the input files for blupf90 programs
 #'   and their output are shown, but results are not parsed.
 #' @param traits optional named list selecting response-column names for random
