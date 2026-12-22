@@ -338,6 +338,13 @@ read_gibbs_samples <- function(file) {
   }
   fields <- function(l) strsplit(trimws(l), '\\s+')
 
+  ## A number cut short can still read as a number, in a round that then holds
+  ## its k values: only the missing line end tells
+  bytes <- readBin(file, 'raw', file.info(file)$size)
+  if (bytes[length(bytes)] != as.raw(10L))
+    return(unread(paste('the file does not end with a line end, so its last',
+                        'line may be cut short')))
+
   lines <- readLines(file)
   lines <- lines[nzchar(trimws(lines))]
   is_round <- grepl('^\\s*[0-9]+\\s+[0-9]+\\s*$', lines)

@@ -134,6 +134,46 @@ test_that("a gibbs_samples that cannot be read gives NULL and a warning that say
   }
 })
 
+test_that("a gibbs_samples with no final line end gives NULL and one warning", {
+  ## Written byte by byte, so that the line ends are those given here
+  read_bytes <- function(txt) {
+    dir <- gibbs_dir(character(0), 'line_end')
+    on.exit(unlink(dir, recursive = TRUE))
+    writeBin(charToRaw(txt), file.path(dir, 'gibbs_samples'))
+    w <- list()
+    s <- withCallingHandlers(
+      parse_gibbs_results(dir)$samples,
+      warning = function(cond) {
+        w[[length(w) + 1L]] <<- cond
+        invokeRestart('muffleWarning')
+      })
+    list(samples = s, warnings = w)
+  }
+
+  k09 <- fixture('k09')
+  for (eol in c('\n', '\r\n')) {
+    whole <- paste(k09, collapse = eol)
+    expect_match(whole, '0\\.2348E\\+05$')
+
+    ## with its final line end, of either kind, the file is read
+    r <- read_bytes(paste0(whole, eol))
+    expect_identical(r$samples, by_header(k09))
+    expect_length(r$warnings, 0L)
+
+    ## the last number cut to 0.2348E+0, which still reads as a number, so
+    ## that the last round has its 9 values; and only the line end missing
+    for (txt in c(sub('5$', '', whole), whole)) {
+      r <- read_bytes(txt)
+      expect_null(r$samples)
+      expect_length(r$warnings, 1L)
+      expect_true(all(vapply(r$warnings, inherits, NA,
+                             'breedR_gibbs_samples_unread')))
+      expect_match(paste(vapply(r$warnings, conditionMessage, ''), collapse = ''),
+                   'its last line may be cut short', fixed = TRUE)
+    }
+  }
+})
+
 test_that("an empty gibbs_samples gives no samples and no warning", {
   ## What gibbsf90+ leaves with fixed_var, or when it stores no round
   dir <- gibbs_dir(character(0), 'empty')
