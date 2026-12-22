@@ -169,10 +169,11 @@ An object of class 'remlf90' that can be further questioned by
   }
 
   \code{summary()} prints all three. The draws are normal and are not kept
-  inside the parameter space: a variance can be drawn negative, and a
-  heritability or a correlation can then leave its range. A draw at which
-  the function is undefined, such as a correlation when one of the two
-  variances is negative, counts as 0 in the sample mean and the sample sd.
+  inside the parameter space: a variance can be drawn negative, or a
+  covariance too large for its variances, and a heritability or a
+  correlation can then leave its range. A draw at which the function is
+  undefined, such as a correlation when one of the two variances is
+  negative, counts as 0 in the sample mean and the sample sd.
   A gap between the first two comes from the non-linearity of the function
   and from the draws at which it is undefined, and means that the variance
   components are poorly determined.

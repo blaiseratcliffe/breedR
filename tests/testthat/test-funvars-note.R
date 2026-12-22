@@ -51,18 +51,19 @@ test_that("the draws are not said to be held at a boundary", {
 })
 
 
-test_that("the note on a non-finite value names infinite draws only", {
+test_that("the note on a non-finite value explains each of the three values", {
   out <- summary_lines(infinite)
   expect_identical(out[nonfinite_at(out)], c(
     paste("Note: for Heritability the backend reported a non-finite value",
           "(NaN, Inf or -Inf)."),
     "  An Estimate of Inf or -Inf means the function is infinite at the REML",
-    "  solution, e.g. its denominator is zero there. A Sample Mean or S.E. that",
-    "  is not finite means the function was infinite at some draws of the",
-    "  variance components, so its S.E. is not available. Check the formula",
-    "  given to OPTION se_covar_function."))
+    "  solution, e.g. its denominator is zero there; an Estimate of NaN means it",
+    "  is undefined there. A Sample Mean or S.E. that is not finite means the",
+    "  function was infinite at some draws of the variance components, so its",
+    "  S.E. is not available. A draw where the function is undefined counts as 0.",
+    "  Check the formula given to OPTION se_covar_function."))
   ## an undefined draw counts as 0, and leaves both finite
-  expect_false(grepl("undefined", paste(out, collapse = " ")))
+  expect_false(grepl("undefined or infinite", paste(out, collapse = " ")))
 })
 
 
@@ -86,8 +87,9 @@ test_that("the note on a non-finite value is printed for the same fits as before
       expect_gt(length(nonfinite_at(summary_lines(values))), 1L)
     }
   }
-  ## undefined at every draw: not finite at the estimate only
+  ## undefined at the estimate only: at every draw, and at some of them
   expect_gt(length(nonfinite_at(summary_lines(c(NaN, 0, 0)))), 1L)
+  expect_gt(length(nonfinite_at(summary_lines(c(NaN, 0.41590, 0.87119)))), 1L)
   ## finite values, with and without a gap, and a fit stopped at its cap
   expect_length(nonfinite_at(summary_lines()), 0L)
   expect_length(nonfinite_at(summary_lines(divergent)), 0L)

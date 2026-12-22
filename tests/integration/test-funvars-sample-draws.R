@@ -107,3 +107,23 @@ test_that("infinite draws, not undefined ones, make the Sample Mean and S.E. non
   expect_match(out, 'not finite means the function was infinite at some draws',
                fixed = TRUE)
 })
+
+test_that("a function undefined at the REML solution has an Estimate of NaN", {
+  ## the genetic variance is positive at the solution, and negative at some draws
+  expect_warning(
+    fit <- fit_functions(c(root = 'sqrt(-1*G_2_2_1_1)')), 'non-finite value .* root')
+  smp <- read_draws(fit, c('root', 'h2', 'genetic', 'Residual'))
+
+  ## in the backend's own output, and as read
+  at <- grep('^root ', trimws(fit$reml$output))
+  expect_match(fit$reml$output[at + 1], '^ *Mean: +NaN *$')
+  expect_true(is.nan(fit$funvars['mean', 'root']))
+
+  ## the undefined draws are 0, and leave the Sample Mean and S.E. finite
+  expect_identical(smp$root == 0, smp$genetic > 0)
+  expect_true(all(is.finite(fit$funvars[c('sample mean', 'sample sd'), 'root'])))
+
+  out <- summary_text(fit)
+  expect_match(out, 'an Estimate of NaN means it is undefined there', fixed = TRUE)
+  expect_match(out, 'Note: for root the backend reported')
+})

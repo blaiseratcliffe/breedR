@@ -5,9 +5,9 @@ parameter space are pulled back to its boundary: a variance can be drawn
 negative, and a draw at which the function is undefined, such as a genetic
 correlation with one negative variance, counts as 0. The note printed for a
 non-finite value no longer gives undefined draws as a cause of a Sample Mean or
-S.E. that is not finite: only infinite draws are. No number changes, nor do the
-fits for which each note is printed (#210)
-
+S.E. that is not finite: only infinite draws are. It also explains an Estimate
+of NaN: the function is undefined at the REML solution. No number changes, nor
+do the fits for which each note is printed (#210)
 * `remlf90_from_renum()`, `gibbsf90_from_renum()` and `validate_prediction()`
 now stop when the files of a `renumf90()` result have changed since its call.
 After another call in the same `dir`, which was `tempdir()` for every call

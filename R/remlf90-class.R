@@ -503,10 +503,11 @@
 #'   }
 #'
 #'   \code{summary()} prints all three. The draws are normal and are not kept
-#'   inside the parameter space: a variance can be drawn negative, and a
-#'   heritability or a correlation can then leave its range. A draw at which
-#'   the function is undefined, such as a correlation when one of the two
-#'   variances is negative, counts as 0 in the sample mean and the sample sd.
+#'   inside the parameter space: a variance can be drawn negative, or a
+#'   covariance too large for its variances, and a heritability or a
+#'   correlation can then leave its range. A draw at which the function is
+#'   undefined, such as a correlation when one of the two variances is
+#'   negative, counts as 0 in the sample mean and the sample sd.
 #'   A gap between the first two comes from the non-linearity of the function
 #'   and from the draws at which it is undefined, and means that the variance
 #'   components are poorly determined.
@@ -2608,10 +2609,11 @@ print.summary.remlf90 <- function(x, digits = max(3, getOption("digits") - 3),
       cat("\nNote: for ", paste(names(nf)[nf], collapse = ", "),
           " the backend reported a non-finite value (NaN, Inf or -Inf).\n",
           "  An Estimate of Inf or -Inf means the function is infinite at the REML\n",
-          "  solution, e.g. its denominator is zero there. A Sample Mean or S.E. that\n",
-          "  is not finite means the function was infinite at some draws of the\n",
-          "  variance components, so its S.E. is not available. Check the formula\n",
-          "  given to OPTION se_covar_function.\n", sep = "")
+          "  solution, e.g. its denominator is zero there; an Estimate of NaN means it\n",
+          "  is undefined there. A Sample Mean or S.E. that is not finite means the\n",
+          "  function was infinite at some draws of the variance components, so its\n",
+          "  S.E. is not available. A draw where the function is undefined counts as 0.\n",
+          "  Check the formula given to OPTION se_covar_function.\n", sep = "")
     }
   }
 
