@@ -1,3 +1,8 @@
+* `plot(fit, 'spatial')` and `plot(fit, 'fullspatial')` no longer fail when the
+`spatial` specification was given to `remlf90()` in a variable, by a function
+call or through a wrapper function, rather than as a `list()` written in the
+call. The panel is labelled with the full name of the model, also where the call
+abbreviated it (#127)
 * `gibbsf90()` and `gibbsf90_from_renum()` now return the samples of a model
 with 7 or more (co)variance components. gibbsf90+ writes the values of a round
 in `gibbs_samples` seven to a line, and `samples` was `NULL` for such a model,

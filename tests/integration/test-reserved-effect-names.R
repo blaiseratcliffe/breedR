@@ -63,11 +63,7 @@ test_that("next to an animal model, the renamed term leaves ranef()$genetic to t
 })
 
 test_that("next to an AR component, the renamed term leaves ranef()$spatial and plot() to the AR effect (#204)", {
-  ## remlf90() called directly, spatial given inline: plot() reads the model
-  ## from the call, as a symbol it fails (#127)
-  f <- suppressWarnings(suppressMessages(remlf90(phe_X ~ 1, random = ~ fam, data = d,
-                 spatial = list(model = "AR", coordinates = d[, c("x", "y")],
-                                rho = c(.8, .8)))))
+  f <- fit_quiet(phe_X ~ 1, random = ~ fam, spatial = ar, data = d)
   expect_length(ranef(f)$spatial, ncol(model.matrix(f)$spatial))
   expect_equal(unname(fitted(f)), by_position(f), tolerance = 1e-8)
   p <- plot(f, 'spatial')

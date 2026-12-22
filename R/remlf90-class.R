@@ -2006,9 +2006,12 @@ plot.remlf90 <- function (x, type = c('phenotype', 'fitted', 'spatial', 'fullspa
           stopifnot(!is.null(coord))
           value <- as.vector(inc.mat %*% ranef(x)$spatial)
         }
+        ## The model, from the fitted effect and spelled as in remlf90(): the
+        ## call holds the argument as it was written, e.g. a variable (#127)
+        sp <- x$effects$spatial$effects[[1]]
         spdat <- data.frame(coord,
                             z     = value,
-                            model = x$call$spatial$model)
+                            model = if (inherits(sp, 'ar')) 'AR' else class(sp)[1])
         
         
         p <- spatial.plot(spdat, scale = 'div') + facet_wrap(~ model)
