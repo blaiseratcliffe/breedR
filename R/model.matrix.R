@@ -46,6 +46,10 @@ model.matrix.ar <- function(object, fullgrid = FALSE, ...) {
                   SIMPLIFY = FALSE)
   pos.loc <- mapply(`+`, lapply(grid.def$origin, identity), pos.m,
                     SIMPLIFY = FALSE)
+  ## Without autofill the lines are those of the observations, which need not be
+  ## evenly spaced (#320)
+  if (isFALSE(grid.def$autofill))
+    pos.loc <- loc_grid(coordinates(object), autofill = FALSE)
   grid <- expand.grid(pos.loc)
   
   inc.mat <- as(seq_len(nrow(grid)), 'indMatrix')
