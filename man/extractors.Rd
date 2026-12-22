@@ -188,12 +188,16 @@ error.}
   \code{AIC}, \code{BIC} and \code{logLik}; the first two are computed
   from \code{logLik(object)} as described above, and where that fails the
   AIC is the one of the backend and the BIC is \code{"unknown"}.
+  \code{model.description} is a sentence that names the kinds of random
+  effect in the model, its traits if there are several, the REML method and,
+  when the fit holds it, the program that made the fit and its version.
   \code{formula} is a character string that describes the model. In
   multi-trait fits with \code{method = 'ai'}, the element \code{var} is
   rearranged into a data frame with one row per variance or covariance.
-  Printing the summary shows the formula, the name of the data, the fit
-  measures, the parameters of the spatial component, the variance
-  components, the functions of variances and the table of fixed effects.}
+  Printing the summary shows the description of the model, the formula, the
+  name of the data, the fit measures, the parameters of the spatial
+  component, the variance components, the functions of variances and the
+  table of fixed effects.}
 }
 }
 \description{

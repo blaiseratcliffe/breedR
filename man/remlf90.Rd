@@ -149,6 +149,10 @@ An object of class 'remlf90' that can be further questioned by
   See \code{\link{extractors}} for the list of these functions and what
   each of them returns.
 
+  Printing it shows a description of the model, the formula, the data, the
+  fit measures, the parameters of the spatial component and the variance
+  components; \code{summary()} gives the rest.
+
   Among its components, \code{funvars} holds the functions of (co)variances
   requested through \code{OPTION se_covar_function} (see
   \code{\link{var_functions}}), and is a matrix with one column per requested
