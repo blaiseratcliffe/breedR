@@ -61,13 +61,18 @@
 #' @return A list with components:
 #'   \describe{
 #'     \item{solutions}{data.frame of posterior means + SDs for solutions}
-#'     \item{samples}{matrix of the sampled (co)variance components: one row
-#'       per stored round, named by its number, and one column per component,
-#'       in the order of the mapping lines at the head of the file
-#'       \code{gibbs_samples} in \code{dir}. \code{NULL} if that file is empty,
-#'       as with \code{fixed_var}, and, with a warning, if it cannot be read,
-#'       such as when some of its rounds hold fewer components than its header
-#'       lists}
+#'     \item{samples}{matrix of the sampled (co)variance components, followed
+#'       by the thresholds sampled for an ordinal trait of 4 or more
+#'       categories: one row per stored round, named by its number, and one
+#'       column per component or threshold, in the order of the mapping lines
+#'       at the head of the file \code{gibbs_samples} in \code{dir}.
+#'       \code{NULL} if that file is empty, as with \code{fixed_var}, and,
+#'       with a warning, if it cannot be read, such as when some of its rounds
+#'       hold fewer components than its header lists, or when GIBBSF90+ has set
+#'       (co)variances of the random effects to zero, so that its header lists
+#'       fewer than start non-zero. That happens in chains that degenerate and,
+#'       without \code{prior}, for a random effect with few levels for the
+#'       number of traits (3 levels for two traits)}
 #'     \item{deviance}{numeric vector of -2logL per round}
 #'     \item{output}{character vector of program stdout}
 #'     \item{dir}{path to working directory with all output files}
@@ -247,7 +252,7 @@ gibbsf90 <- function(fixed,
 
   ## --- Parse results ---
 
-  result <- parse_gibbs_results(tmpdir)
+  result <- parse_gibbs_results(tmpdir, file.path(tmpdir, 'parameters'))
   result$output <- out
   result$call <- mc
   result$n_samples <- n_samples
@@ -265,8 +270,8 @@ gibbsf90 <- function(fixed,
 }
 
 
-## Parse GIBBSF90+ output files
-parse_gibbs_results <- function(dir) {
+## Parse GIBBSF90+ output files. par_file is the parameter file of the run
+parse_gibbs_results <- function(dir, par_file = NULL) {
 
   result <- list()
 
@@ -290,7 +295,7 @@ parse_gibbs_results <- function(dir) {
   # round), which gives no samples.
   samples_file <- file.path(dir, "gibbs_samples")
   if (file.exists(samples_file) && file.info(samples_file)$size > 0)
-    result$samples <- read_gibbs_samples(samples_file)
+    result$samples <- read_gibbs_samples(samples_file, par_file)
 
   # Deviance per round
   deviance_file <- file.path(dir, "fort.99")
@@ -322,11 +327,23 @@ parse_gibbs_results <- function(dir) {
 ## nothing but two integers: the first header line has three fields, the mapping
 ## lines five, and the values are always written as reals.
 ##
-## gibbsf90+ can also write rounds of fewer than k values, without saying which
-## components are missing. Every round must hold exactly k numbers, so that a
-## layout this does not expect gives NULL, and a warning, rather than numbers
-## read from the wrong lines.
-read_gibbs_samples <- function(file) {
+## gibbsf90+ can also write rounds of fewer or more than k values, without
+## saying which components they hold. Every round must declare and hold exactly
+## k numbers, or the file gives NULL and a warning. That is all that is checked
+## of the rounds: values swapped inside a round, and rounds repeated or out of
+## order, which only a file edited by hand would have, are read as they are.
+##
+## Nor do k values make a round hold the components of the header. In each
+## round gibbsf90+ writes the (co)variances of the random effects that are not
+## zero, then every residual one that starts non-zero. It can set some of the
+## first to zero, not always the same ones, and the header lists those of the
+## first stored round: a later round can hold as many values of other
+## components. A (co)variance of a random effect that started at zero was never
+## seen to leave it, so a header that lists every one that par_file starts
+## non-zero lists all that a round can hold, and a round of k values holds them
+## all. A file whose header lists fewer gives NULL and the warning too. Without
+## par_file, or without a header, this is not checked.
+read_gibbs_samples <- function(file, par_file = NULL) {
 
   unread <- function(why) {
     warning(structure(
@@ -365,6 +382,25 @@ read_gibbs_samples <- function(file) {
         !identical(pos, seq_len(k)))
       return(unread(paste('its header is not one line giving the number of',
                           'components followed by one line per component')))
+
+    if (!is.null(par_file)) {
+      ## The second field is the effect: 0 or less for a residual or a threshold
+      listed <- sum(!grepl('^(0|-)', vapply(header[-1L], `[`, '', 2L)))
+      started <- tryCatch(
+        suppressWarnings(count_start_covariances(readLines(par_file))),
+        error = function(e) NA_integer_)
+      if (is.na(started))
+        return(unread(paste('the starting (co)variances of the random effects',
+                            'could not be read from', par_file)))
+      if (listed < started)
+        return(unread(sprintf(paste('its header lists %d of the %d',
+                                    '(co)variances of the random effects that',
+                                    'start non-zero, so gibbsf90+ set the',
+                                    'others to zero, and its rounds need not',
+                                    'hold the same ones'), listed, started)))
+    }
+  } else if (k < 1L) {
+    return(unread(sprintf('round %d declares 0 components', rounds[1L, 1L])))
   }
 
   ## The values, and the round (row of rounds) that each belongs to
@@ -390,6 +426,19 @@ read_gibbs_samples <- function(file) {
 
   matrix(values, ncol = k, byrow = TRUE,
          dimnames = list(rounds[, 1L], paste0('V', seq_len(k))))
+}
+
+
+## The number of (co)variances of the random effects that the lines of a
+## parameter file start at a value other than zero, each pair counted once.
+## NA if a value is not a number. In upper case, since extract_block() does not
+## know the exponents that R writes (5e+09)
+count_start_covariances <- function(par) {
+  par <- toupper(trimws(par))
+  sum(vapply(which(par == '(CO)VARIANCES'), function(l) {
+    m <- parse.txtmat(extract_block(l + 1L, par))
+    sum(m[upper.tri(m, diag = TRUE)] != 0)
+  }, 1L))
 }
 
 
@@ -836,7 +885,7 @@ gibbsf90_from_renum <- function(renum,
   writeLines(out, file.path(dir, "gibbsf90.out"))
 
   # Parse results
-  result <- parse_gibbs_results(dir)
+  result <- parse_gibbs_results(dir, file.path(dir, 'renf90.par'))
   result$output <- out
   result$n_samples <- as.integer(n_samples)
   result$burnin <- as.integer(burnin)

@@ -100,7 +100,9 @@ test_that("a gibbs_samples that cannot be read gives NULL and a warning that say
     ## the last round cut short: refused like any other
     cut = utils::head(k09, -1),
     ## nothing after the header
-    header_only = k06[1:7]
+    header_only = k06[1:7],
+    ## no header, and rounds of no components
+    no_components = c('       1       0', '       2       0')
   )
   ## the first round that cannot be read, or what is wrong with the header
   why <- c(dropped = 'round 7 declares 12 components, not 16',
@@ -109,7 +111,8 @@ test_that("a gibbs_samples that cannot be read gives NULL and a warning that say
            overflow = "round 1 has the value '**********', not a number",
            header = 'its header is not one line giving the number of components',
            cut = 'round 70 has 7 values, not 9',
-           header_only = 'it has no round line')
+           header_only = 'it has no round line',
+           no_components = 'round 1 declares 0 components')
   ## each edit changes its fixture
   for (x in unreadable[-1])
     expect_false(any(vapply(list(k06, k07, k09), identical, NA, x)))

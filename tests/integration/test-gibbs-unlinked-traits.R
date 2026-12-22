@@ -74,3 +74,26 @@ test_that("gibbsf90+ holds the default zeros, and samples a given non-zero resid
   R <- ave_of(g, 'R')
   expect_true(all(R[off(R)] != 0))
 })
+
+test_that("samples of a random term that gibbsf90+ sets to zero are not returned without it (#299)", {
+  ## Two traits and a term of 3 levels. Without a prior, gibbsf90+ holds its
+  ## (co)variances at 0 in every round and stores the 3 residual ones only
+  set.seed(203)
+  b <- factor(rep(1:3, each = 30))
+  Y <- matrix(rnorm(180), 90) + matrix(rnorm(6), 3)[b, ]
+  d <- data.frame(b, y1 = Y[, 1], y2 = Y[, 2])
+  run <- function(...)
+    suppressMessages(gibbsf90(cbind(y1, y2) ~ 1, random = ~ b, data = d,
+                              n_samples = 50L, burnin = 0L, thin = 1L,
+                              seed = c(1L, 13L), ...))
+  expect_warning(g <- run(), 'lists 0 of the 3 \\(co\\)variances',
+                 class = 'breedR_gibbs_samples_unread')
+  on.exit(unlink(g$dir, recursive = TRUE), add = TRUE)
+  expect_identical(declared(g), 3L)
+  expect_null(g$samples)
+
+  ## With one, all 6 are sampled and returned
+  expect_warning(g2 <- run(prior = c(2, 10, -1, 10)), NA)
+  on.exit(unlink(g2$dir, recursive = TRUE), add = TRUE)
+  expect_identical(dim(g2$samples), c(50L, 6L))
+})
