@@ -1,3 +1,12 @@
+* `[`, `summary()` and `as.data.frame()` now work on a `metagene` object without a
+spatial structure, as `read.metagene()` returns it. They stopped with "This
+metagene object has no spatial structure", `as.data.frame()` unless
+`exclude.founders = FALSE`. A subset with founders only keeps a spatial structure
+without points: `coordinates()` gives a matrix without rows and `summary()` works,
+where they stopped with "cannot derive coordinates from non-numeric matrix" and
+"second argument must be a list"; `as.data.frame()` gives its empty table with no
+warning; and `plot()` with `type = 'spatial'` stops with the message that there is
+nothing to plot, not with "arguments imply differing number of rows: 0, 1" (#182)
 * `ngenerations()` of a subset of a `metagene` object is now a number, the highest
 generation in the subset. It was an ordered factor, so that adding 1 to it gave
 `NA`, `as.integer()` gave 2 for a subset of `m1` up to generation 1, and

@@ -37,7 +37,8 @@
 #'     \code{\link{sim.spatial}} adds the column \code{sp_X}.}
 #'   \item{\code{spatial}}{present only after \code{\link{sim.spatial}}: a list
 #'     with the positions of the individuals other than the founders
-#'     (\code{spatial.points}, a \code{\link[sp]{SpatialPoints}} object), the
+#'     (\code{spatial.points}, a \code{\link[sp]{SpatialPoints}} object,
+#'     without points in a subset that has only founders), the
 #'     mesh used for the simulation (\code{mesh}) and the values of the
 #'     simulated field at its vertices (\code{sim.field}).}
 #' }
@@ -51,9 +52,8 @@
 #' \itemize{
 #'   \item \code{$} and \code{$<-} read and write the data. \code{x$name} is
 #'     the element of the list with that name if there is one, and the column
-#'     of \code{Data} with that name otherwise. \code{[} subsets the data; it
-#'     needs an object with a spatial structure. See
-#'     \code{\link{Extract.metagene}}.
+#'     of \code{Data} with that name otherwise. \code{[} selects individuals
+#'     and columns of the data. See \code{\link{Extract.metagene}}.
 #'   \item \code{\link{get_pedigree}} gives the pedigree.
 #'   \item \code{\link{b.values}} gives the true breeding values.
 #'   \item \code{\link{sim.spatial}} places the individuals on a grid and adds
@@ -64,16 +64,14 @@
 #'     spatial structure.
 #' }
 #'
-#' Several of these currently stop, with the message that the object has no
-#' spatial structure, on an object as \code{read.metagene} returns it, before
-#' \code{\link{sim.spatial}} has been used: \code{summary},
-#' \code{as.data.frame} with its default \code{exclude.founders = TRUE},
-#' \code{[} and \code{coordinates}. \code{plot} with \code{type = 'spatial'}
-#' stops as well, there being no spatial component to plot. On such an object
-#' \code{plot} with its default
-#' type, \code{as.data.frame} with \code{exclude.founders = FALSE},
-#' \code{get_ntraits}, \code{ngenerations}, \code{nindividuals}, \code{$},
-#' \code{$<-}, \code{get_pedigree} and \code{b.values} work.
+#' An object as \code{read.metagene} returns it, before
+#' \code{\link{sim.spatial}} has been used, has no spatial structure.
+#' \code{coordinates} stops on it with a message that says so, and \code{plot}
+#' with \code{type = 'spatial'} stops as well, there being no spatial component
+#' to plot. The other methods on this page, \code{$}, \code{$<-}, \code{[},
+#' \code{get_pedigree} and \code{b.values} work. In a subset that has only
+#' founders, \code{coordinates} gives a matrix without rows, and \code{plot}
+#' with \code{type = 'spatial'} stops, there being nothing to plot.
 #' @references \url{http://www.igv.fi.cnr.it/noveltree/}
 #' @family metagene
 #' @examples
@@ -188,19 +186,19 @@ summary.metagene <- function(object, ...) {
 
   # Exclude founders except for generation-specific results
   object.noF <- object[object$gen!=0,]
+  # A table without rows if there are only founders
+  summary.noF <- function(group) {
+    if(object.noF$n.individuals == 0)
+      return(rbind(xsummary(0))[0, , drop = FALSE])
+    do.call(rbind, tapply(object.noF$phe_X, group, xsummary))
+  }
   phenotype <- list(
-    'global (exc. founders)' = do.call(rbind,
-                                       tapply(object.noF$phe_X,
-                                              rep(1, object.noF$n.individuals),
-                                              xsummary)),
+    'global (exc. founders)' = summary.noF(rep(1, object.noF$n.individuals)),
     generation = do.call(rbind,
                          tapply(object$phe_X,
                                 object$gen,
                                 xsummary)),
-    'sex (exc. founders)' = do.call(rbind,
-                                    tapply(object.noF$phe_X,
-                                           object.noF$sex,
-                                           xsummary))
+    'sex (exc. founders)' = summary.noF(object.noF$sex)
   )
   
   # If only 1 generation, don't split by generation
@@ -277,6 +275,9 @@ plot.metagene <- function(x, type = c('default', 'spatial'), ...) {
   
   if(type == 'spatial') {
     stopifnot('spatial' %in% names(x))
+    if(nrow(coordinates(x)) == 0)
+      stop("There is nothing to plot: the object has no individuals other than ",
+           "founders, and founders have no position.", call. = FALSE)
     spdat <- with(as.data.frame(x),
                   data.frame(irow, icol, z = sp_X,
                              model = 'spatial'))
@@ -327,9 +328,10 @@ nindividuals.metagene <- function(x, exclude.founders = FALSE, ...) {
 
 # Coordinates are stored in non-founder data order. Place the missing rows at
 # the actual founder positions, which may have changed during subsetting.
+# Without a spatial structure, or with founders only, all the rows are missing.
 metagene_row_coordinates <- function(x) {
   offspring <- which(x$gen != 0)
-  if (!length(offspring)) {
+  if (!length(offspring) || !('spatial' %in% names(x))) {
     return(matrix(NA_real_, nrow(x$Data), 2L,
                   dimnames = list(NULL, c("irow", "icol"))))
   }
@@ -465,10 +467,13 @@ NULL
   }
   # Keep coordinates only for the subset
   # (coordinates exclude founders)
-  coord <- Data.subset[!apply(is.na(Data.subset[, 1:2]), 1, all), 1:2]
-  if(nrow(coord) > 0)
-    y$spatial$spatial.points <- sp::SpatialPoints(coord)
-  else y$spatial$spatial.points <- list(NULL)
+  if('spatial' %in% names(x)) {
+    coord <- Data.subset[!apply(is.na(Data.subset[, 1:2]), 1, all), 1:2]
+    # SpatialPoints() needs at least one point, but can be subset to none
+    if(nrow(coord) > 0)
+      y$spatial$spatial.points <- sp::SpatialPoints(coord)
+    else y$spatial$spatial.points <- x$spatial$spatial.points[0]
+  }
   return(y)
 }
 
