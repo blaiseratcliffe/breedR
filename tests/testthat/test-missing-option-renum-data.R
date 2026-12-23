@@ -86,6 +86,12 @@ columns <- function(rn, folder = '.') {
   unname(as.matrix(utils::read.table(f, na.strings = character(0))))
 }
 by_hand <- function(y) unname(cbind(as.matrix(y), rep(1:2, 4), 1:8))
+## The files as text, and the code for NA; or the message, if the call stopped
+result_of <- function(rn) {
+  if (is.character(rn)) return(rn)
+  files <- c('data_from_r.txt', 'renumf90.par', 'renf90.par', 'renf90.dat')
+  c(lapply(files, function(f) readLines(file.path(rn$dir, f))), list(rn$na_code))
+}
 
 test_that("NA in a trait is written as the code of the option 'missing' (#339)", {
   ## the forms that the programs read, with the code that they take
@@ -102,15 +108,37 @@ test_that("NA in a trait is written as the code of the option 'missing' (#339)",
   }
 })
 
-test_that("the code is written with all its digits, and the other values as they are (#339)", {
+test_that("the files are those of the same data with the code written by hand (#339)", {
   d <- with_na(2)
   d$y1[1:4] <- c(100000, NA, 1/3, 1e-5)
-  for (code in c('-100000', '100000', '2147483647', '-2147483647')) {
+  same_as_by_hand <- function(code) {
+    h <- d
+    h$y1[2] <- as.numeric(code)
     rn <- prepare(d, paste('missing', code))
-    x <- strsplit(readLines(file.path(rn$dir, 'data_from_r.txt')), ' ')
-    expect_identical(vapply(x, `[`, '', 3L),
-                     c('1e+05', code, '0.333333333333333', '1e-05', as.character(dat$y1[5:8])))
-    expect_identical(rn$na_code, as.numeric(code))
+    expect_identical(result_of(rn)[1:4], result_of(prepare(h, paste('missing', code)))[1:4], info = code)
+    expect_identical(as.list(rn)$na_code, as.numeric(code))
+  }
+  for (code in c('-99', '-100000', '100000', '2147483647', '-2147483647')) same_as_by_hand(code)
+  ## numbers have a decimal point there, whatever the user's options
+  old <- options(OutDec = ',')
+  on.exit(options(old))
+  same_as_by_hand('-99')
+})
+
+test_that("a trait whose class refuses plain numbers is read as its numbers (#339)", {
+  ## as the class 'units' does
+  registerS3method('Ops', 'no_plain_339', function(e1, e2) {
+    if (!inherits(e1, 'no_plain_339') || !inherits(e2, 'no_plain_339')) stop('both operands must have the class')
+    NextMethod()
+  })
+  for (rows in list(integer(0), c(2, 7))) for (o in list(NULL, 'missing -99')) {
+    d <- with_na(rows, rows[-1L])
+    x <- d
+    class(x$y1) <- class(x$y2) <- 'no_plain_339'
+    expect_error(x$y1 == 0, 'both operands')
+    for (traits in list('y1', c('y1', 'y2')))
+      expect_identical(result_of(prepare(x, o, traits)), result_of(prepare(d, o, traits)),
+                       info = toString(c(rows, o, traits)))
   }
 })
 

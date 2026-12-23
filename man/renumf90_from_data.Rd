@@ -86,7 +86,8 @@ given without its full path is looked for in \code{dir}.}
 \value{
 Output from \code{\link{renumf90}} — a list with par_file,
   data_file, pedigree, inbreeding, etc. If the traits had \code{NA},
-  \code{na_code} is the code written for it.
+  \code{na_code} is the code written for it; it is absent if no record with
+  \code{NA} is left in the renumbered data.
 }
 \description{
 Converts R data.frames into the file format RENUMF90 expects,

@@ -335,7 +335,7 @@ validate_prediction <- function(renum,
       dat_split[[i]] <- fields
     }
     writeLines(vapply(dat_split, paste, "", collapse = " "), data_file)
-    message("  Set the phenotypes of ", n_zeroed, " validation animals to missing")
+    message("  Set the phenotypes in ", n_zeroed, " records of validation animals to missing")
   } else {
     file.copy(partial_data_file,
               file.path(partial_dir, "renf90.dat"), overwrite = TRUE)

@@ -58,7 +58,8 @@
 #'   given without its full path is looked for in \code{dir}.
 #' @return Output from \code{\link{renumf90}} — a list with par_file,
 #'   data_file, pedigree, inbreeding, etc. If the traits had \code{NA},
-#'   \code{na_code} is the code written for it.
+#'   \code{na_code} is the code written for it; it is absent if no record with
+#'   \code{NA} is left in the renumbered data.
 #'
 #' @examples
 #' \dontrun{
@@ -291,15 +292,11 @@ renumf90_from_data <- function(data,
   # NA, and renumf90() stops at it.
   missing_code <- user_missing_code(options)
   if (is.null(missing_code)) missing_code <- 0
-  y <- out_data[traits]
-  has_na <- rowSums(is.na(y)) > 0
-  no_trait <- rowSums(is.na(y) | y == missing_code) == n_traits
+  has_na <- logical(nrow(out_data))
   for (t in traits) {
     na <- is.na(out_data[[t]])
+    has_na <- has_na | na
     out_data[[t]][na] <- missing_code
-    # as text, since write.table() writes the number -100000 as -1e+05
-    if (any(na) && !missing_code %in% 0)
-      out_data[[t]][na] <- format(missing_code, scientific = FALSE)
   }
 
   # Check for NAs in effect columns
@@ -312,7 +309,6 @@ renumf90_from_data <- function(data,
               "dropped.", call. = FALSE)
       out_data <- out_data[!na_rows, , drop = FALSE]
       has_na <- has_na[!na_rows]
-      no_trait <- no_trait[!na_rows]
     }
   }
 
@@ -341,11 +337,15 @@ renumf90_from_data <- function(data,
   # The code written for the NA, for the check of an option 'missing' given only to
   # the fit. Under the option 'remove_all_missing' RENUMF90 takes out every record
   # without a trait, and so the NA there. Its file has the traits first, and only
-  # numbers: renumf90() stops at anything else.
-  if (any(has_na & !no_trait) || any(has_na) &&
-      any(rowSums(utils::read.table(result$data_file)[seq_len(n_traits)] ==
-                    missing_code) == n_traits))
-    result$na_code <- missing_code
+  # numbers: renumf90() stops at anything else. as.numeric(), as the class of a
+  # trait can refuse to be compared with a number.
+  if (any(has_na)) {
+    no_trait <- function(columns)
+      Reduce(`&`, lapply(columns, function(x) as.numeric(x) == missing_code))
+    if (any(has_na & !no_trait(lapply(traits, function(t) out_data[[t]]))) ||
+        any(no_trait(utils::read.table(result$data_file)[seq_len(n_traits)])))
+      result$na_code <- missing_code
+  }
   result
 }
 

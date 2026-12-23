@@ -9,7 +9,6 @@ partial data as observations of 0. Refit such models. If there are `NA` or
 phenotypes to remove, these calls also stop at a code that breedR cannot read as
 a whole number, such as `missing /`, which the programs take as 0. Without the
 option, or with code 0, nothing changes (#339)
-
 * `variogram()` now works when some observations have one or both coordinates
 missing, in the fit or in `coord`: they are left out, with a message that gives
 their number, and the default radius comes from the others. It stopped with "NAs
