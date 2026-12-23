@@ -29,11 +29,38 @@
 
 \item{object}{an object of the corresponding class}
 
-\item{value}{2-column matrix or data frame with coordinates}
+\item{value}{the coordinates to assign: a matrix or data frame with two
+columns, or another object that \code{\link[sp]{coordinates}} can read, with
+one row for each record of the fit, in the order of the data. In a matrix or
+data frame, a record without a location has \code{NA}.}
 }
 \description{
 breedR coordinates methods
 }
+\section{Fitted models}{
+
+A model with a spatial or a competition effect has the coordinates that were
+given for that effect. They are part of the fit: \code{coordinates(x) <- value}
+leaves them as they are, with a message.
+
+Any other fit has no coordinates, and \code{coordinates(x) <- value} gives it
+those of its records, for \code{\link[=plot.remlf90]{plot}()},
+\code{\link{variogram}()} and \code{\link{neighbour_residuals}()}. The rows of
+\code{value} are matched with the records by position, not by name. There must
+be one for each record, in the order of the data: also for a record without a
+phenotype, and only one, not one for each trait, in a multi-trait fit. Another
+number of rows is an error, but rows in another order are not noticed.
+Coordinates that were assigned are replaced by assigning others.
+
+In a matrix or data frame, a record without a location has \code{NA} in one or
+both of its coordinates. If no record has a location, that is an error.
+\code{plot()} does not draw such a record, and printing the plot warns that
+rows were removed. \code{variogram()} leaves it out, with a message, and for
+\code{neighbour_residuals()} it has no neighbours and is the neighbour of no
+tree. Values given to these functions in \code{z} are still one for each
+record, and \code{plot()} takes no \code{NA} in them.
+}
+
 \section{Metagene objects}{
 
 The coordinates of a \code{\link{metagene}} object are those at which

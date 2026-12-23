@@ -119,7 +119,8 @@ test_that("the residuals of a fit need one row of coordinates each (#196)", {
   ok <- short <- fit
   coordinates(ok) <- g
   expect_identical(vg(ok), vg(fit, coord = g))
-  coordinates(short) <- g[-1, ]
+  ## as an earlier version stored them: coordinates<- refuses them (#346)
+  short$coordinates <- g[-1, ]
   expect_error(vg(short), re(35))
   expect_error(vg(short, z = z), 'it has length 36 and there are 35 rows')
   ## coordinates in a list have two elements, not two rows
