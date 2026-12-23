@@ -102,10 +102,12 @@ setMethod('coordinates<-', signature = 'breedR',
             na <- NULL
             if (is.data.frame(value) || is.matrix(value)) {
               m <- as.matrix(value)
-              if (is.numeric(m) && any(na <- is.na(m)))
+              ## The empty columns of a file are read as logical NA
+              if ((is.numeric(m) || (is.logical(m) && all(is.na(m)))) &&
+                  any(na <- is.na(m)))
                 value <- replace(m, na, 0)
             }
-            
+
             # sp::coordinates() performs some sanity checks
             # like coords to be positive integers, not NA, etc.
             cc <- as.data.frame(sp::coordinates(value))

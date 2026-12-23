@@ -133,9 +133,12 @@ test_that("a value in which no record has a location is an error (#346)", {
   mixed <- g                    # x is missing for some and y for the others
   mixed$x[1:10] <- NA
   mixed$y[11:36] <- NA
+  ## two empty columns of a file are logical
+  empty <- read.csv(text = c('id,x,y', paste0(1:36, ',,')))[, c('x', 'y')]
+  expect_true(all(vapply(empty, is.logical, NA)))
   value <- list(both = transform(g, x = NA_real_, y = NA_real_),
                 x = transform(g, x = NA), y = transform(g, y = NA_real_),
-                mixed = mixed)
+                mixed = mixed, empty = empty)
   for (start in list(fit, assigned(fit, g))) for (v in value) {
     for (w in list(v, as.matrix(v))) {
       f <- start
@@ -150,10 +153,15 @@ test_that("a value in which no record has a location is an error (#346)", {
     expect_equal(which(stats::complete.cases(coordinates(f))), 7)
   }
   ## a fit with coordinates of its own takes none, whatever they are
-  ar <- load_res('ar')
-  expect_message(f <- assigned(ar, transform(coordinates(ar), x = NA)),
-                 'already has coordinates')
-  expect_true(identical(f, ar))
+  for (key in c('ar', 'mtcp')) {
+    fit <- load_res(key)
+    own <- coordinates(fit)
+    for (v in list(replace(own, 1, NA), replace(own, 1:2, NA),
+                   matrix(NA, nrow(own), 2))) {
+      expect_message(f <- assigned(fit, v), 'already has coordinates')
+      expect_true(identical(f, fit))
+    }
+  }
 })
 
 test_that("what sp::coordinates() refuses stays refused, also beside NA (#346)", {
@@ -174,6 +182,7 @@ test_that("what sp::coordinates() refuses stays refused, also beside NA (#346)",
     m <- as.matrix(v)
     storage.mode(m) <- 'character'
     expect_identical(told(m), no.number)
+    expect_identical(told(as.matrix(v) > 3), no.number)
     expect_match(told(v$x), 'unable to find an inherited method')
   }
   expect_match(told(NULL), 'unable to find an inherited method')
