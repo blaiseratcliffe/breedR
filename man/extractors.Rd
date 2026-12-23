@@ -92,7 +92,8 @@ error.}
   shape of \code{fitted()}: a numeric vector named by the row names of
   \code{data}, or in multi-trait models a matrix with those row names and
   the names of the traits as column names. They are raw residuals, not
-  standardised. The residual of a missing response is \code{NA}.}
+  standardised. The residual of a missing response (see \code{nobs} below)
+  is \code{NA}.}
 
   \item{\code{logLik}}{An object of class \code{logLik}: the restricted
   log-likelihood at the estimates, which is minus one half of the
@@ -148,12 +149,18 @@ error.}
   \item{\code{nobs}}{The number of values of the response that enter the
   likelihood. A record with a missing response or with a weight of zero is
   left out, and in a multi-trait model each trait observed in a record
-  counts, so that a record counts once for each of its observed traits.}
+  counts, so that a record counts once for each of its observed traits. A
+  response is missing if it is \code{NA} or if it is equal to the code that
+  the backend took for missing values, such as that of an option
+  \code{missing} in the argument \code{progsf90.options} of
+  \code{\link{remlf90}}.}
 
   \item{\code{model.frame}}{The data frame kept in the fit
   (\code{object$mf}), with one row per record of \code{data}, in the same
   order and with the same row names, records with a missing response
-  included. Its columns are the response, which in multi-trait models is
+  included: the response is \code{NA} there, also where \code{data} has the
+  code of an option \code{missing} (see \code{nobs} above). Its columns are
+  the response, which in multi-trait models is
   one column holding a matrix, the variables of the \code{fixed} and
   \code{random} formulas, and a column \code{Intercept} of ones if the
   model has an \code{Intercept} effect. Variables used only by the

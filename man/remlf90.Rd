@@ -105,7 +105,10 @@ and for
  Option \code{sol se} is passed always and cannot be removed. The only
 check performed is that class-based heterogeneous residual variances
 (\code{hetres_int}) are refused (see \code{\link{hetres_options}});
-otherwise, handle with care.}
+otherwise, handle with care. Missing responses are best given as \code{NA}
+in \code{data}. With an option \code{missing} and an integer code, the
+responses equal to the code are \code{NA} in the fit. Do not combine such
+an option with \code{NA} in the response: the backend cannot read it.}
 
 \item{weights}{numeric. A vector of weights for the residual variance.}
 

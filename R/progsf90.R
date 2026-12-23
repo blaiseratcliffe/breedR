@@ -335,6 +335,35 @@ first_number <- function(x) {
 }
 
 
+# The model frame with NA for the responses that the backend left out because
+# they are equal to its code for missing, as for those that are NA in the data
+# (#262). The code is read from the output and not from the options: BLUPF90+
+# follows the first OPTION missing only, drops the decimals of its value, and
+# keeps its default, 0, if it does not recognise the option. It prints
+#   * missing observation (default=0):         -99
+# when it takes the option, and always
+#  Value of Missing Trait/Observation           0
+# It compares in single precision the values as written in the data file, with
+# 15 significant digits, where numbers below the smallest normal one are 0.
+na_coded_response <- function(mf, reml.out) {
+  echoed <- c(grep('missing observation (default=0):', reml.out,
+                   fixed = TRUE, value = TRUE),
+              grep('Value of Missing Trait/Observation', reml.out,
+                   fixed = TRUE, value = TRUE))
+  if (!length(echoed)) return(mf)
+  as_read <- function(x) {
+    x <- readBin(writeBin(signif(as.double(x), 15), raw(), size = 4L),
+                 'double', length(x), size = 4L)
+    ifelse(abs(x) < 2^-126, 0, x)
+  }
+  code <- first_number(sub('^.*(:|Observation)', '', echoed[1L]))
+  resp <- attr(attr(mf, 'terms'), 'response')
+  coded <- which(as_read(mf[[resp]]) == as_read(code))
+  if (length(coded)) mf[[resp]][coded] <- NA
+  mf
+}
+
+
 # -2logL and AIC of the last REML round in the backend's output, as
 # c(-2logL, AIC); NA where there is none.
 #
@@ -982,7 +1011,7 @@ parse_results <- function (solfile, effects, mf, reml.out, method, mcout) {
     components = list(pedigree = isGenetic,
                       spatial  = isSpatial),
     effects = effects,
-    mf = mf,
+    mf = na_coded_response(mf, reml.out),
     fixed = result[result_effect.map %in% which(effect.type == 'fixed')],
     ranef = ranef,
     var = varcomp,
