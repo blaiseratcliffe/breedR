@@ -13,8 +13,8 @@
 #' @param parfile path to a pre-written RENUMF90 parameter file. If provided,
 #'   all other arguments except \code{dir} are ignored. Do not name it
 #'   \file{renf90.par}, as the file that RENUMF90 writes: an earlier parameter
-#'   file in \code{dir} is then overwritten, and it is not noticed if RENUMF90
-#'   writes none.
+#'   file in \code{dir} is then overwritten, and the result it belongs to can no
+#'   longer be fitted.
 #' @param datafile path to the raw data file (space-separated, no header
 #'   unless \code{skip_header} is used).
 #' @param traits integer vector. Column positions of trait(s) in the data file.
@@ -324,7 +324,9 @@ run_renumf90 <- function(dir, bin_path, par_name = "renumf90.par") {
 ## Either of two lines tells a finished run (#329): the one at its end, which the
 ## documented output of older versions (1.86 to 1.157) does not show, and the one
 ## that follows the last record, which it does. They are matched by bytes, since
-## the program echoes records of the data in any encoding.
+## the program echoes records of the data in any encoding. Echoed lines count too:
+## if one of the first three lines of the data or pedigree file, or a skipped
+## header line, itself begins with either text, an unfinished run passes.
 check_renum_finished <- function(out, dir) {
   finished <- paste0("^\\s*(\\*\\s*END\\s+job\\b|",
                      "Wrote\\s+renumbered\\s+data\\s+\"renf90\\.dat\")")

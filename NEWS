@@ -6,7 +6,6 @@ factor. The call returned a result whose fit ran on no data, on the records
 before that one or, in a `dir` used before, on an earlier call's data. Refit any
 such result: its `output` has neither a line `* END  job` nor a line
 `Wrote renumbered data "renf90.dat"` (#329)
-
 * `nobs()`, `logLik()` (and so `BIC()`), `residuals()`, `model.frame()` and the
 plots of a fit now treat a response equal to the code of the user's
 `progsf90.options = 'missing <code>'` as missing, as the backend does. It was

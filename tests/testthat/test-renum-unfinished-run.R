@@ -147,6 +147,9 @@ test_that("the message keeps the program's reason and the record as it printed t
   expect_identical(out[grepl('^[0-9.]+$', out)], c('1', '1.5', '9.5', '7', '7', '7', '8', '8'))
 })
 
+## This says what renumf90() does with the output, not what the real program does:
+## RENUMF90 1.169 on Windows exits with status 47 for a valid file of the name
+## renf90.par, as it cannot write its own renf90.par over the file it reads.
 test_that("a given parameter file is checked in the same way, whatever its name (#329)", {
   src <- inputs()
   on.exit(unlink(src, recursive = TRUE))
