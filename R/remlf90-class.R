@@ -74,8 +74,8 @@
 #'   (\code{hetres_int}) are refused (see \code{\link{hetres_options}});
 #'   otherwise, handle with care. Missing responses are best given as \code{NA}
 #'   in \code{data}. With an option \code{missing} and an integer code, the
-#'   responses equal to the code are \code{NA} in the fit. Do not combine such
-#'   an option with \code{NA} in the response: the backend cannot read it.
+#'   responses equal to the code are missing too, and are \code{NA} in the fit.
+#'   \code{NA} in the response is then written as that code.
 #' @param weights numeric. A vector of weights for the residual variance.
 #' @param parallel logical or integer. If \code{TRUE}, the AR rho grid search
 #'   runs in parallel using all available cores. If an integer, uses that many
@@ -774,6 +774,11 @@ remlf90 <- function(fixed,
   
   ### Response matrix (ntraits = ncols)
   responsem <- as.matrix(model.response(mf))
+  ## NA for the responses that the user coded as missing, for the checks and
+  ## the default initial variances below (#332). mf keeps them as given.
+  user_code <- user_missing_code(progsf90.options)
+  if (!is.null(user_code) && !is.na(user_code))
+    responsem <- na_if_coded(responsem, user_code)
   trait_masks <- check_effect_traits(traits, responsem)
   
   ## Genetic specification

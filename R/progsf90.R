@@ -192,13 +192,22 @@ progsf90 <- function (mf, weights, effects, opt = c("sol se"), res.var.ini = 10)
   
   # Code for missing observations
   # Use 0 if outside range of variation. Otherwise, use option 'missing'.
-  # Overriden by user specification
-  if (!any(grepl('missing', opt))) {
+  # Overriden by user specification, whose code the NA are given too: the
+  # backend stops reading the data at a line with the text NA (#332)
+  if (is.null(user_code <- user_missing_code(opt))) {
     missing_code <- pf90_code_missing(Y)
     Y[which(is.na(Y))] <- missing_code
     if (!identical(missing_code, 0)) {
       opt <- c(opt, paste('missing', missing_code))
     }
+  } else if (anyNA(Y)) {
+    if (is.na(user_code))
+      stop("The response has NA values, and the code of the option 'missing' ",
+           "in 'progsf90.options' cannot be read as a whole number between ",
+           "-", .Machine$integer.max, " and ", .Machine$integer.max,
+           ". Correct it, or drop the option and give the missing responses ",
+           "as NA.", call. = FALSE)
+    Y[which(is.na(Y))] <- user_code
   }
   
   parse.rangroup <- function(x) {
@@ -335,6 +344,27 @@ first_number <- function(x) {
 }
 
 
+# The code of the `missing` option among `opts`, as BLUPF90+ and GIBBSF90+ read
+# it from the parameter file (found with 2.73): the first line 'OPTION missing'
+# counts, in lower case and with a blank, not a tab, after each word; a later
+# one is ignored even if the first has no value, which leaves the default, 0;
+# the decimals are dropped (#262). NULL without such a line, and NA if the value
+# is not a plain number that fits in an integer: the backend stops at most of
+# those, and reads others in ways not followed here (2*5, /, -1e20).
+user_missing_code <- function(opts) {
+  x <- unlist(strsplit(paste('OPTION', opts), '\n', fixed = TRUE))
+  x <- grep('^ *OPTION +missing( |$)', x, value = TRUE)
+  if (!length(x)) return(NULL)
+  x <- trimws(sub('^ *OPTION +missing', '', x[1L]), whitespace = '[ \t]')
+  if (!nzchar(x)) return(0)
+  number <- '^([-+]?([0-9]+[.]?[0-9]*|[.][0-9]+)([EeDd][-+]?[0-9]+)?)([ \t,/].*)?$'
+  if (!grepl(number, x)) return(NA_real_)
+  ## as.numeric() does not read the exponent letter D
+  code <- trunc(as.numeric(sub('[Dd]', 'e', sub(number, '\\1', x))))
+  if (abs(code) > .Machine$integer.max) NA_real_ else code
+}
+
+
 # The model frame with NA for the responses that the backend left out because
 # they are equal to its code for missing, as for those that are NA in the data
 # (#262). The code is read from the output and not from the options: BLUPF90+
@@ -343,24 +373,32 @@ first_number <- function(x) {
 #   * missing observation (default=0):         -99
 # when it takes the option, and always
 #  Value of Missing Trait/Observation           0
-# It compares in single precision the values as written in the data file, with
-# 15 significant digits, where numbers below the smallest normal one are 0.
 na_coded_response <- function(mf, reml.out) {
   echoed <- c(grep('missing observation (default=0):', reml.out,
                    fixed = TRUE, value = TRUE),
               grep('Value of Missing Trait/Observation', reml.out,
                    fixed = TRUE, value = TRUE))
   if (!length(echoed)) return(mf)
+  code <- first_number(sub('^.*(:|Observation)', '', echoed[1L]))
+  resp <- attr(attr(mf, 'terms'), 'response')
+  mf[[resp]] <- na_if_coded(mf[[resp]], code)
+  mf
+}
+
+
+# The response y, a vector or a matrix, with NA for the values that the backend
+# finds equal to its code for missing. It compares in single precision the
+# values as written in the data file, with 15 significant digits, where numbers
+# below the smallest normal one are 0 (#262).
+na_if_coded <- function(y, code) {
   as_read <- function(x) {
     x <- readBin(writeBin(signif(as.double(x), 15), raw(), size = 4L),
                  'double', length(x), size = 4L)
     ifelse(abs(x) < 2^-126, 0, x)
   }
-  code <- first_number(sub('^.*(:|Observation)', '', echoed[1L]))
-  resp <- attr(attr(mf, 'terms'), 'response')
-  coded <- which(as_read(mf[[resp]]) == as_read(code))
-  if (length(coded)) mf[[resp]][coded] <- NA
-  mf
+  coded <- which(as_read(y) == as_read(code))
+  if (length(coded)) y[coded] <- NA
+  y
 }
 
 
