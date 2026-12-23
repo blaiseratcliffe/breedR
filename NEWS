@@ -1,3 +1,14 @@
+* `renumf90_from_data()` now writes `NA` responses with the code of
+`options = 'missing <code>'`. It wrote them as 0 whatever the option, and so they
+were fitted as observations of 0, with no warning. If the data had `NA` and an
+option with another code is given only to the fit, `remlf90_from_renum()`,
+`gibbsf90_from_renum()` and `validate_prediction()` now stop, as they do after
+`renumf90()`. `validate_prediction()` now sets the phenotypes of the validation
+animals to the code of the option too, wherever it is given: they stayed in its
+partial data as observations of 0. Refit such models. If there are `NA` or
+phenotypes to remove, these calls also stop at a code that breedR cannot read as
+a whole number, such as `missing /`, which the programs take as 0. Without the
+option, or with code 0, nothing changes (#339)
 * `variogram()` now works when some observations have one or both coordinates
 missing, in the fit or in `coord`: they are left out, with a message that gives
 their number, and the default radius comes from the others. It stopped with "NAs

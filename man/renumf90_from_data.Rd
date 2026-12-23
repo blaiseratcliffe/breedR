@@ -27,7 +27,12 @@ renumf90_from_data(
 \item{data}{data.frame. The phenotypic data.}
 
 \item{traits}{character vector. Column names of trait(s) in \code{data}.
-Must be numeric columns.}
+Must be numeric columns. \code{NA} is a missing value: it is written as the
+code of \code{options = 'missing <code>'}, or as 0 without that option, which
+is how the programs know a missing trait. A trait value equal to the code is
+missing too: without the option, observed zeros are left out of the fit. Give
+the option here and not to the fit, which stops if its own code would make
+observations of the \code{NA}.}
 
 \item{fixed}{character vector or NULL. Column names of fixed effects.
 Character and factor columns are treated as cross-classified.
@@ -80,7 +85,9 @@ given without its full path is looked for in \code{dir}.}
 }
 \value{
 Output from \code{\link{renumf90}} — a list with par_file,
-  data_file, pedigree, inbreeding, etc.
+  data_file, pedigree, inbreeding, etc. If the traits had \code{NA},
+  \code{na_code} is the code written for it; it is absent if no record with
+  \code{NA} is left in the renumbered data.
 }
 \description{
 Converts R data.frames into the file format RENUMF90 expects,
