@@ -1,12 +1,13 @@
 * `renumf90()` and `renumf90_from_data()` now stop when a trait, a weight or a
 covariate has a value that is no number, such as `abc`, `12,5` or `Inf`, and name
-the record. BLUPF90+ fitted only the records before it, or read it as other
-values, and `remlf90_from_renum()` returned that with no error. `NA` in a trait
-of the data file given to `renumf90()` is now taken as missing. A fit that reads
-fewer records than the data has is no longer returned, by
-`remlf90_from_renum()`, `gibbsf90_from_renum()` or `validate_prediction()`. Refit
-any result whose data file had such a value, also one of `renumf90_from_data()`
-with `NA` in the weights (#334)
+the record. BLUPF90+ fitted only the records before it, stopped without a fit or
+gave `NaN` estimates, and `remlf90_from_renum()` returned that with no error.
+`NA` in a trait of the data file given to `renumf90()` is now taken as missing.
+If there is any, `remlf90_from_renum()`, `gibbsf90_from_renum()` and
+`validate_prediction()` stop at an option `missing` with another code that is
+given only to the fit and not to `renumf90()`. They also no longer return a fit
+that reads fewer records than the data has. Refit any result whose data file had
+such a value, also one of `renumf90_from_data()` with `NA` in the weights (#334)
 * `remlf90()` now fits all the records when the response has `NA` and the user
 gives `progsf90.options = 'missing <code>'`: the `NA` are written with that code.
 It fitted only the records before the first `NA`, with no error; `gibbsf90()`

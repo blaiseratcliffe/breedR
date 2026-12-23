@@ -418,9 +418,10 @@ check_renum_numbers <- function(dir) {
     stop("The data file has values that are no number in a column of a trait, a weight ",
          "or a covariate:\n  ", paste(utils::head(bad$text, 10L), collapse = "\n  "),
          if (nrow(bad) > 10L) paste0("\n  ... and ", nrow(bad) - 10L, " more"),
-         "\nRecords are counted without header lines and those that RENUMF90 removed. ",
+         "\nRecords are counted without header lines, blank lines and those that ",
+         "RENUMF90 removed. ",
          "BLUPF90+ would fit only the records before the first of them, or read ",
-         "it as another number. Only NA in a trait is taken as missing.", call. = FALSE)
+         "it as another number. Only NA or NaN in a trait is taken as missing.", call. = FALSE)
   }
   if (!any_na) return(NULL)
 
