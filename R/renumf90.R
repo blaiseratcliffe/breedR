@@ -51,8 +51,10 @@
 #'   new folder under \code{tempdir()} for each call. Input files given
 #'   without their full path, here or in \code{parfile}, are looked for in
 #'   \code{dir}. The call stops if RENUMF90 writes no parameter file, as when it
-#'   does not find an input file; an earlier result in \code{dir} can still be
-#'   fitted after that, unless its files changed.
+#'   does not find an input file, or if it ends before finishing its run, as at a
+#'   record that lacks a column it needs: the files it wrote in \code{dir} are
+#'   then incomplete. An earlier result in \code{dir} can still be fitted after
+#'   that, unless its files changed.
 #' @return A list with paths to output files and parsed statistics. Its component
 #'   \code{md5} holds the checksums of the data and pedigree files, and of the
 #'   \file{_XrefID} file that RENUMF90 writes beside a SNP file, by which a later
@@ -131,6 +133,7 @@ renumf90 <- function(parfile = NULL,
          "input file, give that file with its full path: a file name alone is ",
          "looked for in 'dir', by default a new folder.\nOutput:\n",
          paste(utils::tail(renum_out, 20), collapse = "\n"), call. = FALSE)
+  check_renum_finished(renum_out, dir)
 
   # Parse outputs
   result <- parse_renumf90(dir)
@@ -312,6 +315,31 @@ run_renumf90 <- function(dir, bin_path, par_name = "renumf90.par") {
   }
 
   return(out)
+}
+
+
+## RENUMF90 also exits 0 when it stops while it writes the data, at a record
+## without one of the columns asked for: renf90.par is there by then, and
+## renf90.dat is empty, cut short or, in a folder used before, an earlier call's.
+## Either of two lines tells a finished run (#329): the one at its end, which the
+## documented output of older versions (1.86 to 1.157) does not show, and the one
+## that follows the last record, which it does. They are matched by bytes, since
+## the program echoes records of the data in any encoding.
+check_renum_finished <- function(out, dir) {
+  finished <- paste0("^\\s*(\\*\\s*END\\s+job\\b|",
+                     "Wrote\\s+renumbered\\s+data\\s+\"renf90\\.dat\")")
+  if (any(grepl(finished, out, useBytes = TRUE))) return(invisible(NULL))
+
+  # The reason is followed by the fields of the record, one per line, and can be
+  # far from the end. By position, as fields with the same value are all shown.
+  reason <- grep("^\\s*Error", out, useBytes = TRUE)
+  shown <- sort(union(reason, utils::tail(seq_along(out), 20)))
+  stop("RENUMF90 stopped before the end of its run, as it does at a record that ",
+       "lacks a column it needs, so there is no result: the files it wrote in '",
+       dir, "' are incomplete. Correct the input and run the call again. An ",
+       "earlier renumf90() result in the same 'dir', or with the same SNP file, ",
+       "is refused if this call changed its files.\nOutput:\n",
+       paste(out[shown], collapse = "\n"), call. = FALSE)
 }
 
 

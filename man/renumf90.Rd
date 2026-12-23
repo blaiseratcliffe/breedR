@@ -78,8 +78,10 @@ renumbering (or NULL).}
 new folder under \code{tempdir()} for each call. Input files given
 without their full path, here or in \code{parfile}, are looked for in
 \code{dir}. The call stops if RENUMF90 writes no parameter file, as when it
-does not find an input file; an earlier result in \code{dir} can still be
-fitted after that, unless its files changed.}
+does not find an input file, or if it ends before finishing its run, as at a
+record that lacks a column it needs: the files it wrote in \code{dir} are
+then incomplete. An earlier result in \code{dir} can still be fitted after
+that, unless its files changed.}
 }
 \value{
 A list with paths to output files and parsed statistics. Its component

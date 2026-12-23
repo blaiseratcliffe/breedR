@@ -1,3 +1,12 @@
+* `renumf90()` and `renumf90_from_data()` now stop, with the program's message,
+when RENUMF90 ends before finishing its run. It exits normally when a record
+lacks a column it needs: a row that is too short, a trait, weight or passed
+column that does not exist, or, in `renumf90_from_data()`, an empty string in a
+factor. The call returned a result whose fit ran on no data, on the records
+before that one or, in a `dir` used before, on an earlier call's data. Refit any
+such result: its `output` has neither a line `* END  job` nor a line
+`Wrote renumbered data "renf90.dat"` (#329)
+
 * `nobs()`, `logLik()` (and so `BIC()`), `residuals()`, `model.frame()` and the
 plots of a fit now treat a response equal to the code of the user's
 `progsf90.options = 'missing <code>'` as missing, as the backend does. It was
@@ -33,10 +42,7 @@ warning. Input files in `tempdir()` must now be given with their full path,
 unless `dir = tempdir()` is given: `renumf90()` stops when RENUMF90 writes no
 parameter file, as when it does not find an input file, where it returned a
 result without files, or an earlier call's. An earlier result in the same `dir`
-can still be fitted after such a call. It is not noticed when RENUMF90 stops at
-a bad record, such as a row that is too short, but has written its parameter
-file: the new result is then fitted to data that are cut short or empty or, in a
-`dir` used before, to an earlier call's (#326)
+can still be fitted after such a call (#326)
 * `plot(fit, 'fullspatial')` and `model.matrix(fullgrid = TRUE)` of an AR effect
 fitted with `autofill = FALSE` give each value the position of its row and
 column in the trial. Where these are not evenly spaced (an empty row, a position
