@@ -16,7 +16,9 @@
 #' Unless \code{coord} or \code{z} are specified by the user, \code{variogram} 
 #' builds the variogram with the residuals of the model fit in \code{x}. If 
 #' \code{coord} or \code{z} are specified, then the spatial coordinates or the 
-#' residuals are respectively overridden.
+#' residuals are respectively overridden. The residuals of a multi-trait fit have
+#' one column per trait: give those of one trait in \code{z}, e.g.
+#' \code{z = residuals(x)[, 1]}.
 #' 
 #' This function assumes that there is at most one observation per spatial 
 #' location. Otherwise, are observations measured at different times? should a 
@@ -27,8 +29,11 @@
 #'   is 'all'. Other options are 'isotropic', 'heat', 'perspective' and 
 #'   'anisotropic'. See Details.
 #' @param R numeric. Radius of the variogram
-#' @param coord (optional) a two-column matrix with coordinates of observations
-#' @param z (optional) a numeric vector of values to be represented spatially
+#' @param coord (optional) a two-column matrix or data frame with the coordinates
+#'   of the observations, one row for each, in the order of the data
+#' @param z (optional) a numeric or logical vector, or a matrix with one column,
+#'   of values to be represented spatially: one for each row of the coordinates,
+#'   in the same order. Needed for a multi-trait fit.
 #'   
 #' @examples
 #' \dontrun{
@@ -116,9 +121,31 @@ variogram <- function(x,
   
   # The user can provide a custom vector to be plotted
   # Otherwise, plot variogram of residuals
-  if(missing(z)) {
+  z.given <- !missing(z)
+  if( !z.given ) {
     z <- residuals(x)
+    # The residuals of a multi-trait fit have one column per trait
+    if( NCOL(z) > 1 )
+      stop("Select one trait and supply its values through 'z', e.g. ",
+           "variogram(fit, z = residuals(fit)[, 1]).", call. = FALSE)
   }
+  
+  # Check: the values are matched with the coordinates by position, so there
+  # must be one for each row (#196). Coordinates can be a list, as in
+  # build_grid()
+  n.coord <- nrow(as.data.frame(coord))
+  if( length(z) != n.coord ) {
+    if( z.given )
+      stop("'z' must be a vector with one value for each row of coordinates, ",
+           'in the same order: it has length ', length(z), ' and there are ',
+           n.coord, ' rows.', call. = FALSE)
+    stop('The coordinates must have one row for each record of the fit, ',
+         'in the same order: there are ', n.coord, ' rows and ', length(z),
+         ' records.', call. = FALSE)
+  }
+  if( !is.numeric(as.vector(z)) && !is.logical(as.vector(z)) )
+    stop("'z' must be numeric or logical: it is of class '", class(z)[1], "'.",
+         call. = FALSE)
   
   # Check: Only one observation per spatial unit
   if( any(duplicated(coord)) )
