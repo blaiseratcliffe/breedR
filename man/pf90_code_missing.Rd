@@ -18,7 +18,9 @@ for missing observations (which is the default code in PROGSF90). Otherwise,
 returns 1 - the second power of 10 greater than the maximum observed 
 magnitude. This ensures a code an order of magnitude greater than the
 observed values. E.g., for observations in the range -40 -- 28, the code is
--999.
+-999. For observations between -1 and 1 the code is -9: the backend drops
+the decimals of a code, and 0 may be an observation. Magnitudes over 10^8
+are an error, since the backend cannot read their code.
 }
 \examples{
   breedR:::pf90_code_missing(rnorm(100))

@@ -1,3 +1,11 @@
+* `remlf90()` and `gibbsf90()` now use the right records for a small response with
+zeros or values of both signs. With all values within 0.01 of zero, the `NA`
+responses were fitted as observations of 0.9 or more, and with all values within
+0.1 the responses of exactly 0 were left out, with no warning. Refit such
+models. The code breedR writes for missing responses is now -9 for them, also
+where the fit was right. A response with zeros or values of both signs and
+magnitudes over 1e8 is now an error that says to rescale it, unless the user
+gives a code (#333)
 * `renumf90()` and `renumf90_from_data()` now stop when a trait, a weight or a
 covariate has a value that is no number, such as `abc`, `12,5` or `Inf`, and
 name the record. BLUPF90+ fitted only the records before it, stopped without a

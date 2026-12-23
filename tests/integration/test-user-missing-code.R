@@ -87,10 +87,9 @@ test_that("equality with the code is that of the backend (#262)", {
   }
 })
 
-test_that("without any option the fit agrees with the records used (#262)", {
-  ## A response on both sides of 0 and within 0.1 of it gets no OPTION missing,
-  ## and the backend leaves out the responses of exactly 0. Whether it should is
-  ## not tested here: only that the fit counts the records that were used.
+test_that("without a user's code the fit agrees with the records used (#262)", {
+  ## For a response on both sides of 0 and within 0.1 of it breedR writes the
+  ## code -9, and the backend uses the responses of exactly 0 (#333)
   x <- d
   x$phe_X <- round((d$phe_X - mean(d$phe_X)) / 200, 5)
   zero <- c(i, 20L, 25L)
@@ -98,8 +97,11 @@ test_that("without any option the fit agrees with the records used (#262)", {
   expect_true(max(abs(x$phe_X)) < 0.1)
   expect_identical(which(x$phe_X == 0), zero)
   fit <- suppressMessages(remlf90(phe_X ~ gg, random = ~ bl, data = x))
-  expect_false(any(grepl('missing',
-                         readLines(file.path(fit$reml$dir, 'parameters')))))
+  expect_identical(grep('missing',
+                        readLines(file.path(fit$reml$dir, 'parameters')),
+                        value = TRUE), 'OPTION missing -9')
+  expect_identical(listed_missing(fit), integer(0))
+  expect_identical(nobs(fit), 208L)
   ## the records with an observation: 208, less those the backend lists
   used <- setdiff(1:208, listed_missing(fit))
   expect_identical(nobs(fit), length(used))
