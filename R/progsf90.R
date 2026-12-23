@@ -1194,7 +1194,9 @@ build.mf <- function(call) {
 #' returns 1 - the second power of 10 greater than the maximum observed 
 #' magnitude. This ensures a code an order of magnitude greater than the
 #' observed values. E.g., for observations in the range -40 -- 28, the code is
-#' -999.
+#' -999. For observations between -1 and 1 the code is -9: the backend drops
+#' the decimals of a code, and 0 may be an observation. Magnitudes over 10^8
+#' are an error, since the backend cannot read their code.
 #' 
 #' @param x a numeric vector.
 #' 
@@ -1203,8 +1205,13 @@ build.mf <- function(call) {
 pf90_code_missing <- function(x) {
   if (min(x, na.rm = TRUE) > 0 || max(x, na.rm = TRUE) < 0) return(0)
   
-  ## Second power of 10 greater than maximum observed magnitude
-  p10 <- 10^(1+ceiling(log10(max(abs(x), na.rm = TRUE))))
+  ## Second power of 10 greater than maximum observed magnitude. At least 10:
+  ## the backend drops the decimals of the code, and 0 can be observed (#333)
+  p10 <- 10^(1+ceiling(log10(max(1, abs(x), na.rm = TRUE))))
+  if (p10 > .Machine$integer.max)
+    stop("The response has zeros or values of both signs, and magnitudes ",
+         "over 1e+08: the code for its missing values would be too large for ",
+         "the backend. Rescale the response.", call. = FALSE)
   return(1-p10)
 }
 

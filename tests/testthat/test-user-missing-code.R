@@ -64,15 +64,14 @@ test_that("the code is the one the backend says it used (#262)", {
   expect_identical(nobs(fit1(with_y(0), -99L)), 300L)
 })
 
-test_that("without any option the fit agrees with the records used (#262)", {
-  ## A response on both sides of 0 and within 0.1 of it gets no OPTION missing,
-  ## and the backend leaves out the responses of exactly 0. Whether it should is
-  ## not tested here: only that the fit counts the records that were used.
+test_that("with the code 0 the fit agrees with the records used (#262)", {
+  ## The backend's code is 0 without an OPTION missing, which breedR now writes
+  ## for this response (#333), and with a user's 'missing 0'. It then leaves out
+  ## the responses of exactly 0, and the fit counts the records that were used.
   d <- issue40_data()
   d$y <- (d$y - mean(d$y)) / 200
   expect_true(min(d$y) < 0 && max(d$y) > 0.01 && max(abs(d$y)) < 0.1)
   expect_false(any(d$y == 0))
-  expect_identical(pf90_code_missing(d$y), 0)
   expect_identical(nobs(fit1(d, NULL)), 300L)
   d$y[rows] <- 0
   fit <- fit1(d, NULL)
