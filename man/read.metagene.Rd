@@ -145,9 +145,12 @@ An object as \code{read.metagene} returns it, before
 \code{coordinates} stops on it with a message that says so, and \code{plot}
 with \code{type = 'spatial'} stops as well, there being no spatial component
 to plot. The other methods on this page, \code{$}, \code{$<-}, \code{[},
-\code{get_pedigree} and \code{b.values} work. In a subset that has only
-founders, \code{coordinates} gives a matrix without rows, and \code{plot}
-with \code{type = 'spatial'} stops, there being nothing to plot.
+\code{get_pedigree} and \code{b.values} work.
+
+A subset that has only founders, of an object with a spatial structure, keeps
+that structure without positions: \code{coordinates} gives a matrix without
+rows, and \code{plot} with \code{type = 'spatial'} stops, there being nothing
+to plot.
 }
 
 \examples{
