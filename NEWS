@@ -1,3 +1,14 @@
+* `coordinates(x) <- value` now stops for a fit if `value` does not have one row
+for each record, and gives both counts. Another number was accepted, and `plot()`
+then drew records at positions that were not theirs if one count was a multiple
+of the other, or stopped with "arguments imply differing number of rows". `NA` in
+a matrix or data frame is now accepted, for a record without a location; it
+stopped with "NA values in coordinates". Assigning only the rows of the records
+with a location and giving their values in `z` worked, and stops now: both need
+one for each record. Assigning other positions, such as a prediction grid, to
+draw values in `z` no longer works. Coordinates that were assigned are now
+replaced by assigning others, which gave a message and changed nothing; those of
+a spatial or a competition effect stay (#346)
 * `coordinates(x) <- value` now stops for a `metagene` object, with a message that
 replacing its coordinates is not supported. It replaced the object with `NULL`,
 with no message (#160)
