@@ -126,6 +126,36 @@ test_that("NA is stored for a record without a location (#346)", {
   expect_true(identical(f, fit))
 })
 
+test_that("a value in which no record has a location is an error (#346)", {
+  none <- paste('No record has a location: every row of the coordinates has',
+                'a missing value.')
+  fit <- hand_fit('y1')
+  mixed <- g                    # x is missing for some and y for the others
+  mixed$x[1:10] <- NA
+  mixed$y[11:36] <- NA
+  value <- list(both = transform(g, x = NA_real_, y = NA_real_),
+                x = transform(g, x = NA), y = transform(g, y = NA_real_),
+                mixed = mixed)
+  for (start in list(fit, assigned(fit, g))) for (v in value) {
+    for (w in list(v, as.matrix(v))) {
+      f <- start
+      expect_error(coordinates(f) <- w, none, fixed = TRUE)
+      expect_true(identical(f, start))
+    }
+    ## a wrong number of rows is told first
+    expect_error(assigned(start, v[-1, ]), counts(35, 36), fixed = TRUE)
+    ## one record with a location is enough
+    v[7, ] <- g[7, ]
+    expect_silent(f <- assigned(start, v))
+    expect_equal(which(stats::complete.cases(coordinates(f))), 7)
+  }
+  ## a fit with coordinates of its own takes none, whatever they are
+  ar <- load_res('ar')
+  expect_message(f <- assigned(ar, transform(coordinates(ar), x = NA)),
+                 'already has coordinates')
+  expect_true(identical(f, ar))
+})
+
 test_that("what sp::coordinates() refuses stays refused, also beside NA (#346)", {
   fit <- hand_fit('y1')
   ## the first condition: a warning before the error would be returned

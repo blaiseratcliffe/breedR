@@ -53,10 +53,11 @@ number of rows is an error, but rows in another order are not noticed.
 Coordinates that were assigned are replaced by assigning others.
 
 In a matrix or data frame, a record without a location has \code{NA} in one or
-both of its coordinates. \code{plot()} does not draw it, and printing the plot
-warns that rows were removed. \code{variogram()} leaves it out, with a message,
-and for \code{neighbour_residuals()} it has no neighbours and is the neighbour
-of no tree. Values given to these functions in \code{z} are still one for each
+both of its coordinates. If no record has a location, that is an error.
+\code{plot()} does not draw such a record, and printing the plot warns that
+rows were removed. \code{variogram()} leaves it out, with a message, and for
+\code{neighbour_residuals()} it has no neighbours and is the neighbour of no
+tree. Values given to these functions in \code{z} are still one for each
 record, and \code{plot()} takes no \code{NA} in them.
 }
 
