@@ -153,9 +153,18 @@ renumf90_from_data <- function(data,
            "' not found in data.", call. = FALSE)
   }
 
-  # Compute trait variances once (used for auto defaults)
-  trait_vars <- vapply(traits,
-    function(t) stats::var(data[[t]], na.rm = TRUE), numeric(1))
+  # The code that the programs take for missing: that of the option 'missing', or
+  # 0 without it. NA if it cannot be read.
+  missing_code <- user_missing_code(options)
+  if (is.null(missing_code)) missing_code <- 0
+
+  # Compute trait variances once (used for auto defaults), without the values
+  # equal to that code, which the programs leave out (#349)
+  trait_vars <- vapply(traits, function(t) {
+    y <- data[[t]]
+    if (!is.na(missing_code)) y <- na_if_coded(y, missing_code)
+    stats::var(y, na.rm = TRUE)
+  }, numeric(1))
 
   # Determine column types for each effect
   classify_col <- function(col_name) {
@@ -287,11 +296,9 @@ renumf90_from_data <- function(data,
       out_data[[j]] <- gsub("\\s+", "_", as.character(col))
   }
 
-  # Write NA in the traits as the code that the programs take for missing: that
-  # of the option 'missing', or 0 without it (#339). A code that cannot be read is
-  # NA, and renumf90() stops at it.
-  missing_code <- user_missing_code(options)
-  if (is.null(missing_code)) missing_code <- 0
+  # Write NA in the traits as missing_code, the code of the option 'missing' or 0,
+  # which the programs take for missing (#339). A code that cannot be read is NA,
+  # and renumf90() stops at it.
   has_na <- logical(nrow(out_data))
   for (t in traits) {
     na <- is.na(out_data[[t]])
