@@ -634,11 +634,17 @@ setMethod('coordinates', signature = 'metagene',
           }
 )
 
+#' @section Metagene objects:
+#' The coordinates of a \code{\link{metagene}} object are those at which
+#' \code{\link{sim.spatial}} simulated its spatial effect, and founders have
+#' none. They can be read but not replaced: \code{coordinates(x) <- value} is an
+#' error for such an object.
 #' @export
 #' @rdname coordinates_breedR
 setMethod('coordinates<-', signature = 'metagene', 
           function(object, value) {
-            NULL
+            stop("Replacing the coordinates of a metagene object is not supported.",
+                 call. = FALSE)
           }
 )
 

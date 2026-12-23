@@ -1,3 +1,6 @@
+* `coordinates(x) <- value` now stops for a `metagene` object, with a message that
+replacing its coordinates is not supported. It replaced the object with `NULL`,
+with no message (#160)
 * `[`, `summary()` and `as.data.frame()` now work on a `metagene` object without a
 spatial structure, as `read.metagene()` returns it. They stopped with "This
 metagene object has no spatial structure", `as.data.frame()` unless
