@@ -137,8 +137,10 @@ renum_dir <- function() {
 validate_mocked <- function(ids) {
   rn <- renum_dir()
   local_mocked_bindings(
-    run_blupf90_in_dir = function(dir, ...)
-      writeLines("trait/effect level  solution", file.path(dir, "solutions")),
+    run_blupf90_in_dir = function(dir, ...) {
+      writeLines("trait/effect level  solution", file.path(dir, "solutions"))
+      'Read 6 records in .28 s,  9 nonzeroes'
+    },
     validationf90 = function(..., validation_ids) list(ids = validation_ids),
     .package = 'breedR')
   out <- suppressMessages(validate_prediction(rn, validation_ids = ids))

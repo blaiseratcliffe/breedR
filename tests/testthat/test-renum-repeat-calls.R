@@ -16,18 +16,18 @@ renf90 <- c(
   ' FILE', 'renadd02.ped                     ', '(CO)VARIANCES', '   10.047    ',
   'OPTION conv_crit 1d-8')
 
-## A folder with that file, and with a data file if its lines are given, read as
-## renumf90() reads it
-new_renum <- function(dat = NULL) {
+## A folder with that file and a data file, read as renumf90() reads it
+new_renum <- function(dat = c('1.5 1 1', '2.5 1 2')) {
   dir <- breedR_workdir('renum_313_')
   writeLines(renf90, file.path(dir, 'renf90.par'))
-  if (!is.null(dat)) writeLines(dat, file.path(dir, 'renf90.dat'))
+  writeLines(dat, file.path(dir, 'renf90.dat'))
   c(parse_renumf90(dir), list(dir = dir))
 }
 
-## Evaluate `calls` with the programs replaced by one that prints the last line
-## of a finished gibbsf90+ run or, like gibbsf90+, stops with exit status 0 at a
-## prior of two numbers. Returns the parameter file of each run.
+## Evaluate `calls` with the programs replaced by one that prints how many
+## records it read and the last line of a finished gibbsf90+ run or, like gibbsf90+,
+## stops with exit status 0 at a prior of two numbers. Returns the parameter file of
+## each run.
 parfiles_of <- function(calls) {
   bin <- breedR_workdir('bin_313_')
   gibbs <- if (breedR.os.type() == 'windows') 'gibbsf90+.exe' else 'gibbsf90+'
@@ -49,7 +49,8 @@ parfiles_of <- function(calls) {
       seen[[length(seen) + 1L]] <<- readLines(par)
       if ('OPTION prior 2 5' %in% readLines(par))
         return(' *** wrong number of parameters')
-      ' *** End program *** 12-22-2026  08h 02m 25s 476'
+      c(sprintf('Read %d records in .28 s,  9 nonzeroes', length(readLines('renf90.dat'))),
+        ' *** End program *** 12-22-2026  08h 02m 25s 476')
     }, .package = 'base')
   force(calls)
   seen
@@ -170,8 +171,10 @@ test_that("validate_prediction() does not run under an earlier fit's options (#3
   on.exit(unlink(rn$dir, recursive = TRUE), add = TRUE)
   parfiles_of(reml(rn, method = 'em', progsf90.options = 'maxrounds 2'))
   local_mocked_bindings(
-    run_blupf90_in_dir = function(dir, ...)
-      writeLines('trait/effect level  solution', file.path(dir, 'solutions')),
+    run_blupf90_in_dir = function(dir, ...) {
+      writeLines('trait/effect level  solution', file.path(dir, 'solutions'))
+      'Read 2 records in .28 s,  9 nonzeroes'
+    },
     validationf90 = function(...) NULL,
     .package = 'breedR')
   suppressMessages(validate_prediction(rn, validation_ids = 5L))

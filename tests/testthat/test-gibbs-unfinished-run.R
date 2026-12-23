@@ -131,6 +131,7 @@ test_that("gibbsf90_from_renum() does not return an earlier run's files when gib
   }, add = TRUE)
   par <- file.path(dir, 'renf90.par')
   writeLines(c('DATAFILE', 'renf90.dat'), par)
+  writeLines(c('1.2 1', '0.3 2'), file.path(dir, 'renf90.dat'))
   rn <- c(parse_renumf90(dir), list(dir = dir))
   writeLines(samples, file.path(dir, 'gibbs_samples'))
   writeLines(solutions, file.path(dir, 'final_solutions'))
@@ -145,7 +146,7 @@ test_that("gibbsf90_from_renum() does not return an earlier run's files when gib
 
   ## a run that reaches its end is returned
   ok <- with_gibbs(gibbsf90_from_renum(rn, n_samples = 10L),
-                   end_line)$res
+                   c(' read            2  records in   0.2500000      s,            4  nonzeroes', end_line))$res
   expect_identical(dim(ok$samples), c(1L, 2L))
   expect_identical(nrow(ok$solutions), 2L)
 })

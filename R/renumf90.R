@@ -16,7 +16,16 @@
 #'   file in \code{dir} is then overwritten, and the result it belongs to can no
 #'   longer be fitted.
 #' @param datafile path to the raw data file (space-separated, no header
-#'   unless \code{skip_header} is used).
+#'   unless \code{skip_header} is used). The columns of traits, weights
+#'   and covariates must hold numbers, such as \code{12.5} or \code{1e5}: the
+#'   call stops at any other value, such as \code{abc}, \code{12,5} or
+#'   \code{Inf}, and names the record. \code{NA} or \code{NaN} in a trait is a
+#'   missing value: it is written to \file{renf90.dat} as the code of
+#'   \code{options = 'missing <code>'}, or as 0 without that option, which is
+#'   how the programs know a missing trait. A trait value equal to the code is
+#'   missing too. Give the option here and not to the fit, which stops if its own
+#'   code would make observations of the \code{NA}. The data file itself is not
+#'   changed. In a weight or a covariate, \code{NA} stops the call.
 #' @param traits integer vector. Column positions of trait(s) in the data file.
 #' @param residual_variance numeric matrix. Residual (co)variance matrix
 #'   (n_traits x n_traits).
@@ -59,7 +68,8 @@
 #'   \code{md5} holds the checksums of the data and pedigree files, and of the
 #'   \file{_XrefID} file that RENUMF90 writes beside a SNP file, by which a later
 #'   fit recognises them. It is \code{NA} for a file that did not exist, which is
-#'   then not checked.
+#'   then not checked. If the data file had \code{NA} in a trait, \code{na_code} is the
+#'   code written for it.
 #' @export
 renumf90 <- function(parfile = NULL,
                      datafile = NULL,
@@ -134,12 +144,14 @@ renumf90 <- function(parfile = NULL,
          "looked for in 'dir', by default a new folder.\nOutput:\n",
          paste(utils::tail(renum_out, 20), collapse = "\n"), call. = FALSE)
   check_renum_finished(renum_out, dir)
+  na_code <- check_renum_numbers(dir)
 
   # Parse outputs
   result <- parse_renumf90(dir)
   succeeded <- TRUE
   result$output <- renum_out
   result$dir <- dir
+  result$na_code <- na_code
 
   return(result)
 }
@@ -345,6 +357,103 @@ check_renum_finished <- function(out, dir) {
 }
 
 
+## RENUMF90 copies the values of a trait, a weight or a covariate to renf90.dat as
+## they are written, also those that are no number. BLUPF90+ takes such a value for
+## the end of the data, and fits the records before it with no error; one with a
+## comma or a slash inside, as 12,5, it reads as other values, also for the fields
+## after it (#334). So the columns that hold numbers, as renf90.par gives them, are
+## checked before the result is returned. The numbers are those that both programs
+## read: with an exponent letter E or D, within single precision, and with a comma
+## after them, as in a file whose fields are separated by a comma and a blank.
+## NA in a trait, as write.table() writes a missing value, is missing, as in the
+## data frame given to remlf90(). Returns the code written for it, NULL without NA.
+check_renum_numbers <- function(dir) {
+  par <- readLines(file.path(dir, "renf90.par"))
+  fields <- function(l) strsplit(trimws(l), "\\s+")[[1]]
+  after <- function(key) {
+    l <- grep(paste0("^", key), par, useBytes = TRUE)
+    if (length(l)) as.integer(fields(par[l[1] + 1L])) else integer(0)
+  }
+  traits <- after("OBSERVATION")
+  weights <- after("WEIGHT")
+  effects <- par[grep("^EFFECTS:", par, useBytes = TRUE) +
+                   seq_len(max(0L, after("NUMBER_OF_EFFECTS")))]
+  ## the positions, one per trait, 0 where the effect is absent; levels; type
+  covariates <- lapply(effects, function(e) {
+    e <- fields(e)
+    if (identical(e[length(traits) + 2L], "cov")) unique(as.integer(e[seq_along(traits)]))
+  })
+  columns <- data.frame(
+    pos = c(traits, weights, unlist(covariates)),
+    what = c(sprintf("trait %d", seq_along(traits)), rep("weight", length(weights)),
+             sprintf("covariate, effect %d", rep(seq_along(covariates), lengths(covariates)))))
+  columns <- columns[columns$pos > 0, ]
+  if (nrow(columns) == 0) return(NULL)
+
+  ## By bytes, as other columns can hold text in any encoding
+  dat <- file.path(dir, "renf90.dat")
+  lines <- readLines(dat, warn = FALSE)
+  rows <- strsplit(sub("^[ \t]+", "", lines, useBytes = TRUE), "[ \t]+", useBytes = TRUE)
+  number <- "^[-+]?([0-9]+[.]?[0-9]*|[.][0-9]+)([EeDd][-+]?[0-9]+)?,?$"
+  any_na <- FALSE
+  bad <- lapply(seq_len(nrow(columns)), function(j) {
+    x <- vapply(rows, `[`, "", columns$pos[j])
+    ok <- grepl(number, x, useBytes = TRUE)
+    big <- which(ok & (nchar(x, "bytes") > 38L | grepl("[EeDd]", x, useBytes = TRUE)))
+    ok[big] <- abs(as.numeric(sub("[Dd]", "e", sub(",", "", x[big])))) < 3.4e38
+    if (columns$pos[j] %in% traits) {
+      missing <- x %in% c("NA", "NaN")
+      any_na <<- any_na || any(missing)
+      ok <- ok | missing
+    }
+    i <- which(!ok)
+    x <- x[i]
+    Encoding(x) <- "unknown"
+    x <- iconv(x, "UTF-8", "UTF-8", sub = "byte")
+    data.frame(record = i, text = sprintf("record %d: '%s' (%s)", i, x, columns$what[j]))
+  })
+  bad <- do.call(rbind, bad)
+  if (nrow(bad) > 0) {
+    bad <- bad[order(bad$record), ]
+    stop("The data file has values that are no number in a column of a trait, a weight ",
+         "or a covariate:\n  ", paste(utils::head(bad$text, 10L), collapse = "\n  "),
+         if (nrow(bad) > 10L) paste0("\n  ... and ", nrow(bad) - 10L, " more"),
+         "\nRecords are counted without header lines and those that RENUMF90 removed. ",
+         "BLUPF90+ would fit only the records before the first of them, or read ",
+         "it as another number. Only NA in a trait is taken as missing.", call. = FALSE)
+  }
+  if (!any_na) return(NULL)
+
+  code <- renum_missing_code(par)
+  if (is.null(code)) code <- 0
+  if (is.na(code))
+    stop("The data file has NA in a trait, and the code of the option 'missing' ",
+         "cannot be read as a whole number.", call. = FALSE)
+  write_missing_traits(dat, lines, traits, format(code, scientific = FALSE))
+  code
+}
+
+## Write `code` in the place of NA and NaN in the columns `traits` of the file
+## `dat`, whose lines are given. Everything else stays as it is, also the blanks
+## and the line ends.
+write_missing_traits <- function(dat, lines, traits, code) {
+  for (j in traits)
+    lines <- sub(sprintf("^([ \t]*(?:[^ \t]+[ \t]+){%d})(?:NA|NaN)(?=[ \t]|$)", j - 1L),
+                 paste0("\\1", code), lines, perl = TRUE, useBytes = TRUE)
+  first <- readBin(dat, "raw", nchar(readLines(dat, 1L), "bytes") + 1L)
+  eol <- if (utils::tail(first, 1L) == as.raw(13L)) "\r\n" else "\n"
+  con <- file(dat, "wb")
+  on.exit(close(con))
+  writeLines(lines, con, sep = eol, useBytes = TRUE)
+}
+
+## The code of the option 'missing' in the lines of a parameter file, as
+## user_missing_code() gives it
+renum_missing_code <- function(par)
+  user_missing_code(sub("^ *OPTION +", "", grep("^ *OPTION +missing", par, value = TRUE,
+                                                useBytes = TRUE)))
+
+
 #' Parse RENUMF90 output files
 #'
 #' Reads the files produced by RENUMF90 and returns them as a structured list.
@@ -485,6 +594,46 @@ renum_md5 <- function(par_lines, dir) {
 }
 
 
+## The NA of a data file were written with the code that renf90.par gives, or 0. A
+## fit that brings an option 'missing' of its own would take them for observations,
+## unless renf90.par has one: the programs follow the first (#334). A result saved
+## by an earlier version has no `na_code`: its data were not written so.
+refuse_late_missing <- function(renum, opts) {
+  if (is.null(renum$na_code)) return(invisible(NULL))
+  late <- user_missing_code(opts)
+  if (is.null(renum_missing_code(renum$par_content)) && !is.null(late) &&
+      !identical(late, renum$na_code))
+    stop("The NA in the data file were written as ", renum$na_code, " by renumf90(), and ",
+         "the option 'missing' of this fit would make them observations. Give the ",
+         "option to renumf90(), in 'options'.", call. = FALSE)
+}
+
+
+## BLUPF90+ ends its reading of the data at a record that it cannot read, with no
+## error, and fits the records before it; or stops, also with exit status 0, before
+## it has read them all. It prints how many it read ('Read 116 records in', and
+## gibbsf90+ 'read 116 records in'; what follows differs between versions). A number
+## other than the n of the data file is no fit of the data (#334).
+check_records_read <- function(out, n, dir) {
+  read <- grep("^\\s*read\\s+[0-9]+\\s+records\\s+in\\b", out, ignore.case = TRUE,
+               value = TRUE, useBytes = TRUE)
+  read <- as.numeric(sub("^\\D*([0-9]+).*$", "\\1", read[1L], useBytes = TRUE))
+  if (is.na(read))
+    stop("The program did not print how many records it read, as when it stops at ",
+         "a record that it cannot use; its files are in ", dir, ".\nOutput:\n",
+         paste(utils::tail(out, 20), collapse = "\n"), call. = FALSE)
+  if (read != n)
+    stop("The program read ", read, " of the ", n, " records of the data, so there is ",
+         "no fit of the data: see record ", read + 1, " of 'renf90.dat' in '", dir, "'. ",
+         "A value that is no number, such as NA, in a column that the program uses ",
+         "ends its reading.", call. = FALSE)
+}
+
+## The records of a data file, as the programs count them: they skip blank lines
+count_records <- function(file)
+  sum(grepl("[^[:space:]]", readLines(file, warn = FALSE), useBytes = TRUE))
+
+
 #' Fit a model using RENUMF90 output
 #'
 #' Takes the output of \code{\link{renumf90}} and runs BLUPF90+ on the
@@ -574,6 +723,7 @@ remlf90_from_renum <- function(renum,
   # whatever a previous gibbsf90_from_renum() asked for, which is not this
   # call's to refuse.
   refuse_hetres_int(c(renum$par_content, progsf90.options))
+  refuse_late_missing(renum, progsf90.options)
 
   dir <- renum$dir
   bin_path <- breedR.getOption('breedR.bin')
@@ -628,6 +778,7 @@ remlf90_from_renum <- function(renum,
   }
 
   writeLines(reml.out, file.path(dir, "blupf90.out"))
+  check_records_read(reml.out, count_records("renf90.dat"), dir)
 
   # Parse solutions
   sol_file <- file.path(dir, "solutions")
