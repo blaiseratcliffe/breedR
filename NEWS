@@ -1,3 +1,9 @@
+* `nobs()`, `logLik()` (and so `BIC()`), `residuals()`, `model.frame()` and the
+plots of a fit now treat a response equal to the code of the user's
+`progsf90.options = 'missing <code>'` as missing, as the backend does. It was
+counted as observed, with a residual computed from the code. The same holds
+without that option for a response with all its values within 0.1 of zero, of
+which the backend leaves out those of exactly 0. The fits do not change (#262)
 * The notes that `summary()` prints on functions of variances, and `?remlf90`,
 describe the draws behind the S.E. as BLUPF90+ takes them. The note printed when
 the Sample Mean departs from the Estimate no longer says that draws outside the

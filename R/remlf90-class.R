@@ -72,7 +72,10 @@
 #'    Option \code{sol se} is passed always and cannot be removed. The only
 #'   check performed is that class-based heterogeneous residual variances
 #'   (\code{hetres_int}) are refused (see \code{\link{hetres_options}});
-#'   otherwise, handle with care.
+#'   otherwise, handle with care. Missing responses are best given as \code{NA}
+#'   in \code{data}. With an option \code{missing} and an integer code, the
+#'   responses equal to the code are \code{NA} in the fit. Do not combine such
+#'   an option with \code{NA} in the response: the backend cannot read it.
 #' @param weights numeric. A vector of weights for the residual variance.
 #' @param parallel logical or integer. If \code{TRUE}, the AR rho grid search
 #'   runs in parallel using all available cores. If an integer, uses that many
