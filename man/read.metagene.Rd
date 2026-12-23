@@ -99,7 +99,8 @@ it contains as a data frame. It is a list with the following elements.
     numbers of loci, and summaries by locus.}
   \item{\code{n.traits}}{the number of simulated traits, 1 or 2.}
   \item{\code{n.generations}}{the number of generations after the founders
-    (\code{Tmax} in the file).}
+    (\code{Tmax} in the file). In a subset, the highest generation number
+    among its individuals.}
   \item{\code{n.individuals}}{the number of individuals, founders included.}
   \item{\code{Data}}{a data frame with one row per individual, founders
     (generation 0) included, and the columns of the pedigree table: the

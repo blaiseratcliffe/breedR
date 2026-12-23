@@ -1,3 +1,8 @@
+* `ngenerations()` of a subset of a `metagene` object is now a number, the highest
+generation in the subset. It was an ordered factor, so that adding 1 to it gave
+`NA`, `as.integer()` gave 2 for a subset of `m1` up to generation 1, and
+`summary()` stopped with "missing value where TRUE/FALSE needed" on subsets of
+`m1` and on some subsets of a subset of `m4` (#194)
 * Columns of a `metagene` object can be selected again: `m1[i, c('self', 'dad',
 'mum', 'gen')]` keeps those columns of the data, and every individual its
 position. With names, the first two columns selected were removed from the data
