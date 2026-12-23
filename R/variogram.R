@@ -24,6 +24,9 @@
 #' location. Otherwise, are observations measured at different times? should a 
 #' spatial-temporal variogram be fitted?
 #' 
+#' Observations with one or both coordinates missing have no location: they are
+#' left out, with a message that gives their number.
+#' 
 #' @param x a \code{breedR} result.
 #' @param plot character. What type of variogram is to be plotted. The default 
 #'   is 'all'. Other options are 'isotropic', 'heat', 'perspective' and 
@@ -146,6 +149,18 @@ variogram <- function(x,
   if( !is.numeric(as.vector(z)) && !is.logical(as.vector(z)) )
     stop("'z' must be numeric or logical: it is of class '", class(z)[1], "'.",
          call. = FALSE)
+  
+  # An observation without a complete coordinate has no location: leave it out
+  # (#178). This needs the check of the length of z above
+  located <- complete.cases(coord)
+  if( !all(located) ) {
+    coord <- as.data.frame(coord)[located, , drop = FALSE]
+    z <- z[located]
+    n.out <- sum(!located)
+    message(n.out, ngettext(n.out, ' observation was', ' observations were'),
+            ' left out of the variogram for lack of a location ',
+            '(missing coordinates).')
+  }
   
   # Check: Only one observation per spatial unit
   if( any(duplicated(coord)) )

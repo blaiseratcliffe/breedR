@@ -62,6 +62,9 @@ one column per trait: give those of one trait in \code{z}, e.g.
 This function assumes that there is at most one observation per spatial 
 location. Otherwise, are observations measured at different times? should a 
 spatial-temporal variogram be fitted?
+
+Observations with one or both coordinates missing have no location: they are
+left out, with a message that gives their number.
 }
 \section{Functions}{
 \itemize{
