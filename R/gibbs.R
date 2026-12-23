@@ -891,6 +891,8 @@ gibbsf90_from_renum <- function(renum,
     stop("gibbsf90+ binary not found. Run install_genomic_programs().",
          call. = FALSE)
 
+  refuse_late_missing(renum, progsf90.options)
+
   # Build Gibbs options
   gibbs_opts <- build_gibbs_options(
     cat = cat, prior = prior, seed = seed, save_samples = save_samples
@@ -930,6 +932,7 @@ gibbsf90_from_renum <- function(renum,
 
   writeLines(out, file.path(dir, "gibbsf90.out"))
   check_gibbs_finished(out, dir)
+  check_records_read(out, count_records("renf90.dat"), dir)
 
   # Parse results
   result <- parse_gibbs_results(dir, file.path(dir, 'renf90.par'))

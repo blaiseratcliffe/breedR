@@ -68,7 +68,7 @@ fits_of <- function(calls, printed = finished) {
       if (!basename(command) %in% reml)
         return(real_system2(command, args, ..., input = input))
       seen[[length(seen) + 1L]] <<- readLines('renf90.dat')
-      ' fitted'
+      sprintf('Read %d records in .28 s,  9 nonzeroes', length(readLines('renf90.dat')))
     }, .package = 'base')
   force(calls)
   seen

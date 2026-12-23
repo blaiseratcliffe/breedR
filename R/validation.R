@@ -225,6 +225,7 @@ validate_prediction <- function(renum,
   ## par_content, not par_lines: the file on disk also holds the options of
   ## whatever was fitted from this renum object last (see remlf90_from_renum).
   refuse_hetres_int(c(renum$par_content, progsf90.options))
+  refuse_late_missing(renum, progsf90.options)
 
   ## Renumbered codes, read as in check_genetic() (#137): masking and the ids
   ## file handed to validationf90 both use these, so they name the same animals.
@@ -250,7 +251,8 @@ validate_prediction <- function(renum,
 
   writeLines(par_with_opts, file.path(whole_dir, "renf90.par"))
 
-  run_blupf90_in_dir(whole_dir, bin_path, blupf90_name)
+  out_whole <- run_blupf90_in_dir(whole_dir, bin_path, blupf90_name)
+  check_records_read(out_whole, count_records(file.path(whole_dir, "renf90.dat")), whole_dir)
 
   sol_whole <- file.path(whole_dir, "solutions")
   if (!file.exists(sol_whole))
@@ -330,7 +332,8 @@ validate_prediction <- function(renum,
 
   writeLines(par_with_opts, file.path(partial_dir, "renf90.par"))
 
-  run_blupf90_in_dir(partial_dir, bin_path, blupf90_name)
+  out_partial <- run_blupf90_in_dir(partial_dir, bin_path, blupf90_name)
+  check_records_read(out_partial, count_records(file.path(partial_dir, "renf90.dat")), partial_dir)
 
   sol_partial <- file.path(partial_dir, "solutions")
   if (!file.exists(sol_partial))

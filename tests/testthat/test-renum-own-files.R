@@ -56,7 +56,8 @@ fits_of <- function(calls) {
         return(real_system2(command, args, ..., input = input))
       seen[[length(seen) + 1L]] <<- list(dat = readLines('renf90.dat'),
                                          ped = readLines('renadd01.ped'))
-      ' *** End program *** 12-22-2026  08h 02m 25s 476'
+      c(sprintf('Read %d records in .28 s,  9 nonzeroes', length(readLines('renf90.dat'))),
+        ' *** End program *** 12-22-2026  08h 02m 25s 476')
     }, .package = 'base')
   force(calls)
   seen

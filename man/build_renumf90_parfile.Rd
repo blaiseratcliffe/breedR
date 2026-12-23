@@ -22,7 +22,16 @@ build_renumf90_parfile(
 }
 \arguments{
 \item{datafile}{path to the raw data file (space-separated, no header
-unless \code{skip_header} is used).}
+unless \code{skip_header} is used). The columns of traits, weights
+and covariates must hold numbers, such as \code{12.5} or \code{1e5}: the
+call stops at any other value, such as \code{abc}, \code{12,5} or
+\code{Inf}, and names the record. \code{NA} or \code{NaN} in a trait is a
+missing value: it is written to \file{renf90.dat} as the code of
+\code{options = 'missing <code>'}, or as 0 without that option, which is
+how the programs know a missing trait. A trait value equal to the code is
+missing too. Give the option here and not to the fit, which stops if its own
+code would make observations of the \code{NA}. The data file itself is not
+changed. In a weight or a covariate, \code{NA} stops the call.}
 
 \item{traits}{integer vector. Column positions of trait(s) in the data file.}
 
