@@ -26,8 +26,8 @@ renumf90(
 \item{parfile}{path to a pre-written RENUMF90 parameter file. If provided,
 all other arguments except \code{dir} are ignored. Do not name it
 \file{renf90.par}, as the file that RENUMF90 writes: an earlier parameter
-file in \code{dir} is then overwritten, and it is not noticed if RENUMF90
-writes none.}
+file in \code{dir} is then overwritten, and the result it belongs to can no
+longer be fitted.}
 
 \item{datafile}{path to the raw data file (space-separated, no header
 unless \code{skip_header} is used).}
@@ -78,8 +78,10 @@ renumbering (or NULL).}
 new folder under \code{tempdir()} for each call. Input files given
 without their full path, here or in \code{parfile}, are looked for in
 \code{dir}. The call stops if RENUMF90 writes no parameter file, as when it
-does not find an input file; an earlier result in \code{dir} can still be
-fitted after that, unless its files changed.}
+does not find an input file, or if it ends before finishing its run, as at a
+record that lacks a column it needs: the files it wrote in \code{dir} are
+then incomplete. An earlier result in \code{dir} can still be fitted after
+that, unless its files changed.}
 }
 \value{
 A list with paths to output files and parsed statistics. Its component
