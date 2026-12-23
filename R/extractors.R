@@ -52,7 +52,8 @@
 #'   \pkg{ggplot2} object. The fit needs coordinates.}
 #'   \item{\code{\link{variogram}(object)}}{the empirical variograms of the
 #'   residuals, of class \code{breedR.variogram}. The fit needs coordinates,
-#'   unless they are given in the argument \code{coord}.}
+#'   unless they are given in the argument \code{coord}, and a multi-trait fit
+#'   needs the residuals of one trait in the argument \code{z}.}
 #'   \item{\code{\link{neighbour_residuals}(object)}}{the residual of each
 #'   record paired with the weighted mean of the residuals of the neighbouring
 #'   trees, and the correlation between the two, of class

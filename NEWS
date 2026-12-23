@@ -1,3 +1,18 @@
+* `variogram()` now works when some observations have one or both coordinates
+missing, in the fit or in `coord`: they are left out, with a message that gives
+their number, and the default radius comes from the others. It stopped with "NAs
+are not allowed in subscripted assignments", or with "More than one observation
+detected in at least one spatial unit" when two or more of them had the same
+coordinates, counting `NA` as equal. With a `Matrix` in `z` it did not always
+stop: it could return the variogram of the others with no message, at times with
+a larger default radius (#178)
+* `variogram()` now stops when `z` does not have one value for each row of the
+coordinates, or the coordinates one row for each record of the fit. It recycled
+or cut the values and returned the variogram of the result, with only a generic
+warning of R, or none for a single value or a length that divides the number of
+locations. For a multi-trait fit it now asks for the values of one trait in `z`;
+it gave the variogram of the first trait, with the same warning. A factor in `z`
+is now an error: the codes of its levels were used as the values (#196)
 * `remlf90()` and `gibbsf90()` now use the right records for a small response with
 zeros or values of both signs. With all values within 0.01 of zero, the `NA`
 responses were fitted as observations of 0.9 or more, and with all values within

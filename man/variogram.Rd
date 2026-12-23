@@ -24,9 +24,12 @@ is 'all'. Other options are 'isotropic', 'heat', 'perspective' and
 
 \item{R}{numeric. Radius of the variogram}
 
-\item{coord}{(optional) a two-column matrix with coordinates of observations}
+\item{coord}{(optional) a two-column matrix or data frame with the coordinates
+of the observations, one row for each, in the order of the data}
 
-\item{z}{(optional) a numeric vector of values to be represented spatially}
+\item{z}{(optional) a numeric or logical vector, or a matrix with one column,
+of values to be represented spatially: one for each row of the coordinates,
+in the same order. Needed for a multi-trait fit.}
 
 \item{minN}{numeric. Variogram values computed with less than \code{minN} 
 pairs of observations are considered \emph{unstable} and therefore are not 
@@ -52,11 +55,16 @@ the absolute distance between rows and columns.
 Unless \code{coord} or \code{z} are specified by the user, \code{variogram} 
 builds the variogram with the residuals of the model fit in \code{x}. If 
 \code{coord} or \code{z} are specified, then the spatial coordinates or the 
-residuals are respectively overridden.
+residuals are respectively overridden. The residuals of a multi-trait fit have
+one column per trait: give those of one trait in \code{z}, e.g.
+\code{z = residuals(x)[, 1]}.
 
 This function assumes that there is at most one observation per spatial 
 location. Otherwise, are observations measured at different times? should a 
 spatial-temporal variogram be fitted?
+
+Observations with one or both coordinates missing have no location: they are
+left out, with a message that gives their number.
 }
 \section{Functions}{
 \itemize{
