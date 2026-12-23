@@ -32,7 +32,8 @@ code of \code{options = 'missing <code>'}, or as 0 without that option, which
 is how the programs know a missing trait. A trait value equal to the code is
 missing too: without the option, observed zeros are left out of the fit. Give
 the option here and not to the fit, which stops if its own code would make
-observations of the \code{NA}.}
+observations of the \code{NA}, and warns if it would of zeros that the
+default starting variances leave out.}
 
 \item{fixed}{character vector or NULL. Column names of fixed effects.
 Character and factor columns are treated as cross-classified.
@@ -87,7 +88,9 @@ given without its full path is looked for in \code{dir}.}
 Output from \code{\link{renumf90}} — a list with par_file,
   data_file, pedigree, inbreeding, etc. If the traits had \code{NA},
   \code{na_code} is the code written for it; it is absent if no record with
-  \code{NA} is left in the renumbered data.
+  \code{NA} is left in the renumbered data. If a default starting variance
+  leaves out zeros that are in those data, \code{zeros_left_out} has the names
+  of their traits.
 }
 \description{
 Converts R data.frames into the file format RENUMF90 expects,

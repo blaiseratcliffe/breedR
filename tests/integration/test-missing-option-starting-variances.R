@@ -35,17 +35,26 @@ test_that("the fit of data prepared with a large code, or with zeros, is that of
   same_as_na(0, NULL, 10000)
 })
 
-test_that("a 0/1 trait has a start from which its fit and that of a trait beside it can end (#349)", {
+test_that("a 0/1 trait has a start from which its fit can end with the option given only there (#349)", {
   skip_if_not(check_renumf90(quiet = TRUE) && check_progsf90(quiet = TRUE))
   d$bin <- as.numeric(d$phe_X > stats::median(d$phe_X))
-  ## the zeros are observations if the option comes with the fit
-  m <- remlf90_from_renum(renum(d, traits = 'bin'), progsf90.options = 'missing -99')
+  expect_warning(m <- remlf90_from_renum(renum(d, traits = 'bin'), progsf90.options = 'missing -99'), NA)
   expect_equal(variances(m), c(0.029843, 0.22176), tolerance = 1e-3)
   expect_equal(variances(m), unname(remlf90(bin ~ gg, random = ~ bl, data = d)$var[, 1]), tolerance = 1e-3)
-  ## without it they are missing, which leaves nothing to estimate for bin
-  m <- remlf90_from_renum(renum(d, traits = c('phe_X', 'bin')))
-  expect_equal(variances(m), c(1.354, 10.03), tolerance = 1e-3)
-  expect_equal(variances(m), variances(remlf90_from_renum(renum(d))), tolerance = 1e-3)
+})
+
+## Zeros that are observations, far from values that vary little: the start without the
+## zeros is so small that AI-REML ends too early
+test_that("the option given only to the fit warns, and given to renumf90_from_data() it gives the fit (#349)", {
+  skip_if_not(check_renumf90(quiet = TRUE) && check_progsf90(quiet = TRUE))
+  d$small <- ifelse(seq_len(nrow(d)) %% 4 == 0, 0, 0.45 + 0.03 * as.vector(scale(d$phe_X)))
+  expect_warning(remlf90_from_renum(renum(d, traits = 'small'), progsf90.options = 'missing -99'),
+                 'leave out the zeros of small')
+  expect_warning(m <- remlf90_from_renum(renum(d, 'missing -99', 'small')), NA)
+  ## the variance of bl goes to 0, of which remlf90() warns
+  ref <- suppressWarnings(remlf90(small ~ gg, random = ~ bl, data = d))
+  expect_equal(variances(m)[2], unname(ref$var['Residual', 1]), tolerance = 1e-3)
+  expect_equal(parse_logl(m$output)[[1]], -2 * as.numeric(stats::logLik(ref)), tolerance = 1e-3)
 })
 
 test_that("the chain of gibbsf90() with a large code is that of the data with NA (#340)", {

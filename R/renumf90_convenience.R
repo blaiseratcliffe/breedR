@@ -20,7 +20,8 @@
 #'   is how the programs know a missing trait. A trait value equal to the code is
 #'   missing too: without the option, observed zeros are left out of the fit. Give
 #'   the option here and not to the fit, which stops if its own code would make
-#'   observations of the \code{NA}.
+#'   observations of the \code{NA}, and warns if it would of zeros that the
+#'   default starting variances leave out.
 #' @param fixed character vector or NULL. Column names of fixed effects.
 #'   Character and factor columns are treated as cross-classified.
 #'   Numeric columns are treated as covariates unless listed in
@@ -59,7 +60,9 @@
 #' @return Output from \code{\link{renumf90}} — a list with par_file,
 #'   data_file, pedigree, inbreeding, etc. If the traits had \code{NA},
 #'   \code{na_code} is the code written for it; it is absent if no record with
-#'   \code{NA} is left in the renumbered data.
+#'   \code{NA} is left in the renumbered data. If a default starting variance
+#'   leaves out zeros that are in those data, \code{zeros_left_out} has the names
+#'   of their traits.
 #'
 #' @examples
 #' \dontrun{
@@ -168,12 +171,22 @@ renumf90_from_data <- function(data,
     y <- signif(as.numeric(y), 15)
     length(unique(y[!is.na(y)])) > 1
   }
-  trait_vars <- vapply(traits, function(t) {
+  counted <- lapply(traits, function(t) {
     y <- data[[t]]
     observed <- if (is.na(missing_code)) y else na_if_coded(y, missing_code)
-    if (is.null(user_code) && !varies(observed)) observed <- y
-    stats::var(observed, na.rm = TRUE)
-  }, numeric(1))
+    if (is.null(user_code) && !varies(observed)) y else observed
+  })
+  trait_vars <- vapply(counted, stats::var, numeric(1), na.rm = TRUE)
+
+  # The zeros that a default starting variance leaves out, by record and trait. A
+  # variance given as NULL is a default one too.
+  default_start <- is.null(residual_variance) ||
+    (!is.null(pedigree) && is.null(genetic_variance)) ||
+    !all(random %in% names(Filter(length, random_variance)))
+  zeros <- matrix(FALSE, nrow(data), n_traits)
+  if (default_start && is.null(user_code))
+    for (j in seq_along(traits))
+      zeros[, j] <- is.na(counted[[j]]) & !is.na(data[[traits[j]]])
 
   # Determine column types for each effect
   classify_col <- function(col_name) {
@@ -325,6 +338,7 @@ renumf90_from_data <- function(data,
               "dropped.", call. = FALSE)
       out_data <- out_data[!na_rows, , drop = FALSE]
       has_na <- has_na[!na_rows]
+      zeros <- zeros[!na_rows, , drop = FALSE]
     }
   }
 
@@ -350,17 +364,20 @@ renumf90_from_data <- function(data,
     dir = dir
   )
 
-  # The code written for the NA, for the check of an option 'missing' given only to
-  # the fit. Under the option 'remove_all_missing' RENUMF90 takes out every record
-  # without a trait, and so the NA there. Its file has the traits first, and only
-  # numbers: renumf90() stops at anything else. as.numeric(), as the class of a
-  # trait can refuse to be compared with a number.
-  if (any(has_na)) {
+  # For the check of an option 'missing' given only to the fit: the code written for
+  # the NA, and the traits whose zeros the start leaves out (#349). Under the option
+  # 'remove_all_missing' RENUMF90 takes out every record without a trait, and so the
+  # NA and zeros there. Its file has the traits first, and only numbers: renumf90()
+  # stops at anything else. as.numeric(), as the class of a trait can refuse to be
+  # compared with a number.
+  if (any(has_na, zeros)) {
     no_trait <- function(columns)
       Reduce(`&`, lapply(columns, function(x) as.numeric(x) == missing_code))
-    if (any(has_na & !no_trait(lapply(traits, function(t) out_data[[t]]))) ||
-        any(no_trait(utils::read.table(result$data_file)[seq_len(n_traits)])))
-      result$na_code <- missing_code
+    kept <- !no_trait(lapply(traits, function(t) out_data[[t]])) |
+      any(no_trait(utils::read.table(result$data_file)[seq_len(n_traits)]))
+    if (any(has_na & kept)) result$na_code <- missing_code
+    if (any(zeros & kept))
+      result$zeros_left_out <- unique(traits[colSums(zeros & kept) > 0])
   }
   result
 }
