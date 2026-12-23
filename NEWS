@@ -1,3 +1,14 @@
+* Columns of a `metagene` object can be selected again: `m1[i, c('self', 'dad',
+'mum', 'gen')]` keeps those columns of the data, and every individual its
+position. With names, the first two columns selected were removed from the data
+and stored as the positions. Numbers and logical values counted the two columns
+of the positions too: `m1[i, 1:6]` kept `self`, `dad`, `mum` and `gen`, and
+`m1[i, -1]` stored `icol` and `self` as the positions. There was no error, and at
+most a warning on `max()`. Numbers and logical values now count the columns of
+the data only, and `irow` and `icol` are no longer accepted as columns. A
+selection that drops `self`, `dad`, `mum` or `gen` is an error that names them;
+some gave an unrelated one, such as "incorrect number of dimensions". So did
+`m1[161, , drop = TRUE]`, which now works: `drop` is ignored (#195)
 * `renumf90_from_data()` now writes `NA` responses with the code of
 `options = 'missing <code>'`. It wrote them as 0 whatever the option, and so they
 were fitted as observations of 0, with no warning. If the data had `NA` and an

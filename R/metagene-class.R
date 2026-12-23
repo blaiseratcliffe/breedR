@@ -377,12 +377,35 @@ as.data.frame.metagene <- function(x, ..., exclude.founders = TRUE) {
 
 #' Extract or replace data in a metagene object
 #' 
+#' @details
+#' \code{x[i, ]} selects individuals, \code{x[, j]} selects columns of the
+#' dataset and \code{x[i, j]} does both. With a single index, \code{x[j]}
+#' selects columns, as in a data frame. The result is always a metagene object.
+#'
+#' The positions of the individuals are not columns of the dataset. They follow
+#' the selected individuals whatever the columns selected, and
+#' \code{\link[=coordinates_breedR]{coordinates}} gives them.
+#'
+#' A selection of columns must keep \code{self}, \code{dad}, \code{mum} and
+#' \code{gen}, and is an error otherwise. The methods that read other columns
+#' need them too: \code{summary}, for example, reads \code{BV_X}, \code{phe_X}
+#' and \code{sex}. For any other table, select the columns from \code{x$Data},
+#' the dataset itself, with the same rows as \code{x}.
 #' @name Extract.metagene
 #' @param x a metagene object.
 #' @param name character. A variable name.
 #' @param value a vector.
-#' @param ... a vector of integer indices or names of columns in the dataset.
+#' @param i individuals: a vector of row numbers, row names or logical values.
+#' @param j columns of the dataset: a vector of column numbers, names or logical
+#'   values.
+#' @param drop ignored: the result is a metagene object also for one individual.
 #' @family metagene
+#' @examples
+#' data(m1)
+#' ## The first five descendants, with their positions
+#' s <- m1[161:165, c('self', 'dad', 'mum', 'gen', 'phe_X')]
+#' s$phe_X
+#' coordinates(s)
 NULL
 
 #' Extract columns directly from the dataframe
@@ -409,12 +432,26 @@ NULL
 #' Subset data
 #' @rdname Extract.metagene
 #' @export
-"[.metagene" <- function(x, ...) {
+"[.metagene" <- function(x, i, j, drop = FALSE) {
   coord <- metagene_row_coordinates(x)
-  Data.subset <- "[.data.frame"(cbind(coord, x$Data), ...)
+  Data.subset <- cbind(coord, x$Data)
+  # As in a data frame, a single index selects columns: x[j]
+  if((nargs() - !missing(drop)) < 3) {
+    if(!missing(i)) j <- i
+  } else Data.subset <- Data.subset[i, , drop = FALSE]
   # update items
   y <- x
   y$Data <- Data.subset[, -(1:2)]
+  # Select among the columns of the data only: the coordinates go with the rows
+  if(!missing(j)) {
+    y$Data <- y$Data[, j, drop = FALSE]
+    dropped <- setdiff(c('self', 'dad', 'mum', 'gen'), names(y$Data))
+    if(length(dropped) > 0)
+      stop("A metagene object needs the columns 'self', 'dad', 'mum' and 'gen'. ",
+           "This selection drops ",
+           paste0("'", dropped, "'", collapse = ", "),
+           ". Select the columns from x$Data instead.", call. = FALSE)
+  }
   y$n.generations <- max(y$gen)
   y$n.individuals <- nrow(Data.subset)
   # drop unused levels of factors
