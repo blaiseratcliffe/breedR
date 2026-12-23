@@ -15,7 +15,12 @@
 #'
 #' @param data data.frame. The phenotypic data.
 #' @param traits character vector. Column names of trait(s) in \code{data}.
-#'   Must be numeric columns.
+#'   Must be numeric columns. \code{NA} is a missing value: it is written as the
+#'   code of \code{options = 'missing <code>'}, or as 0 without that option, which
+#'   is how the programs know a missing trait. A trait value equal to the code is
+#'   missing too: without the option, observed zeros are left out of the fit. Give
+#'   the option here and not to the fit, which stops if its own code would make
+#'   observations of the \code{NA}.
 #' @param fixed character vector or NULL. Column names of fixed effects.
 #'   Character and factor columns are treated as cross-classified.
 #'   Numeric columns are treated as covariates unless listed in
@@ -52,7 +57,8 @@
 #'   new folder under \code{tempdir()} for each call. A \code{snp_file}
 #'   given without its full path is looked for in \code{dir}.
 #' @return Output from \code{\link{renumf90}} — a list with par_file,
-#'   data_file, pedigree, inbreeding, etc.
+#'   data_file, pedigree, inbreeding, etc. If the traits had \code{NA},
+#'   \code{na_code} is the code written for it.
 #'
 #' @examples
 #' \dontrun{
@@ -280,9 +286,20 @@ renumf90_from_data <- function(data,
       out_data[[j]] <- gsub("\\s+", "_", as.character(col))
   }
 
-  # Replace NA in trait columns with 0 (RENUMF90 missing code)
+  # Write NA in the traits as the code that the programs take for missing: that
+  # of the option 'missing', or 0 without it (#339). A code that cannot be read is
+  # NA, and renumf90() stops at it.
+  missing_code <- user_missing_code(options)
+  if (is.null(missing_code)) missing_code <- 0
+  y <- out_data[traits]
+  has_na <- rowSums(is.na(y)) > 0
+  no_trait <- rowSums(is.na(y) | y == missing_code) == n_traits
   for (t in traits) {
-    out_data[[t]][is.na(out_data[[t]])] <- 0
+    na <- is.na(out_data[[t]])
+    out_data[[t]][na] <- missing_code
+    # as text, since write.table() writes the number -100000 as -1e+05
+    if (any(na) && !missing_code %in% 0)
+      out_data[[t]][na] <- format(missing_code, scientific = FALSE)
   }
 
   # Check for NAs in effect columns
@@ -294,6 +311,8 @@ renumf90_from_data <- function(data,
       warning(sum(na_rows), " rows have NA in effect columns and will be ",
               "dropped.", call. = FALSE)
       out_data <- out_data[!na_rows, , drop = FALSE]
+      has_na <- has_na[!na_rows]
+      no_trait <- no_trait[!na_rows]
     }
   }
 
@@ -306,7 +325,7 @@ renumf90_from_data <- function(data,
                       col.names = FALSE, quote = FALSE)
 
   # Call renumf90() with mapped positions
-  renumf90(
+  result <- renumf90(
     datafile = basename(data_file),
     traits = trait_positions,
     residual_variance = residual_variance,
@@ -318,6 +337,16 @@ renumf90_from_data <- function(data,
     options = options,
     dir = dir
   )
+
+  # The code written for the NA, for the check of an option 'missing' given only to
+  # the fit. Under the option 'remove_all_missing' RENUMF90 takes out every record
+  # without a trait, and so the NA there. Its file has the traits first, and only
+  # numbers: renumf90() stops at anything else.
+  if (any(has_na & !no_trait) || any(has_na) &&
+      any(rowSums(utils::read.table(result$data_file)[seq_len(n_traits)] ==
+                    missing_code) == n_traits))
+    result$na_code <- missing_code
+  result
 }
 
 

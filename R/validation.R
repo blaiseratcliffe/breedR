@@ -193,8 +193,10 @@ validationf90 <- function(par_file,
 #' @param progsf90.options character vector. Additional options.
 #' @param partial_data_file character. Path to the partial dataset (with
 #'   validation animals' phenotypes removed). If NULL, the function creates
-#'   it by setting the focal trait's observation to missing (0, the RENUMF90
-#'   missing-observation code).
+#'   it by setting the focal trait's observation to the code for missing: that
+#'   of an option \code{missing} given to \code{\link{renumf90}} or, without
+#'   one there, in \code{progsf90.options}, or else 0. A file given here is
+#'   used as it is and must have that code.
 #' @return Validation statistics from \code{\link{validationf90}}.
 #' @export
 validate_prediction <- function(renum,
@@ -226,6 +228,15 @@ validate_prediction <- function(renum,
   ## whatever was fitted from this renum object last (see remlf90_from_renum).
   refuse_hetres_int(c(renum$par_content, progsf90.options))
   refuse_late_missing(renum, progsf90.options)
+
+  ## The code of the partial fit for a missing observation, given to the masked
+  ## records: the programs follow the first option 'missing' (#339)
+  missing_code <- renum_missing_code(par_lines)
+  if (is.null(missing_code)) missing_code <- user_missing_code(progsf90.options)
+  if (is.null(missing_code)) missing_code <- 0
+  if (is.na(missing_code) && is.null(partial_data_file))
+    stop("The phenotypes of the validation animals cannot be set to missing: the code ",
+         "of the option 'missing' cannot be read as a whole number.", call. = FALSE)
 
   ## Renumbered codes, read as in check_genetic() (#137): masking and the ids
   ## file handed to validationf90 both use these, so they name the same animals.
@@ -296,7 +307,7 @@ validate_prediction <- function(renum,
            ". Check parameter file.", call. = FALSE)
 
     # Columns to blank out: the focal trait only (default), or every trait when
-    # trait = NULL. 0 is RENUMF90's missing-observation code in renf90.dat.
+    # trait = NULL.
     if (is.null(trait)) {
       focal_cols <- trait_cols
     } else {
@@ -317,14 +328,14 @@ validate_prediction <- function(renum,
       animal_id <- as.integer(fields[genetic_col])
       if (!is.na(animal_id) && animal_id %in% val_ids_int) {
         for (tc in focal_cols) {
-          fields[tc] <- "0"
+          fields[tc] <- format(missing_code, scientific = FALSE)
         }
         n_zeroed <- n_zeroed + 1L
       }
       dat_split[[i]] <- fields
     }
     writeLines(vapply(dat_split, paste, "", collapse = " "), data_file)
-    message("  Zeroed phenotypes for ", n_zeroed, " validation animals")
+    message("  Set the phenotypes of ", n_zeroed, " validation animals to missing")
   } else {
     file.copy(partial_data_file,
               file.path(partial_dir, "renf90.dat"), overwrite = TRUE)

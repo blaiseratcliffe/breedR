@@ -37,8 +37,10 @@ phenotype (treat validation animals as fully unobserved).}
 
 \item{partial_data_file}{character. Path to the partial dataset (with
 validation animals' phenotypes removed). If NULL, the function creates
-it by setting the focal trait's observation to missing (0, the RENUMF90
-missing-observation code).}
+it by setting the focal trait's observation to the code for missing: that
+of an option \code{missing} given to \code{\link{renumf90}} or, without
+one there, in \code{progsf90.options}, or else 0. A file given here is
+used as it is and must have that code.}
 }
 \value{
 Validation statistics from \code{\link{validationf90}}.
