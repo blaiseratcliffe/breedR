@@ -107,8 +107,8 @@ check performed is that class-based heterogeneous residual variances
 (\code{hetres_int}) are refused (see \code{\link{hetres_options}});
 otherwise, handle with care. Missing responses are best given as \code{NA}
 in \code{data}. With an option \code{missing} and an integer code, the
-responses equal to the code are \code{NA} in the fit. Do not combine such
-an option with \code{NA} in the response: the backend cannot read it.}
+responses equal to the code are missing too, and are \code{NA} in the fit.
+\code{NA} in the response is then written as that code.}
 
 \item{weights}{numeric. A vector of weights for the residual variance.}
 

@@ -1,3 +1,17 @@
+* `remlf90()` now fits all the records when the response has `NA` and the user
+gives `progsf90.options = 'missing <code>'`: the `NA` are written with that code.
+It fitted only the records before the first `NA`, with no error; `gibbsf90()`
+stopped. The same happened with any option containing the text `missing`, such as
+a function of variances named `missing_h2`. Refit such models. If the code is not
+a whole number that the backend takes, a response with `NA` is an error. The
+default initial variances of `remlf90()` no longer count the responses equal to
+the user's code as observed. Such a fit now starts where the fit of the same data
+with `NA` starts, and gives that fit: its rounds and estimates can differ from
+before, as far as the convergence of the algorithm lets them. With default
+initial variances it also stops where that fit does: if a trait has fewer than
+two responses that are neither `NA` nor equal to the code, or if those are all
+the same, or if two or more records have such a response for every trait and the
+covariance matrix of the traits in those records is singular (#332)
 * `renumf90()` and `renumf90_from_data()` now stop, with the program's message,
 when RENUMF90 ends before finishing its run. It exits normally when a record
 lacks a column it needs: a row that is too short, a trait, weight or passed
