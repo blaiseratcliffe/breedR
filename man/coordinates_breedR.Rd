@@ -34,6 +34,14 @@
 \description{
 breedR coordinates methods
 }
+\section{Metagene objects}{
+
+The coordinates of a \code{\link{metagene}} object are those at which
+\code{\link{sim.spatial}} simulated its spatial effect, and founders have
+none. They can be read but not replaced: \code{coordinates(x) <- value} is an
+error for such an object.
+}
+
 \seealso{
 Other metagene: 
 \code{\link{Extract.metagene}},

@@ -99,7 +99,8 @@ it contains as a data frame. It is a list with the following elements.
     numbers of loci, and summaries by locus.}
   \item{\code{n.traits}}{the number of simulated traits, 1 or 2.}
   \item{\code{n.generations}}{the number of generations after the founders
-    (\code{Tmax} in the file).}
+    (\code{Tmax} in the file). In a subset, the highest generation number
+    among its individuals.}
   \item{\code{n.individuals}}{the number of individuals, founders included.}
   \item{\code{Data}}{a data frame with one row per individual, founders
     (generation 0) included, and the columns of the pedigree table: the
@@ -112,7 +113,8 @@ it contains as a data frame. It is a list with the following elements.
     \code{\link{sim.spatial}} adds the column \code{sp_X}.}
   \item{\code{spatial}}{present only after \code{\link{sim.spatial}}: a list
     with the positions of the individuals other than the founders
-    (\code{spatial.points}, a \code{\link[sp]{SpatialPoints}} object), the
+    (\code{spatial.points}, a \code{\link[sp]{SpatialPoints}} object,
+    without points in a subset that has only founders), the
     mesh used for the simulation (\code{mesh}) and the values of the
     simulated field at its vertices (\code{sim.field}).}
 }
@@ -126,9 +128,8 @@ Besides the methods documented on this page:
 \itemize{
   \item \code{$} and \code{$<-} read and write the data. \code{x$name} is
     the element of the list with that name if there is one, and the column
-    of \code{Data} with that name otherwise. \code{[} subsets the data; it
-    needs an object with a spatial structure. See
-    \code{\link{Extract.metagene}}.
+    of \code{Data} with that name otherwise. \code{[} selects individuals
+    and columns of the data. See \code{\link{Extract.metagene}}.
   \item \code{\link{get_pedigree}} gives the pedigree.
   \item \code{\link{b.values}} gives the true breeding values.
   \item \code{\link{sim.spatial}} places the individuals on a grid and adds
@@ -139,16 +140,17 @@ Besides the methods documented on this page:
     spatial structure.
 }
 
-Several of these currently stop, with the message that the object has no
-spatial structure, on an object as \code{read.metagene} returns it, before
-\code{\link{sim.spatial}} has been used: \code{summary},
-\code{as.data.frame} with its default \code{exclude.founders = TRUE},
-\code{[} and \code{coordinates}. \code{plot} with \code{type = 'spatial'}
-stops as well, there being no spatial component to plot. On such an object
-\code{plot} with its default
-type, \code{as.data.frame} with \code{exclude.founders = FALSE},
-\code{get_ntraits}, \code{ngenerations}, \code{nindividuals}, \code{$},
-\code{$<-}, \code{get_pedigree} and \code{b.values} work.
+An object as \code{read.metagene} returns it, before
+\code{\link{sim.spatial}} has been used, has no spatial structure.
+\code{coordinates} stops on it with a message that says so, and \code{plot}
+with \code{type = 'spatial'} stops as well, there being no spatial component
+to plot. The other methods on this page, \code{$}, \code{$<-}, \code{[},
+\code{get_pedigree} and \code{b.values} work.
+
+A subset that has only founders, of an object with a spatial structure, keeps
+that structure without positions: \code{coordinates} gives a matrix without
+rows, and \code{plot} with \code{type = 'spatial'} stops, there being nothing
+to plot.
 }
 
 \examples{

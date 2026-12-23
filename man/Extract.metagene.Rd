@@ -11,7 +11,7 @@
 
 \method{$}{metagene}(x, name) <- value
 
-\method{[}{metagene}(x, ...)
+\method{[}{metagene}(x, i, j, drop = FALSE)
 }
 \arguments{
 \item{x}{a metagene object.}
@@ -20,7 +20,12 @@
 
 \item{value}{a vector.}
 
-\item{...}{a vector of integer indices or names of columns in the dataset.}
+\item{i}{individuals: a vector of row numbers, row names or logical values.}
+
+\item{j}{columns of the dataset: a vector of column numbers, names or logical
+values.}
+
+\item{drop}{ignored: the result is a metagene object also for one individual.}
 }
 \description{
 Extract or replace data in a metagene object
@@ -30,6 +35,28 @@ Extract columns directly from the dataframe
 Write columns of the dataframe
 
 Subset data
+}
+\details{
+\code{x[i, ]} selects individuals, \code{x[, j]} selects columns of the
+dataset and \code{x[i, j]} does both. With a single index, \code{x[j]}
+selects columns, as in a data frame. The result is always a metagene object.
+
+The positions of the individuals are not columns of the dataset. They follow
+the selected individuals whatever the columns selected, and
+\code{\link[=coordinates_breedR]{coordinates}} gives them.
+
+A selection of columns must keep \code{self}, \code{dad}, \code{mum} and
+\code{gen}, and is an error otherwise. The methods that read other columns
+need them too: \code{summary}, for example, reads \code{BV_X}, \code{phe_X}
+and \code{sex}. For any other table, select the columns from \code{x$Data},
+the dataset itself, with the same rows as \code{x}.
+}
+\examples{
+data(m1)
+## The first five descendants, with their positions
+s <- m1[161:165, c('self', 'dad', 'mum', 'gen', 'phe_X')]
+s$phe_X
+coordinates(s)
 }
 \seealso{
 Other metagene: 

@@ -23,7 +23,8 @@
 #'     numbers of loci, and summaries by locus.}
 #'   \item{\code{n.traits}}{the number of simulated traits, 1 or 2.}
 #'   \item{\code{n.generations}}{the number of generations after the founders
-#'     (\code{Tmax} in the file).}
+#'     (\code{Tmax} in the file). In a subset, the highest generation number
+#'     among its individuals.}
 #'   \item{\code{n.individuals}}{the number of individuals, founders included.}
 #'   \item{\code{Data}}{a data frame with one row per individual, founders
 #'     (generation 0) included, and the columns of the pedigree table: the
@@ -36,7 +37,8 @@
 #'     \code{\link{sim.spatial}} adds the column \code{sp_X}.}
 #'   \item{\code{spatial}}{present only after \code{\link{sim.spatial}}: a list
 #'     with the positions of the individuals other than the founders
-#'     (\code{spatial.points}, a \code{\link[sp]{SpatialPoints}} object), the
+#'     (\code{spatial.points}, a \code{\link[sp]{SpatialPoints}} object,
+#'     without points in a subset that has only founders), the
 #'     mesh used for the simulation (\code{mesh}) and the values of the
 #'     simulated field at its vertices (\code{sim.field}).}
 #' }
@@ -50,9 +52,8 @@
 #' \itemize{
 #'   \item \code{$} and \code{$<-} read and write the data. \code{x$name} is
 #'     the element of the list with that name if there is one, and the column
-#'     of \code{Data} with that name otherwise. \code{[} subsets the data; it
-#'     needs an object with a spatial structure. See
-#'     \code{\link{Extract.metagene}}.
+#'     of \code{Data} with that name otherwise. \code{[} selects individuals
+#'     and columns of the data. See \code{\link{Extract.metagene}}.
 #'   \item \code{\link{get_pedigree}} gives the pedigree.
 #'   \item \code{\link{b.values}} gives the true breeding values.
 #'   \item \code{\link{sim.spatial}} places the individuals on a grid and adds
@@ -63,16 +64,17 @@
 #'     spatial structure.
 #' }
 #'
-#' Several of these currently stop, with the message that the object has no
-#' spatial structure, on an object as \code{read.metagene} returns it, before
-#' \code{\link{sim.spatial}} has been used: \code{summary},
-#' \code{as.data.frame} with its default \code{exclude.founders = TRUE},
-#' \code{[} and \code{coordinates}. \code{plot} with \code{type = 'spatial'}
-#' stops as well, there being no spatial component to plot. On such an object
-#' \code{plot} with its default
-#' type, \code{as.data.frame} with \code{exclude.founders = FALSE},
-#' \code{get_ntraits}, \code{ngenerations}, \code{nindividuals}, \code{$},
-#' \code{$<-}, \code{get_pedigree} and \code{b.values} work.
+#' An object as \code{read.metagene} returns it, before
+#' \code{\link{sim.spatial}} has been used, has no spatial structure.
+#' \code{coordinates} stops on it with a message that says so, and \code{plot}
+#' with \code{type = 'spatial'} stops as well, there being no spatial component
+#' to plot. The other methods on this page, \code{$}, \code{$<-}, \code{[},
+#' \code{get_pedigree} and \code{b.values} work.
+#'
+#' A subset that has only founders, of an object with a spatial structure, keeps
+#' that structure without positions: \code{coordinates} gives a matrix without
+#' rows, and \code{plot} with \code{type = 'spatial'} stops, there being nothing
+#' to plot.
 #' @references \url{http://www.igv.fi.cnr.it/noveltree/}
 #' @family metagene
 #' @examples
@@ -187,19 +189,19 @@ summary.metagene <- function(object, ...) {
 
   # Exclude founders except for generation-specific results
   object.noF <- object[object$gen!=0,]
+  # A table without rows if there are only founders
+  summary.noF <- function(group) {
+    if(object.noF$n.individuals == 0)
+      return(rbind(xsummary(0))[0, , drop = FALSE])
+    do.call(rbind, tapply(object.noF$phe_X, group, xsummary))
+  }
   phenotype <- list(
-    'global (exc. founders)' = do.call(rbind,
-                                       tapply(object.noF$phe_X,
-                                              rep(1, object.noF$n.individuals),
-                                              xsummary)),
+    'global (exc. founders)' = summary.noF(rep(1, object.noF$n.individuals)),
     generation = do.call(rbind,
                          tapply(object$phe_X,
                                 object$gen,
                                 xsummary)),
-    'sex (exc. founders)' = do.call(rbind,
-                                    tapply(object.noF$phe_X,
-                                           object.noF$sex,
-                                           xsummary))
+    'sex (exc. founders)' = summary.noF(object.noF$sex)
   )
   
   # If only 1 generation, don't split by generation
@@ -276,6 +278,9 @@ plot.metagene <- function(x, type = c('default', 'spatial'), ...) {
   
   if(type == 'spatial') {
     stopifnot('spatial' %in% names(x))
+    if(nrow(coordinates(x)) == 0)
+      stop("There is nothing to plot: the object has no individuals other than ",
+           "founders, and founders have no position.", call. = FALSE)
     spdat <- with(as.data.frame(x),
                   data.frame(irow, icol, z = sp_X,
                              model = 'spatial'))
@@ -326,9 +331,10 @@ nindividuals.metagene <- function(x, exclude.founders = FALSE, ...) {
 
 # Coordinates are stored in non-founder data order. Place the missing rows at
 # the actual founder positions, which may have changed during subsetting.
+# Without a spatial structure, or with founders only, all the rows are missing.
 metagene_row_coordinates <- function(x) {
   offspring <- which(x$gen != 0)
-  if (!length(offspring)) {
+  if (!length(offspring) || !('spatial' %in% names(x))) {
     return(matrix(NA_real_, nrow(x$Data), 2L,
                   dimnames = list(NULL, c("irow", "icol"))))
   }
@@ -377,12 +383,35 @@ as.data.frame.metagene <- function(x, ..., exclude.founders = TRUE) {
 
 #' Extract or replace data in a metagene object
 #' 
+#' @details
+#' \code{x[i, ]} selects individuals, \code{x[, j]} selects columns of the
+#' dataset and \code{x[i, j]} does both. With a single index, \code{x[j]}
+#' selects columns, as in a data frame. The result is always a metagene object.
+#'
+#' The positions of the individuals are not columns of the dataset. They follow
+#' the selected individuals whatever the columns selected, and
+#' \code{\link[=coordinates_breedR]{coordinates}} gives them.
+#'
+#' A selection of columns must keep \code{self}, \code{dad}, \code{mum} and
+#' \code{gen}, and is an error otherwise. The methods that read other columns
+#' need them too: \code{summary}, for example, reads \code{BV_X}, \code{phe_X}
+#' and \code{sex}. For any other table, select the columns from \code{x$Data},
+#' the dataset itself, with the same rows as \code{x}.
 #' @name Extract.metagene
 #' @param x a metagene object.
 #' @param name character. A variable name.
 #' @param value a vector.
-#' @param ... a vector of integer indices or names of columns in the dataset.
+#' @param i individuals: a vector of row numbers, row names or logical values.
+#' @param j columns of the dataset: a vector of column numbers, names or logical
+#'   values.
+#' @param drop ignored: the result is a metagene object also for one individual.
 #' @family metagene
+#' @examples
+#' data(m1)
+#' ## The first five descendants, with their positions
+#' s <- m1[161:165, c('self', 'dad', 'mum', 'gen', 'phe_X')]
+#' s$phe_X
+#' coordinates(s)
 NULL
 
 #' Extract columns directly from the dataframe
@@ -409,13 +438,29 @@ NULL
 #' Subset data
 #' @rdname Extract.metagene
 #' @export
-"[.metagene" <- function(x, ...) {
+"[.metagene" <- function(x, i, j, drop = FALSE) {
   coord <- metagene_row_coordinates(x)
-  Data.subset <- "[.data.frame"(cbind(coord, x$Data), ...)
+  Data.subset <- cbind(coord, x$Data)
+  # As in a data frame, a single index selects columns: x[j]
+  if((nargs() - !missing(drop)) < 3) {
+    if(!missing(i)) j <- i
+  } else Data.subset <- Data.subset[i, , drop = FALSE]
   # update items
   y <- x
   y$Data <- Data.subset[, -(1:2)]
-  y$n.generations <- max(y$gen)
+  # Select among the columns of the data only: the coordinates go with the rows
+  if(!missing(j)) {
+    y$Data <- y$Data[, j, drop = FALSE]
+    dropped <- setdiff(c('self', 'dad', 'mum', 'gen'), names(y$Data))
+    if(length(dropped) > 0)
+      stop("A metagene object needs the columns 'self', 'dad', 'mum' and 'gen'. ",
+           "This selection drops ",
+           paste0("'", dropped, "'", collapse = ", "),
+           ". Select the columns from x$Data instead.", call. = FALSE)
+  }
+  # the highest generation, as a number (gen is an ordered factor)
+  gen <- as.integer(as.character(y$gen))
+  y$n.generations <- if(length(gen) > 0) max(gen) else NA_integer_
   y$n.individuals <- nrow(Data.subset)
   # drop unused levels of factors
   y.factors <- which(sapply(y$Data, is.factor))
@@ -425,10 +470,13 @@ NULL
   }
   # Keep coordinates only for the subset
   # (coordinates exclude founders)
-  coord <- Data.subset[!apply(is.na(Data.subset[, 1:2]), 1, all), 1:2]
-  if(nrow(coord) > 0)
-    y$spatial$spatial.points <- sp::SpatialPoints(coord)
-  else y$spatial$spatial.points <- list(NULL)
+  if('spatial' %in% names(x)) {
+    coord <- Data.subset[!apply(is.na(Data.subset[, 1:2]), 1, all), 1:2]
+    # SpatialPoints() needs at least one point, but can be subset to none
+    if(nrow(coord) > 0)
+      y$spatial$spatial.points <- sp::SpatialPoints(coord)
+    else y$spatial$spatial.points <- x$spatial$spatial.points[0]
+  }
   return(y)
 }
 
@@ -589,11 +637,17 @@ setMethod('coordinates', signature = 'metagene',
           }
 )
 
+#' @section Metagene objects:
+#' The coordinates of a \code{\link{metagene}} object are those at which
+#' \code{\link{sim.spatial}} simulated its spatial effect, and founders have
+#' none. They can be read but not replaced: \code{coordinates(x) <- value} is an
+#' error for such an object.
 #' @export
 #' @rdname coordinates_breedR
 setMethod('coordinates<-', signature = 'metagene', 
           function(object, value) {
-            NULL
+            stop("Replacing the coordinates of a metagene object is not supported.",
+                 call. = FALSE)
           }
 )
 
