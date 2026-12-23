@@ -11,12 +11,16 @@ with_six <- function(value, shift = 0) {
 }
 has_gibbs <- file.exists(file.path(breedR.getOption('breedR.bin'),
                                    if (breedR.os.type() == 'windows') 'gibbsf90+.exe' else 'gibbsf90+'))
-renum <- function(data, options = NULL)
-  renumf90_from_data(data, traits = 'phe_X', fixed = 'gg', random = 'bl', options = options)
+renum <- function(data, options = NULL, traits = 'phe_X')
+  renumf90_from_data(data, traits = traits, fixed = 'gg', random = 'bl', options = options)
+## bl and residual, those of the first trait
+variances <- function(m) {
+  l <- m$output[grep('Genetic variance|Residual variance', m$output) + 1]
+  as.numeric(sub('^ *([^ ]+).*', '\\1', l))
+}
 
 test_that("the fit of data prepared with a large code, or with zeros, is that of the data with NA (#349)", {
   skip_if_not(check_renumf90(quiet = TRUE) && check_progsf90(quiet = TRUE))
-  variances <- function(m) as.numeric(m$output[grep('Genetic variance|Residual variance', m$output) + 1])
   rounds <- function(m) sum(grepl('In round', m$output))
   same_as_na <- function(value, options, shift) {
     ref <- remlf90_from_renum(renum(with_six(NA, shift)))
@@ -29,6 +33,19 @@ test_that("the fit of data prepared with a large code, or with zeros, is that of
   same_as_na(-9999, 'missing -9999', 0)
   ## 0 is the code without the option, and far from a trait with a mean of about 10000
   same_as_na(0, NULL, 10000)
+})
+
+test_that("a 0/1 trait has a start from which its fit and that of a trait beside it can end (#349)", {
+  skip_if_not(check_renumf90(quiet = TRUE) && check_progsf90(quiet = TRUE))
+  d$bin <- as.numeric(d$phe_X > stats::median(d$phe_X))
+  ## the zeros are observations if the option comes with the fit
+  m <- remlf90_from_renum(renum(d, traits = 'bin'), progsf90.options = 'missing -99')
+  expect_equal(variances(m), c(0.029843, 0.22176), tolerance = 1e-3)
+  expect_equal(variances(m), unname(remlf90(bin ~ gg, random = ~ bl, data = d)$var[, 1]), tolerance = 1e-3)
+  ## without it they are missing, which leaves nothing to estimate for bin
+  m <- remlf90_from_renum(renum(d, traits = c('phe_X', 'bin')))
+  expect_equal(variances(m), c(1.354, 10.03), tolerance = 1e-3)
+  expect_equal(variances(m), variances(remlf90_from_renum(renum(d))), tolerance = 1e-3)
 })
 
 test_that("the chain of gibbsf90() with a large code is that of the data with NA (#340)", {

@@ -154,6 +154,41 @@ test_that("without the option renumf90_from_data() leaves out the zeros, which a
   expect_identical(par, renum_starts(coded(NA, 'y2', j, coded(NA)), traits = two))
 })
 
+## The file with the shares of the variances v given by hand
+given <- function(data, v, ...) {
+  k <- length(v)
+  renum_starts(data, ..., residual_variance = diag(v * 2 / 3, k), genetic_variance = diag(v / 3, k),
+               random_variance = list(bl = diag(v / 10, k)))
+}
+no_yes <- coded(as.numeric(d$phe_X > stats::median(d$phe_X)), rows = TRUE)
+
+test_that("without the option renumf90_from_data() counts the zeros of a trait that does not vary without them (#349)", {
+  single <- coded(1, rows = 7, x = coded(0, rows = TRUE))
+  ## equal as they are written, although not for var()
+  written <- coded(ifelse(no_yes$phe_X == 0, 0, rep(c(0.3, 0.1 + 0.2), 104)), rows = TRUE)
+  expect_gt(stats::var(written$phe_X[written$phe_X > 0]), 0)
+  for (x in list(no_yes, single, written, coded(0, rows = TRUE))) {
+    par <- renum_starts(x)
+    expect_shares(par, all_of(x))
+    expect_identical(par, given(x, all_of(x)))
+  }
+  ## beside NA
+  x <- coded(NA, x = no_yes)
+  expect_shares(renum_starts(x), stats::var(x$phe_X[-i]))
+  ## beside a trait that varies, whose own zeros are left out
+  two <- coded(0, 'y2', j, no_yes)
+  v <- c(all_of(no_yes), stats::var(d$y2[-j]))
+  par <- renum_starts(two, traits = c('phe_X', 'y2'))
+  expect_shares(par, v)
+  expect_identical(par, given(two, v, traits = c('phe_X', 'y2')))
+})
+
+test_that("with code 0 in the option the zeros of such a trait are missing, as NA (#349)", {
+  as_na <- coded(NA, rows = no_yes$phe_X == 0, x = no_yes)
+  for (o in c('missing 0', 'missing'))
+    expect_identical(no_option(renum_starts(no_yes, o)), renum_starts(as_na), info = o)
+})
+
 test_that("with another code renumf90_from_data() counts the zeros, which are observations then (#349)", {
   expect_shares(renum_starts(coded(0), 'missing -99'), all_of(coded(0)))
   both <- coded(-99, rows = j, x = coded(0))
@@ -180,8 +215,8 @@ test_that("renumf90_from_data() writes the start of the data with NA when little
   for (rows in list(-1, -(1:2))) for (flat in c(FALSE, TRUE)) {
     x <- if (flat) coded(12.5, rows = seq_len(nrow(d))) else d
     with_na <- renum_starts(coded(NA, rows = rows, x = x))
-    expect_identical(no_option(renum_starts(coded(-99, rows = rows, x = x), 'missing -99')), with_na)
-    expect_identical(renum_starts(coded(0, rows = rows, x = x)), with_na)
+    for (code in c(-99, 0))
+      expect_identical(no_option(renum_starts(coded(code, rows = rows, x = x), paste('missing', code))), with_na)
   }
 })
 

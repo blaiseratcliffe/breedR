@@ -155,15 +155,24 @@ renumf90_from_data <- function(data,
 
   # The code that the programs take for missing: that of the option 'missing', or
   # 0 without it. NA if it cannot be read.
-  missing_code <- user_missing_code(options)
-  if (is.null(missing_code)) missing_code <- 0
+  user_code <- user_missing_code(options)
+  missing_code <- if (is.null(user_code)) 0 else user_code
 
   # Compute trait variances once (used for auto defaults), without the values
-  # equal to that code, which the programs leave out (#349)
+  # equal to that code, which the programs leave out (#349). Without the option the
+  # zeros still count in a trait whose other values do not vary, such as 0/1. Its
+  # start would be 0, and then the fit ends at 0 even if an option of its own makes
+  # the zeros observations, and AI-REML stops if there are other traits. Values
+  # vary if they differ in the 15 digits that are written to the data file.
+  varies <- function(y) {
+    y <- signif(as.numeric(y), 15)
+    length(unique(y[!is.na(y)])) > 1
+  }
   trait_vars <- vapply(traits, function(t) {
     y <- data[[t]]
-    if (!is.na(missing_code)) y <- na_if_coded(y, missing_code)
-    stats::var(y, na.rm = TRUE)
+    observed <- if (is.na(missing_code)) y else na_if_coded(y, missing_code)
+    if (is.null(user_code) && !varies(observed)) observed <- y
+    stats::var(observed, na.rm = TRUE)
   }, numeric(1))
 
   # Determine column types for each effect
