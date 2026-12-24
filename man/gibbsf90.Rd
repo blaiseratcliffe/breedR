@@ -108,7 +108,15 @@ Set to 0 for a first run, then inspect convergence with
 
 \item{cat}{integer vector or NULL. Category specification per trait.
 0 = linear, 2 = binary, 3+ = ordinal with that many categories.
-Phenotypes for categorical traits must be numbered from 1 (0 = missing).}
+Categories are numbered from 1. A missing response is \code{NA}; 0 is
+missing too, with a warning that gives the number of zeros, since in a
+trait coded 0 and 1 they are a category: add 1 to such a trait.
+GIBBSF90+ leaves a missing response of a categorical trait out only if the
+code for missing is 0. A fit with such responses is therefore written with
+that code, whatever option \code{missing} is in \code{progsf90.options}:
+the responses equal to the code of that option are missing as before, and
+a zero of a linear trait stays an observation (it is written as 1e-20),
+unless the option is \code{missing 0}.}
 
 \item{thresholds}{numeric vector or NULL. Fixed thresholds for ordinal
 traits. Not needed for binary traits.}
@@ -219,7 +227,7 @@ res <- gibbsf90(phe_X ~ gg,
 # Posterior means for variance components
 colMeans(res$samples)
 
-# Threshold model for binary survival
+# Threshold model for binary survival, coded 1 and 2
 res_bin <- gibbsf90(survival ~ site,
   genetic = list(model = 'add_animal', pedigree = ped, id = 'self'),
   data = dat, n_samples = 100000, burnin = 20000, thin = 10,

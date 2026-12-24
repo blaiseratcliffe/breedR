@@ -393,14 +393,14 @@ check_renum_numbers <- function(dir) {
   ## By bytes, as other columns can hold text in any encoding
   dat <- file.path(dir, "renf90.dat")
   lines <- readLines(dat, warn = FALSE)
-  rows <- strsplit(sub("^[ \t]+", "", lines, useBytes = TRUE), "[ \t]+", useBytes = TRUE)
+  rows <- renum_fields(lines)
   number <- "^[-+]?([0-9]+[.]?[0-9]*|[.][0-9]+)([EeDd][-+]?[0-9]+)?,?$"
   any_na <- FALSE
   bad <- lapply(seq_len(nrow(columns)), function(j) {
     x <- vapply(rows, `[`, "", columns$pos[j])
     ok <- grepl(number, x, useBytes = TRUE)
     big <- which(ok & (nchar(x, "bytes") > 38L | grepl("[EeDd]", x, useBytes = TRUE)))
-    ok[big] <- abs(as.numeric(sub("[Dd]", "e", sub(",", "", x[big])))) < 3.4e38
+    ok[big] <- abs(renum_number(x[big])) < 3.4e38
     if (columns$pos[j] %in% traits) {
       missing <- x %in% c("NA", "NaN")
       any_na <<- any_na || any(missing)
@@ -433,6 +433,15 @@ check_renum_numbers <- function(dir) {
   write_missing_traits(dat, lines, traits, format(code, scientific = FALSE))
   code
 }
+
+## The fields of each line of a data file of RENUMF90, split by bytes, as other
+## columns can hold text in any encoding
+renum_fields <- function(lines)
+  strsplit(sub("^[ \t]+", "", lines, useBytes = TRUE), "[ \t]+", useBytes = TRUE)
+
+## The value of a number as RENUMF90 copies it from the data file: a comma can
+## follow it, and its exponent can have the letter D
+renum_number <- function(x) as.numeric(sub("[Dd]", "e", sub(",", "", x)))
 
 ## Write `code` in the place of NA and NaN in the columns `traits` of the file
 ## `dat`, whose lines are given. Everything else stays as it is, also the blanks
