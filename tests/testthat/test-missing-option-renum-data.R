@@ -212,6 +212,96 @@ test_that("the option given only to the fit does not make the NA observations (#
     expect_identical(outcome(fit()), 'no error')
 })
 
+## The default starting variances, or those given in ...
+start_from <- function(d, options = NULL, traits = 'y1', ...)
+  with_stand_ins(renumf90_from_data(d, traits = traits, fixed = 'site', options = options,
+                                    pedigree = data.frame(id = 1:8, sire = 0, dam = 0), ...))
+with_zeros <- function(...) with_na(..., value = 0)
+
+test_that("the result says which traits have zeros that their default starting variance leaves out (#349)", {
+  both <- c('y1', 'y2')
+  left_out <- function(...) start_from(...)$zeros_left_out
+  expect_identical(left_out(with_zeros(c(2, 7))), 'y1')
+  expect_identical(left_out(with_zeros(2, 7), traits = both), both)
+  expect_identical(left_out(with_zeros(integer(0), 7), traits = both), 'y2')
+  ## some of the starting variances given
+  d <- cbind(with_zeros(2), block = rep(1:4, 2))
+  expect_identical(left_out(d, genetic_variance = 5), 'y1')
+  expect_identical(left_out(d, residual_variance = 10), 'y1')
+  expect_identical(left_out(d, genetic_variance = 5, residual_variance = 10, random = 'block'), 'y1')
+  expect_identical(left_out(d, genetic_variance = 5, residual_variance = 10, random = 'block',
+                            random_variance = list(block = NULL)), 'y1')
+  ## all of them
+  expect_null(left_out(d, genetic_variance = 5, residual_variance = 10))
+  expect_null(left_out(d, genetic_variance = 5, residual_variance = 10, random = 'block', random_variance = list(block = 1)))
+  ## no zero, or an option given here
+  expect_null(left_out(dat))
+  expect_null(left_out(with_na(2)))
+  for (o in c('missing -99', 'missing 0', 'missing', 'missing 2*5')) expect_null(left_out(with_zeros(2), o), info = o)
+  ## a trait whose other values do not vary counts its zeros
+  d <- with_zeros(integer(0), 7)
+  d$y1 <- rep(0:1, 4)
+  expect_null(left_out(d))
+  expect_identical(left_out(d, traits = both), 'y2')
+  ## zeros beside NA
+  d <- with_na(2)
+  d$y1[4] <- 0
+  rn <- start_from(d)
+  expect_identical(rn$zeros_left_out, 'y1')
+  expect_identical(rn$na_code, 0)
+})
+
+test_that("zeros in records that are not fitted are not in the result (#349)", {
+  d <- with_zeros(2)
+  d$site[2] <- NA
+  expect_warning(rn <- start_from(d), '1 rows have NA in effect columns')
+  expect_null(rn$zeros_left_out)
+  ## removed by RENUMF90, unless another trait keeps the record
+  expect_null(start_from(with_zeros(2), 'remove_all_missing')$zeros_left_out)
+  rn <- start_from(with_zeros(c(2, 7), 7), 'remove_all_missing', c('y1', 'y2'))
+  expect_identical(rn$zeros_left_out, 'y1')
+  expect_null(rn$na_code)
+})
+
+test_that("an option given only to the fit warns if it makes observations of zeros left out of the start (#349)", {
+  ## what became of the fit, and its warnings
+  run <- function(fit) {
+    w <- character()
+    out <- withCallingHandlers(outcome(fit()), warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      expect_null(conditionCall(c))
+      invokeRestart('muffleWarning')
+    })
+    list(out, w)
+  }
+  rn <- start_from(with_zeros(2, 7), traits = c('y1', 'y2'))
+  for (fit in fits_of(rn, progsf90.options = 'missing -99')) {
+    x <- run(fit)
+    expect_identical(x[[1]], 'no error')
+    expect_length(x[[2]], 1L)
+    expect_match(x[[2]], "leave out the zeros of y1, y2, .*observations.*wrong variances.*renumf90_from_data\\(\\)")
+  }
+  ## a code that cannot be read, as for the NA
+  expect_length(run(fits_of(rn, progsf90.options = 'missing 2*5')[[1]])[[2]], 1L)
+  saved <- rn
+  saved$zeros_left_out <- NULL                     # by an earlier version, whose start counts the zeros
+  given <- start_from(with_zeros(2), genetic_variance = 5, residual_variance = 10)
+  for (x in list(list(rn, NULL), list(rn, 'missing 0'), list(rn, 'missing'), list(rn, 'sol se'), list(rn, 'missing\t-99'),
+                 list(saved, 'missing -99'), list(given, 'missing -99'), list(start_from(dat), 'missing -99'),
+                 list(start_from(with_zeros(2), 'missing -99'), 'missing -77'),
+                 list(start_from(with_zeros(2), 'missing 0'), 'missing -99')))
+    for (fit in fits_of(x[[1]], progsf90.options = x[[2]]))
+      expect_identical(run(fit), list('no error', character()), info = toString(x[[2]]))
+  ## with NA too the call stops, as before
+  d <- with_na(2)
+  d$y1[4] <- 0
+  for (fit in fits_of(start_from(d), progsf90.options = 'missing -99')) {
+    x <- run(fit)
+    expect_match(x[[1]], 'would make them observations')
+    expect_length(x[[2]], 0L)
+  }
+})
+
 test_that("validate_prediction() masks with the code that its fit takes for missing (#339)", {
   masked <- function(rn, ...) {
     expect_identical(outcome(validate_prediction(rn, c(3L, 5L), ...)), 'no error')

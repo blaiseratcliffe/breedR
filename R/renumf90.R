@@ -599,14 +599,25 @@ renum_md5 <- function(par_lines, dir) {
 ## fit that brings an option 'missing' of its own would take them for observations,
 ## unless renf90.par has one: the programs follow the first (#334). A result saved
 ## by an earlier version has no `na_code`: its data were not written so.
+##
+## Zeros that renumf90_from_data() left out of its default starting variances become
+## observations in the same way. That is no reason to refuse the fit, whatever the
+## name of this function: it is right unless the start is too far off, so it gets a
+## warning (#349). An earlier version counted the zeros and recorded none.
 refuse_late_missing <- function(renum, opts) {
-  if (is.null(renum$na_code)) return(invisible(NULL))
+  if (is.null(renum$na_code) && is.null(renum$zeros_left_out)) return(invisible(NULL))
   late <- user_missing_code(opts)
-  if (is.null(renum_missing_code(renum$par_content)) && !is.null(late) &&
-      !identical(late, renum$na_code))
+  if (is.null(late) || !is.null(renum_missing_code(renum$par_content)))
+    return(invisible(NULL))
+  if (!is.null(renum$na_code) && !identical(late, renum$na_code))
     stop("The NA in the data file were written as ", renum$na_code, " by renumf90(), and ",
          "the option 'missing' of this fit would make them observations. Give the ",
          "option to renumf90(), in 'options'.", call. = FALSE)
+  if (!is.null(renum$zeros_left_out) && !identical(late, 0))
+    warning("The default starting variances of renumf90_from_data() leave out the zeros ",
+            "of ", toString(renum$zeros_left_out), ", and the option 'missing' of this ",
+            "fit makes them observations: the fit can end at wrong variances. Give the ",
+            "option to renumf90_from_data(), in 'options'.", call. = FALSE)
 }
 
 

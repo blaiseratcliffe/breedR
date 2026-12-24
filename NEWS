@@ -1,3 +1,25 @@
+* The default initial variances of `gibbsf90()` no longer count the responses equal
+to the code of `progsf90.options = 'missing <code>'` as observed: they are those of
+the same data with `NA`, as in `remlf90()` since #332. With a code such as -9999 the
+chain could still be far from the posterior after 10000 rounds, and with `prior` or
+`fixed_var`, which use these variances, the results were wrong with -99 too, with no
+warning. Run again the calls with such responses and default initial variances. They
+now draw other samples, and stop where the data with `NA` do: if a trait has fewer
+than two observed responses or only equal ones, or if the records that observe every
+trait have a singular covariance matrix (#340)
+* The default starting variances of `renumf90_from_data()` no longer count the values
+that the programs take as missing: those equal to the code of
+`options = 'missing <code>'`, or zeros without that option (but they still count in a
+trait whose other values are all equal, such as 0/1). With a code such as -9999, or
+zeros in a trait with a mean of 10000, the fit could end after 2 rounds with a
+residual variance of 0 and no warning; with `prior` in `gibbsf90_from_renum()`, whose
+scale these variances are, -99 or zeros in a trait with a mean of 13 gave wrong
+results too. If the data have such values and the variances are the default ones, run
+`renumf90_from_data()` again and then the fit or the chain: a saved result keeps the
+old variances. With the option, a trait with fewer than two other values, or only
+equal ones, can now stop the call or the fit, as with `NA`. If zeros are
+observations, give an option with another code to `renumf90_from_data()`: a fit that
+brings it alone can end at wrong variances, and now warns (#349)
 * `coordinates(x) <- value` now stops for a fit if `value` does not have one row
 for each record, and gives both counts (a data frame or list without rows stops
 as before). Another number was accepted, and `plot()` then drew records at

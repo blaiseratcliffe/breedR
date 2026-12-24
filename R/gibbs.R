@@ -163,6 +163,12 @@ gibbsf90 <- function(fixed,
   # Build model frame
   mf <- build.mf(mc)
   responsem <- as.matrix(stats::model.response(mf))
+  ## NA for the responses that the user coded as missing, for the checks and
+  ## the default initial variances below, as in remlf90() (#340). mf keeps
+  ## them as given.
+  user_code <- user_missing_code(progsf90.options)
+  if (!is.null(user_code) && !is.na(user_code))
+    responsem <- na_if_coded(responsem, user_code)
 
   # Validate components
   if (!is.null(genetic))
