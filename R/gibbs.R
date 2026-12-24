@@ -32,7 +32,15 @@
 #' @param thin integer. Save every n-th sample (default 10).
 #' @param cat integer vector or NULL. Category specification per trait.
 #'   0 = linear, 2 = binary, 3+ = ordinal with that many categories.
-#'   Phenotypes for categorical traits must be numbered from 1 (0 = missing).
+#'   Categories are numbered from 1. A missing response is \code{NA}; 0 is
+#'   missing too, with a warning that gives the number of zeros, since in a
+#'   trait coded 0 and 1 they are a category: add 1 to such a trait.
+#'   GIBBSF90+ leaves a missing response of a categorical trait out only if the
+#'   code for missing is 0. A fit with such responses is therefore written with
+#'   that code, whatever option \code{missing} is in \code{progsf90.options}:
+#'   the responses equal to the code of that option are missing as before, and
+#'   a zero of a linear trait stays an observation (it is written as 1e-20),
+#'   unless the option is \code{missing 0}.
 #' @param thresholds numeric vector or NULL. Fixed thresholds for ordinal
 #'   traits. Not needed for binary traits.
 #' @param prior numeric vector or NULL. Degree of belief for each effect.
@@ -99,7 +107,7 @@
 #' # Posterior means for variance components
 #' colMeans(res$samples)
 #'
-#' # Threshold model for binary survival
+#' # Threshold model for binary survival, coded 1 and 2
 #' res_bin <- gibbsf90(survival ~ site,
 #'   genetic = list(model = 'add_animal', pedigree = ped, id = 'self'),
 #'   data = dat, n_samples = 100000, burnin = 20000, thin = 10,
@@ -163,6 +171,19 @@ gibbsf90 <- function(fixed,
   # Build model frame
   mf <- build.mf(mc)
   responsem <- as.matrix(stats::model.response(mf))
+  gibbs_opts <- build_gibbs_options(
+    cat = cat, thresholds = thresholds, prior = prior, seed = seed,
+    fixed_var = fixed_var, save_samples = save_samples,
+    save_effects = save_effects, cont = cont,
+    save_halfway = save_halfway, hetres_int = hetres_int,
+    residual_var = residual_var
+  )
+  ## In a categorical trait 0 is missing, as NA is, with a warning (#345). First of
+  ## all, so that the zeros are counted under an option 'missing 0' too
+  ## (the options in the order in which progsf90() writes them below)
+  categorical <- categorical_traits(c(gibbs_opts, if (is.list(genomic)) genomic$extra_options,
+                                      progsf90.options), ncol(responsem))
+  responsem <- zero_category_as_na(responsem, categorical, names(mf)[attr(attr(mf, 'terms'), 'response')])
   ## NA for the responses that the user coded as missing, for the checks and
   ## the default initial variances below, as in remlf90() (#340). mf keeps
   ## them as given.
@@ -204,20 +225,13 @@ gibbsf90 <- function(fixed,
 
   ## --- Gibbs-specific options ---
 
-  gibbs_opts <- build_gibbs_options(
-    cat = cat, thresholds = thresholds, prior = prior, seed = seed,
-    fixed_var = fixed_var, save_samples = save_samples,
-    save_effects = save_effects, cont = cont,
-    save_halfway = save_halfway, hetres_int = hetres_int,
-    residual_var = residual_var
-  )
-
   genomic_opts <- if (!is.null(genomic)) build_genomic_options(genomic)
                   else NULL
 
   # Build progsf90 object (no 'sol se' or 'method VCE' — Gibbs doesn't use these)
-  pf90 <- progsf90(mf, weights = weights, effects,
-                    opt = c(gibbs_opts, genomic_opts, progsf90.options),
+  coded <- missing_as_zero(mf, responsem, categorical,
+                           c(gibbs_opts, genomic_opts, progsf90.options))
+  pf90 <- progsf90(coded$mf, weights = weights, effects, opt = coded$opts,
                     res.var.ini = var.ini$residuals)
 
   ## One directory per run, for the same reason remlf90() takes one: gibbsf90()
@@ -285,6 +299,94 @@ gibbsf90 <- function(fixed,
   result$pedigree <- ped
 
   return(result)
+}
+
+
+## The categorical traits, by position, from the option `cat` among `opts` as
+## GIBBSF90+ reads it (found with 3.24): like `missing`, the first line counts, with
+## a blank and not a tab after each word
+categorical_traits <- function(opts, ntraits) {
+  x <- unlist(strsplit(paste('OPTION', opts), '\n', fixed = TRUE))
+  x <- grep('^ *OPTION +cat ', x, value = TRUE)
+  if (!length(x)) return(integer(0))
+  x <- strsplit(trimws(sub('^ *OPTION +cat', '', x[1L])), '[ \t,]+')[[1]]
+  which(suppressWarnings(as.numeric(x))[seq_len(ntraits)] > 0)
+}
+
+
+## The response, a matrix, with NA for the zeros of its categorical traits, and one
+## warning for all of them. Categories are numbered from 1, but in a trait coded 0
+## and 1 the zeros can be half of the records (#345). `name` is that of a response
+## that is a vector, whose matrix has no column names
+zero_category_as_na <- function(response, categorical, name) {
+  y <- response[, categorical, drop = FALSE]
+  zero <- is.na(na_if_coded(y, 0)) & !is.na(y)
+  if (!any(zero)) return(response)
+  trait <- colnames(response)
+  if (is.null(trait)) trait <- if (ncol(response) == 1L) name else rep('', ncol(response))
+  trait <- ifelse(nzchar(trait), paste0("'", trait, "'"), paste('trait', seq_along(trait)))[categorical]
+  n <- colSums(zero)
+  warning('Responses of 0 in a categorical trait are missing, and are left out of the fit: ',
+          paste(n[n > 0], 'of', nrow(y), 'in', trait[n > 0], collapse = ', '), '. Categories are numbered ',
+          'from 1: if 0 is a category, as in a trait coded 0 and 1, add 1 to the trait. If it stands for a ',
+          'missing response, NA gives no warning.', call. = FALSE)
+  response[, categorical][zero] <- NA
+  response
+}
+
+
+## GIBBSF90+ leaves a missing response of a categorical trait out only if the code for
+## missing is 0. It takes a negative code for the liability of the record, and so a 0
+## under it, and stops at a positive one (found with 3.24, #355). So a fit with such
+## responses gets the code 0, whatever breedR or the user would take: a first option
+## `missing`, which the program follows, and NA in the response, for progsf90() to
+## write as that code. One code holds for all traits: a 0 of a linear trait, which is
+## an observation, becomes 1e-20. The program does not take that for 0, and the
+## samples are those of the 0. `observed` is the response as a matrix, with NA for
+## what is missing. Other fits stay as they are.
+missing_as_zero <- function(mf, observed, categorical, opts) {
+  ans <- list(mf = mf, opts = opts)
+  if (!length(categorical)) return(ans)
+  resp <- attr(attr(mf, 'terms'), 'response')
+  code <- user_missing_code(opts)
+  if (is.null(code)) code <- pf90_code_missing(mf[[resp]])
+  if (is.na(code) || code == 0) return(ans)
+  observed <- na_if_coded(observed, code)
+  if (!anyNA(observed[, categorical])) return(ans)
+  linear <- observed[, -categorical, drop = FALSE]
+  linear[is.na(na_if_coded(linear, 0)) & !is.na(linear)] <- 1e-20
+  observed[, -categorical] <- linear
+  ans$mf[[resp]][] <- observed
+  ans$opts <- c('missing 0', opts)
+  ans
+}
+
+
+## A categorical trait with missing values under a code other than 0, in data that
+## RENUMF90 has written: see missing_as_zero(). They cannot be changed for one fit
+refuse_categorical_code <- function(par, dir) {
+  code <- renum_missing_code(par)
+  if (is.null(code) || is.na(code) || code == 0) return(invisible(NULL))
+  pos <- as.integer(strsplit(trimws(par[grep('^OBSERVATION', par)[1L] + 1L]), '\\s+')[[1]])
+  opts <- sub('^ *OPTION +', '', grep('^ *OPTION +cat', par, value = TRUE, useBytes = TRUE))
+  categorical <- categorical_traits(opts, length(pos))
+  if (!length(categorical)) return(invisible(NULL))
+  rows <- strsplit(trimws(readLines(file.path(dir, 'renf90.dat'), warn = FALSE)), '[ \t]+', useBytes = TRUE)
+  rows <- rows[lengths(rows) > 0L]
+  has <- vapply(categorical, function(j) {
+    y <- as.numeric(vapply(rows, `[`, '', pos[j]))
+    anyNA(na_if_coded(na_if_coded(y, code), 0))
+  }, NA)
+  if (any(has))
+    stop(if (sum(has) == 1L) paste('Trait', categorical[has], 'is categorical and has')
+         else paste('Traits', paste(utils::head(categorical[has], -1L), collapse = ', '), 'and',
+                    utils::tail(categorical[has], 1L), 'are categorical and have'),
+         ' missing values, and the code of ',
+         "the option 'missing' is ", code, '. GIBBSF90+ leaves the missing values of a categorical ',
+         'trait out only if that code is 0, and would use them here. Run renumf90() ',
+         "and this fit without the option 'missing', with those values as NA. Then 0 is missing ",
+         'in every trait: categories are numbered from 1, so add 1 to a trait coded 0 and 1, and ',
+         'if zeros of a linear trait are observations, add a constant to that trait.', call. = FALSE)
 }
 
 
@@ -866,7 +968,10 @@ parse_postout_tables <- function(lines) {
 #' @param burnin integer. Burn-in samples to discard.
 #' @param thin integer. Thinning interval.
 #' @param cat integer vector or NULL. Category specification per trait
-#'   (0 = linear, 2 = binary, 3+ = ordinal).
+#'   (0 = linear, 2 = binary, 3+ = ordinal). Categories are numbered from 1; a
+#'   0 is missing, without a warning. The call stops if a categorical trait has
+#'   missing values and an option \code{missing}, given to \code{\link{renumf90}}
+#'   or here, has another code than 0: GIBBSF90+ would use those values.
 #' @param progsf90.options character vector. Additional OPTIONS.
 #' @param prior numeric vector or NULL. Degree of belief.
 #' @param seed integer vector of length 2 or NULL.
@@ -897,8 +1002,6 @@ gibbsf90_from_renum <- function(renum,
     stop("gibbsf90+ binary not found. Run install_genomic_programs().",
          call. = FALSE)
 
-  refuse_late_missing(renum, progsf90.options)
-
   # Build Gibbs options
   gibbs_opts <- build_gibbs_options(
     cat = cat, prior = prior, seed = seed, save_samples = save_samples
@@ -910,6 +1013,8 @@ gibbsf90_from_renum <- function(renum,
                   if (length(gibbs_opts) > 0) paste("OPTION", gibbs_opts),
                   if (!is.null(progsf90.options))
                     paste("OPTION", progsf90.options))
+  refuse_categorical_code(par_lines, dir)
+  refuse_late_missing(renum, progsf90.options)
   writeLines(par_lines, file.path(dir, "renf90.par"))
 
   # Run GIBBSF90+

@@ -26,7 +26,10 @@ gibbsf90_from_renum(
 \item{thin}{integer. Thinning interval.}
 
 \item{cat}{integer vector or NULL. Category specification per trait
-(0 = linear, 2 = binary, 3+ = ordinal).}
+(0 = linear, 2 = binary, 3+ = ordinal). Categories are numbered from 1; a
+0 is missing, without a warning. The call stops if a categorical trait has
+missing values and an option \code{missing}, given to \code{\link{renumf90}}
+or here, has another code than 0: GIBBSF90+ would use those values.}
 
 \item{progsf90.options}{character vector. Additional OPTIONS.}
 

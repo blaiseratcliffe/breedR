@@ -1,3 +1,18 @@
+* `gibbsf90()` now leaves out the missing responses of a categorical trait (`cat`)
+in every fit. GIBBSF90+ does so only if the code for missing is 0. It took a
+negative code as the liability of the record, with no warning, and the variances and
+covariances of that trait were wrong, such as a residual variance of 300 instead
+of 2; it stopped at a positive code. breedR wrote such a code by itself beside a
+linear trait with zeros or values of both signs, and for a categorical trait with
+negative (censored) values; `progsf90.options = 'missing <code>'` gave it too. A fit
+with such responses is now written with the code 0; zeros of its linear traits stay
+observations. A 0 of a categorical trait is now missing, as the help says, with a
+warning that gives the number of zeros; under another code it was used as a liability
+of 0. A trait coded 0 and 1 was fitted wrongly for that reason: add 1 to it, since
+categories are numbered from 1. With the default initial variances such a trait now
+stops the call. `gibbsf90_from_renum()` now stops if the option `missing` gives the
+missing values of a categorical trait another code than 0. Run these fits again
+(#355, #345)
 * The heritabilities printed by `summary()` of a `metagene` object are now the variance
 of the breeding values over that of the phenotypes of the same individuals. Those headed
 "(exc. founders)" had the founders in the breeding values only (0.4990 is now 0.4928 for
