@@ -1,3 +1,11 @@
+* The heritabilities printed by `summary()` of a `metagene` object are now the variance
+of the breeding values over that of the phenotypes of the same individuals. Those headed
+"(exc. founders)" had the founders in the breeding values only (0.4990 is now 0.4928 for
+all of `m4`, and 0.7246 is 0.2445 for its founders and the males of generation 4), and a
+sex with founders only was given a value with the phenotypes of the other sex. Such a sex
+is now `NA`, and so are generation 0, which gave 1, and a subset with founders only,
+which gave `numeric(0)`. A single sex or generation is printed with its name. What
+`summary()` returns does not change (#350)
 * The default initial variances of `gibbsf90()` no longer count the responses equal
 to the code of `progsf90.options = 'missing <code>'` as observed: they are those of
 the same data with `NA`, as in `remlf90()` since #332. With a code such as -9999 the
