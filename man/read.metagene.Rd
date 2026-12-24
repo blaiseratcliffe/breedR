@@ -68,7 +68,14 @@ Metagene program, and build an object of class metagene.
 \itemize{
 \item \code{summary(metagene)}: summary of a metagene object
 
-\item \code{print(summary.metagene)}: print summary method
+\item \code{print(summary.metagene)}: print summary method. The heritabilities are the
+variance of the true breeding values over that of the phenotypes, both of the
+same individuals. The founders are in the tables of breeding values and in
+neither variance of a heritability, as Metagene simulates no phenotype for
+them: generation 0, and a sex with founders only, give \code{NA}. The
+heritabilities of the whole population and of each sex take the generations
+together, so that their variances include the differences between the means
+of the generations.
 
 \item \code{plot(metagene)}: plots either genetic and phenotypic values, or the
 spatial component of the phenotype. Pass further

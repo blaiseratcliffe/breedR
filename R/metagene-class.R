@@ -229,7 +229,14 @@ summary.metagene <- function(object, ...) {
 }
 
 #' @method print summary.metagene
-#' @describeIn read.metagene print summary method
+#' @describeIn read.metagene print summary method. The heritabilities are the
+#'   variance of the true breeding values over that of the phenotypes, both of the
+#'   same individuals. The founders are in the tables of breeding values and in
+#'   neither variance of a heritability, as Metagene simulates no phenotype for
+#'   them: generation 0, and a sex with founders only, give \code{NA}. The
+#'   heritabilities of the whole population and of each sex take the generations
+#'   together, so that their variances include the differences between the means
+#'   of the generations.
 #' @export
 print.summary.metagene <- function(x, ...) {
   cat('Metagene simulated dataset\n===========================\n')
@@ -250,13 +257,18 @@ print.summary.metagene <- function(x, ...) {
     print(x$phenotype[[i]])
   }
   cat('\nHeritability: #############################\n')
-#   browser()
-  for(i in seq_along(x$phenotype)){
+  # Both variances of a ratio are those of the same individuals: the ones with a
+  # phenotype, which Metagene does not simulate for the founders
+  offspring <- which(x$Data$gen != 0)
+  groups <- list(global     = rep(1, nrow(x$Data)),
+                 generation = x$Data$gen,
+                 sex        = x$Data$sex)[names(x$breeding.values)]
+  for(i in seq_along(groups)){
     cat(names(x$phenotype)[i], ':\n')
-    if(is.null(dim(x$phenotype[[i]])))
-      print(x$breeding.values[[i]][,'Var']/x$phenotype[[i]][,'Var'])
-    else
-      print(x$breeding.values[[i]][,'Var']/x$phenotype[[i]][,'Var'])
+    # NA for a group where no individual has a phenotype
+    h2 <- tapply(offspring, factor(groups[[i]])[offspring], function(k)
+      stats::var(x$Data$BV_X[k]) / stats::var(x$Data$phe_X[k]))
+    print(if(names(groups)[i] == 'global') as.vector(h2) else h2)
   }
 }
 
