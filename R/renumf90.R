@@ -400,7 +400,7 @@ check_renum_numbers <- function(dir) {
     x <- vapply(rows, `[`, "", columns$pos[j])
     ok <- grepl(number, x, useBytes = TRUE)
     big <- which(ok & (nchar(x, "bytes") > 38L | grepl("[EeDd]", x, useBytes = TRUE)))
-    ok[big] <- abs(as.numeric(sub("[Dd]", "e", sub(",", "", x[big])))) < 3.4e38
+    ok[big] <- abs(renum_number(x[big])) < 3.4e38
     if (columns$pos[j] %in% traits) {
       missing <- x %in% c("NA", "NaN")
       any_na <<- any_na || any(missing)
@@ -433,6 +433,10 @@ check_renum_numbers <- function(dir) {
   write_missing_traits(dat, lines, traits, format(code, scientific = FALSE))
   code
 }
+
+## The value of a number as RENUMF90 copies it from the data file: a comma can
+## follow it, and its exponent can have the letter D
+renum_number <- function(x) as.numeric(sub("[Dd]", "e", sub(",", "", x)))
 
 ## Write `code` in the place of NA and NaN in the columns `traits` of the file
 ## `dat`, whose lines are given. Everything else stays as it is, also the blanks

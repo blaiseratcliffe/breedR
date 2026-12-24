@@ -349,7 +349,8 @@ missing_as_zero <- function(mf, observed, categorical, opts) {
   if (!length(categorical)) return(ans)
   resp <- attr(attr(mf, 'terms'), 'response')
   code <- user_missing_code(opts)
-  if (is.null(code)) code <- pf90_code_missing(mf[[resp]])
+  ## Without any response progsf90() gets 0, and warns of it: once is enough
+  if (is.null(code)) code <- if (all(is.na(mf[[resp]]))) 0 else pf90_code_missing(mf[[resp]])
   if (is.na(code) || code == 0) return(ans)
   observed <- na_if_coded(observed, code)
   if (!anyNA(observed[, categorical])) return(ans)
@@ -374,19 +375,21 @@ refuse_categorical_code <- function(par, dir) {
   rows <- strsplit(trimws(readLines(file.path(dir, 'renf90.dat'), warn = FALSE)), '[ \t]+', useBytes = TRUE)
   rows <- rows[lengths(rows) > 0L]
   has <- vapply(categorical, function(j) {
-    y <- as.numeric(vapply(rows, `[`, '', pos[j]))
+    y <- renum_number(vapply(rows, `[`, '', pos[j]))
     anyNA(na_if_coded(na_if_coded(y, code), 0))
   }, NA)
-  if (any(has))
-    stop(if (sum(has) == 1L) paste('Trait', categorical[has], 'is categorical and has')
-         else paste('Traits', paste(utils::head(categorical[has], -1L), collapse = ', '), 'and',
-                    utils::tail(categorical[has], 1L), 'are categorical and have'),
-         ' missing values, and the code of ',
-         "the option 'missing' is ", code, '. GIBBSF90+ leaves the missing values of a categorical ',
-         'trait out only if that code is 0, and would use them here. Run renumf90() ',
-         "and this fit without the option 'missing', with those values as NA. Then 0 is missing ",
-         'in every trait: categories are numbered from 1, so add 1 to a trait coded 0 and 1, and ',
-         'if zeros of a linear trait are observations, add a constant to that trait.', call. = FALSE)
+  if (!any(has)) return(invisible(NULL))
+  code <- format(code, scientific = FALSE)
+  stop(if (sum(has) == 1L) paste('Trait', categorical[has], 'is categorical and has')
+       else paste('Traits', paste(utils::head(categorical[has], -1L), collapse = ', '), 'and',
+                  utils::tail(categorical[has], 1L), 'are categorical and have'),
+       ' missing values, and the code of ',
+       "the option 'missing' is ", code, '. GIBBSF90+ leaves the missing values of a categorical ',
+       'trait out only if that code is 0, and would use them here. Run renumf90() ',
+       "and this fit without the option 'missing', with every value equal to ", code, ', in every ',
+       'trait, as NA. Then 0 is missing in every trait: categories are numbered from 1, so add 1 to ',
+       'a trait coded 0 and 1, and if zeros of a linear trait are observations, add a constant to ',
+       'that trait.', call. = FALSE)
 }
 
 

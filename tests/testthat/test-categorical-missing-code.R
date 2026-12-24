@@ -186,6 +186,12 @@ test_that("gibbsf90() gives no such warning for NA, categories from 1, or linear
   none(y ~ gg, data = put('y', z, 0), cat = 0, progsf90.options = 'missing 0')
 })
 
+test_that("a categorical trait without any response gives the warnings of other fits once", {
+  w <- warnings_of(tryCatch(gibbs_files(o ~ gg, data = put('o', TRUE, NA), cat = 3, var.ini = start(1)),
+                            error = conditionMessage))
+  expect_identical(sum(grepl('no non-missing arguments to min', w)), 1L)
+})
+
 test_that("other fits keep the code and the data that they had", {
   kept <- function(files, option, ...) {
     expect_identical(grep('^OPTION missing', files$par, value = TRUE), option)
@@ -251,6 +257,34 @@ test_that("gibbsf90_from_renum() names the categorical traits that have missing 
   stops('Trait 1 is', c(1, 2, 3, 2), y = c(1, -99, 1, 2), cat = c(2, 3))
   stops('Trait 2 is', c(1, 2, 3, 2), y = c(1, -99, 1, 2), cat = c(3, 2), columns = '    2    1')
   stops('Traits 1 and 2 are', c(1, -99, 3, 2), y = c(1, 0, 1, 2), cat = c(2, 3))
+})
+
+test_that("the stop asks for NA in place of the code in every trait, and prints the code (#355)", {
+  says <- function(code) {
+    ans <- renum_fit(c(1, code, 3, 2), y = c(-1.5, 0, code, 3.5), prep = paste('OPTION missing', code), cat = c(0, 3))
+    expect_match(ans, paste0("the code of the option 'missing' is ", code, '.'), fixed = TRUE)
+    expect_match(ans, paste0("without the option 'missing', with every value equal to ", code, ', in every trait, as NA.'),
+                 fixed = TRUE)
+  }
+  says('-99')
+  ## not as -1e+05
+  says('-100000')
+})
+
+## RENUMF90 copies the text of a number: a comma can follow it, and its exponent can be a D
+test_that("gibbsf90_from_renum() reads the values of a categorical trait in the forms that RENUMF90 writes (#355)", {
+  fit <- function(o, ...) renum_fit(o, prep = 'OPTION missing -99', cat = c(0, 3), ...)
+  for (o in list(c('1,', '2,', '3,', '2,'), c('1D+00', '2d0', '3.D0', '+2D+00,'))) {
+    expect_identical(warnings_of(ans <- fit(o)), character(0))
+    expect_identical(ans, ran)
+  }
+  ## the code and 0 in those forms are still missing
+  for (value in c('-99,', '-9.9D+01', '-99d0,', '0,', '0D+00')) {
+    expect_identical(warnings_of(ans <- fit(c('1,', value, '3D0', '2,'))), character(0))
+    expect_match(ans, '^Trait 2 is categorical and has missing values')
+  }
+  expect_match(renum_fit(c('1,', '-99,', '3,', '2,'), prep = 'OPTION missing -99', cat = c(3, 0), columns = '    2    1'),
+               '^Trait 1 is categorical and has missing values')
 })
 
 test_that("gibbsf90_from_renum() runs the other fits as before (#355)", {
