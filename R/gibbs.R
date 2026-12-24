@@ -368,11 +368,11 @@ missing_as_zero <- function(mf, observed, categorical, opts) {
 refuse_categorical_code <- function(par, dir) {
   code <- renum_missing_code(par)
   if (is.null(code) || is.na(code) || code == 0) return(invisible(NULL))
-  pos <- as.integer(strsplit(trimws(par[grep('^OBSERVATION', par)[1L] + 1L]), '\\s+')[[1]])
+  pos <- as.integer(strsplit(trimws(par[grep('^OBSERVATION', par, useBytes = TRUE)[1L] + 1L]), '\\s+')[[1]])
   opts <- sub('^ *OPTION +', '', grep('^ *OPTION +cat', par, value = TRUE, useBytes = TRUE))
   categorical <- categorical_traits(opts, length(pos))
   if (!length(categorical)) return(invisible(NULL))
-  rows <- strsplit(trimws(readLines(file.path(dir, 'renf90.dat'), warn = FALSE)), '[ \t]+', useBytes = TRUE)
+  rows <- renum_fields(readLines(file.path(dir, 'renf90.dat'), warn = FALSE))
   rows <- rows[lengths(rows) > 0L]
   has <- vapply(categorical, function(j) {
     y <- renum_number(vapply(rows, `[`, '', pos[j]))
@@ -388,8 +388,8 @@ refuse_categorical_code <- function(par, dir) {
        'trait out only if that code is 0, and would use them here. Run renumf90() ',
        "and this fit without the option 'missing', with every value equal to ", code, ', in every ',
        'trait, as NA. Then 0 is missing in every trait: categories are numbered from 1, so add 1 to ',
-       'a trait coded 0 and 1, and if zeros of a linear trait are observations, add a constant to ',
-       'that trait.', call. = FALSE)
+       'a trait coded 0 and 1, and if zeros of a linear trait are observations, give them as 1e-20, ',
+       'as gibbsf90() writes them.', call. = FALSE)
 }
 
 

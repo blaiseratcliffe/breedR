@@ -212,7 +212,7 @@ test_that("other fits keep the code and the data that they had", {
 })
 
 ## Files as RENUMF90 writes them: a linear trait, a categorical one, and one effect
-renum_fit <- function(o, y = c(-1.5, 0, 2.5, 3.5), prep = NULL, ..., columns = '    1    2') {
+renum_fit <- function(o, y = c(-1.5, 0, 2.5, 3.5), prep = NULL, ..., columns = '    1    2', text = NULL) {
   dir <- breedR_workdir('renum_355_')
   bin <- breedR_workdir('bin_355_')
   old <- breedR.getOption('breedR.bin')
@@ -227,7 +227,8 @@ renum_fit <- function(o, y = c(-1.5, 0, 2.5, 3.5), prep = NULL, ..., columns = '
            'EFFECTS: POSITIONS_IN_DATAFILE NUMBER_OF_LEVELS TYPE_OF_EFFECT[EFFECT NESTED]', '  3  3         2 cross ',
            'RANDOM_RESIDUAL VALUES', '   1.0000       0.0000    ', '   0.0000       1.0000    ', prep)
   writeLines(par, file.path(dir, 'renf90.par'))
-  writeLines(paste('', y, o, c(1, 2, 1, 2)), file.path(dir, 'renf90.dat'))
+  ## `text`: a column that no effect uses, written byte by byte
+  writeLines(paste('', y, o, c(1, 2, 1, 2), text), file.path(dir, 'renf90.dat'), useBytes = TRUE)
   renum <- list(par_file = file.path(dir, 'renf90.par'), par_content = par, dir = dir, md5 = renum_md5(par, dir))
   local_mocked_bindings(system2 = function(...) stop('GIBBSF90+ was run'), .package = 'base')
   tryCatch(gibbsf90_from_renum(renum, ...), error = conditionMessage)
@@ -285,6 +286,22 @@ test_that("gibbsf90_from_renum() reads the values of a categorical trait in the 
   }
   expect_match(renum_fit(c('1,', '-99,', '3,', '2,'), prep = 'OPTION missing -99', cat = c(3, 0), columns = '    2    1'),
                '^Trait 1 is categorical and has missing values')
+})
+
+## A column of fields_passed can hold text in any encoding: here Latin-1, which is not valid UTF-8
+test_that("gibbsf90_from_renum() reads a data file with text that is not UTF-8 (#355)", {
+  latin1 <- rawToChar(as.raw(c(0x63, 0x61, 0x66, 0xe9)))   # cafe, with an accent
+  fit <- function(o, ...) renum_fit(o, prep = 'OPTION missing -99', text = latin1, ...)
+  expect_identical(fit(c(1, 2, 3, 2), cat = c(0, 3)), ran)
+  expect_match(fit(c(1, -99, 3, 2), cat = c(0, 3)), '^Trait 2 is categorical and has missing values')
+  expect_match(fit(c(1, -99, 3, 2), cat = c(3, 0), columns = '    2    1'), '^Trait 1 is categorical and has missing values')
+})
+
+test_that("the stop asks for the observed zeros of a linear trait as 1e-20 (#355)", {
+  ans <- renum_fit(c(1, -99, 3, 2), prep = 'OPTION missing -99', cat = c(0, 3))
+  expect_match(ans, 'if zeros of a linear trait are observations, give them as 1e-20, as gibbsf90() writes them.', fixed = TRUE)
+  ## a constant can turn other values into 0, and changes a model without a mean
+  expect_false(grepl('constant', ans))
 })
 
 test_that("gibbsf90_from_renum() runs the other fits as before (#355)", {
