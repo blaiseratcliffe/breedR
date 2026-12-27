@@ -66,13 +66,20 @@ Metagene program, and build an object of class metagene.
 }
 \section{Functions}{
 \itemize{
-\item \code{summary(metagene)}: summary of a metagene object
+\item \code{summary(metagene)}: summary of a metagene object: statistics of the
+breeding values and of the phenotypes of the first trait, for all the
+individuals, by generation if the highest is 2 or more, and by sex. The
+tables of phenotypes for all the individuals and by sex are without the
+founders. Missing breeding values and phenotypes are left out of the
+statistics, and a table with any has their number in the column
+\code{"NA's"}. Without individuals the tables have no rows.
 
 \item \code{print(summary.metagene)}: print summary method. The heritabilities are the
 variance of the true breeding values over that of the phenotypes, both of the
-same individuals. The founders are in the tables of breeding values and in
-neither variance of a heritability, as Metagene simulates no phenotype for
-them: generation 0, and a sex with founders only, give \code{NA}. The
+same individuals: those with a missing breeding value or phenotype are in
+neither. The founders are in the tables of breeding values and in neither
+variance of a heritability, as Metagene simulates no phenotype for them:
+generation 0, and a sex with founders only, give \code{NA}. The
 heritabilities of the whole population and of each sex take the generations
 together, so that their variances include the differences between the means
 of the generations.
