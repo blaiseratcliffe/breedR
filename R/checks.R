@@ -222,24 +222,29 @@ unlinked_traits <- function(f, response) {
 # (#344): a variance `v`, by trait, below or above REML_SCALED_VARIANCE (above it
 # the sparse solver of BLUPF90+ drops equations with a pivot under 1e-8; EM-REML
 # gives the variances of a small response), or, under AI-REML, traits further
-# apart than REML_SCALED_RATIO. One warning that names every trait outside
-# REML_PLAIN_VARIANCE, with a factor that brings it inside. Returns whether it
-# warned.
+# apart than REML_SCALED_RATIO of which one is outside REML_PLAIN_VARIANCE. One
+# warning that names each trait to rescale: those outside REML_PLAIN_VARIANCE and,
+# when they are too far apart, all that the factor changes. The factors leave
+# variances of 0.1 to 10. Returns whether it warned.
 warn_response_scale <- function(v, method) {
   seen <- is.finite(v) & v > 0
   if (!any(seen)) return(invisible(FALSE))
   ai <- method == 'ai'
   outside <- any(v[seen] > REML_SCALED_VARIANCE[2L] |
                    (ai & v[seen] < REML_SCALED_VARIANCE[1L]))
-  apart <- ai && max(v[seen]) / min(v[seen]) > REML_SCALED_RATIO
+  off <- seen & (v < REML_PLAIN_VARIANCE[1L] | v > REML_PLAIN_VARIANCE[2L])
+  apart <- ai && any(off) && max(v[seen]) / min(v[seen]) > REML_SCALED_RATIO
   if (!outside && !apart) return(invisible(FALSE))
-  off <- which(seen & (v < REML_PLAIN_VARIANCE[1L] | v > REML_PLAIN_VARIANCE[2L]))
+  if (apart) off <- seen & round(log10(v) / 2) != 0
   why <- c(if (outside) paste('a response with a variance outside',
                               format(REML_SCALED_VARIANCE[1L]), 'to',
                               format(REML_SCALED_VARIANCE[2L])),
-           if (apart) paste('traits whose variances differ by a factor of more than',
-                            format(REML_SCALED_RATIO)))
-  signal_response_scale(paste(why, collapse = ', nor for '), v, off)
+           if (apart) paste('a trait with a variance outside',
+                            format(REML_PLAIN_VARIANCE[1L]), 'to',
+                            format(REML_PLAIN_VARIANCE[2L]),
+                            'beside one with a variance more than',
+                            format(REML_SCALED_RATIO), 'times larger or smaller'))
+  signal_response_scale(paste(why, collapse = ', nor for '), v, which(off))
   invisible(TRUE)
 }
 
@@ -247,7 +252,9 @@ warn_response_scale <- function(v, method) {
 # variance component is more than REML_COMPONENT_RATIO times its smallest residual
 # variance (#344). BLUPF90+ cannot take components that far apart, and they can be
 # further apart than the variances `v` of the traits, as when the fixed effects
-# explain most of a small one. A small variance of another term does no harm.
+# explain most of a small one. A small variance of another term does no harm. With
+# the condition below, it only concerns traits that are all within
+# REML_PLAIN_VARIANCE: of others so far apart warn_response_scale() has warned.
 # Not where the traits of those two components have variances within a factor of
 # 100: the factors named are powers of 10 and leave as much, so rescaling cannot
 # bring them nearer, and the units are not the cause, as when a residual variance

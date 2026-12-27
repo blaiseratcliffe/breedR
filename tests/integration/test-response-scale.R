@@ -96,9 +96,9 @@ expect_same_se <- function(f, one, v) {
     expect_equal(max(abs(unname(f$var[[x, 2]]) / k / unname(one$var[[x, 2]]) - 1)), 0, tolerance = 2e-3)
 }
 
-test_that("two large traits, or a large one beside an ordinary one, are fitted right (#344)", {
+test_that("two traits within a factor of 100, one of them large, are fitted right (#344)", {
   one <- fit2(two_traits(c(12, 12), 344))
-  for (v in list(c(1, 9e6), c(9e6, 9e6), c(9e3, 1e-3))) {
+  for (v in list(c(9e6, 9e6), c(1.2e5, 9e6), c(2e5, 3e3))) {
     d <- two_traits(v, 344)
     expect_warning(f <- fit2(d), NA)
     expect_manova(f, d)
@@ -106,9 +106,9 @@ test_that("two large traits, or a large one beside an ordinary one, are fitted r
   }
 })
 
-test_that("a small trait beside a larger one does not stop early (#344)", {
+test_that("two small traits do not stop early (#344)", {
   one <- fit2(two_traits(c(12, 12), 3, diag(c(.09, 1))))
-  for (v in list(c(1.1e-5, .02), c(1e-4, .02), c(1.1e-5, 12))) {
+  for (v in list(c(1.1e-5, 1e-3), c(1e-4, 9e-3))) {
     d <- two_traits(v, 3, diag(c(.09, 1)))
     expect_warning(f <- fit2(d), NA)
     expect_manova(f, d)
@@ -116,10 +116,13 @@ test_that("a small trait beside a larger one does not stop early (#344)", {
   }
 })
 
+## The options for the scale in the parameter file of a fit
+scale_options <- function(f) grep('^OPTION (conv_crit|tol|set_eig)', readLines(file.path(f$reml$dir, 'parameters')), value = TRUE)
+
 test_that("density and yield are fitted with BLUPF90+'s own limits, and warned of (#344)", {
   d <- two_traits(c(7.2e-4, 2.2e5), 344)
-  expect_warning(f <- fit2(d), 'differ by a factor of more than 1e\\+07.*multiply .a. by 100.*multiply .b. by 0.001')
-  expect_length(grep('^OPTION (conv_crit|tol|set_eig)', readLines(file.path(f$reml$dir, 'parameters'))), 0L)
+  expect_warning(f <- fit2(d), 'more than 100 times larger or smaller.*multiply .a. by 100.*multiply .b. by 0.001')
+  expect_length(scale_options(f), 0L)
   ## as the warning says
   x <- transform(d, a = a * 100, b = b * 0.001)
   expect_warning(f <- fit2(x), NA)
@@ -157,18 +160,74 @@ expect_same_fit <- function(f, one, k) {
   }
 }
 
-test_that("a large trait does not end the run while a smaller one still moves (#344)", {
-  one <- fit_site(site_traits(c(10, 10), .8, 10))
-  for (v in list(c(100, 9e6), c(1, 1e6))) {
-    expect_warning(f <- fit_site(site_traits(v, .8, 10)), NA)
-    expect_same_fit(f, one, sqrt(v / 10))
-  }
+## The data with the traits multiplied as the scale warning `w` says
+rescaled <- function(d, w) {
+  for (y in c('a', 'b')) if (grepl(paste0("multiply '", y, "' by "), w))
+    d[[y]] <- d[[y]] * as.numeric(sub(paste0("^.*multiply '", y, "' by ([0-9.e-]*[0-9]).*$"), '\\1', w))
+  d
+}
+scales <- function(d, d0) c(sd(d$a) / sd(d0$a), sd(d$b) / sd(d0$b))
+
+test_that("two small traits do not end the run while a variance still moves (#344)", {
+  d0 <- site_traits(c(10, 10), .8, 10)
+  one <- fit_site(d0)
+  d <- site_traits(c(1e-3, .09), .8, 10)
+  expect_warning(f <- fit_site(d), NA)
+  expect_same_fit(f, one, scales(d, d0))
   ## it has converged also where its last round is the one of the limit
-  expect_warning(fit_site(site_traits(v, .8, 10), progsf90.options = paste('maxrounds', f$reml$rounds)), NA)
+  expect_warning(fit_site(d, progsf90.options = paste('maxrounds', f$reml$rounds)), NA)
 })
 
-test_that("a fit on a bound does not run to the limit of rounds for a small trait (#344)", {
-  ## the groups have the same effects on both traits: their correlation goes to 1
+test_that("traits more than 100 times apart are fitted as without the options, and right once rescaled as the warning says (#344)", {
+  d0 <- site_traits(c(10, 10), .8, 10)
+  one <- fit_site(d0)
+  for (v in list(c(1, 1e6), c(1e-3, 9e3))) {
+    d <- site_traits(v, .8, 10)
+    w <- scale_warnings(f <- fit_site(d, progsf90.options = 'maxrounds 100'))
+    expect_length(w, 1L)
+    expect_length(scale_options(f), 0L)
+    x <- rescaled(d, w)
+    expect_warning(f <- fit_site(x), NA)
+    expect_same_fit(f, one, scales(x, d0))
+  }
+})
+
+## Two traits without an effect of the groups on the first, whose variance between
+## groups is 0
+zero_traits <- function(v, seed) {
+  set.seed(seed)
+  g <- gl(12, 12)
+  e <- matrix(rnorm(288), 144) %*% chol(matrix(c(1, .3, .3, 1), 2))
+  e[, 1] <- e[, 1] - .9 * ave(e[, 1], g)
+  y <- cbind(e[, 1], rnorm(12, 0, .7)[g] + e[, 2])
+  y <- sweep(y, 2, sqrt(v) / apply(y, 2, sd), '*')
+  data.frame(g, a = y[, 1] + 20, b = y[, 2] + 20)
+}
+
+test_that("a variance of 0 in the smaller trait is found, whatever the factor between the traits (#344)", {
+  run <- function(d) suppressMessages(remlf90(cbind(a, b) ~ 1, random = ~ g, data = d, progsf90.options = 'maxrounds 1000'))
+  estimates <- function(f, d) { k <- c(sd(d$a), sd(d$b)); lapply(f$var[, 1], function(x) unname(x) / outer(k, k)) }
+  d <- zero_traits(c(10, 10), 1014)
+  suppressWarnings(one <- estimates(run(d), d))
+  expect_lt(one$g[1, 1], 1e-3)
+  for (v in list(c(30, 9e5), c(2e5, 9e6), c(1e-3, .03))) {
+    d <- zero_traits(v, 1014)
+    w <- scale_warnings(f <- run(d))
+    expect_equal(estimates(f, d), one, tolerance = 5e-4)
+    ## the first are too far apart for the options
+    expect_length(w, 1L * (v[1] == 30))
+    expect_length(scale_options(f), if (v[1] == 30) 0L else if (v[1] < 1) 3L else 2L)
+    if (length(w)) {
+      x <- rescaled(d, w)
+      expect_length(scale_warnings(f <- run(x)), 0L)
+      expect_equal(estimates(f, x), one, tolerance = 5e-4)
+    }
+  }
+})
+
+test_that("a fit on a bound ends there for two small traits (#344)", {
+  ## the groups have the same effects on both traits: their correlation goes to 1, slowly.
+  ## With a conv_crit 100 times stricter in the step the run went on to other variances
   set.seed(7)
   g <- gl(12, 12); u <- rnorm(12)
   y <- sqrt(3) * cbind(u, u)[g, ] + matrix(rnorm(288), 144) %*% chol(matrix(c(7, 2, 2, 7), 2))
@@ -185,24 +244,26 @@ test_that("a fit on a bound does not run to the limit of rounds for a small trai
   }
   one <- run(c(10, 10))
   expect_gt(stats::cov2cor(one$g)[1, 2], .999)
-  expect_equal(run(c(1e-3, 1)), one, tolerance = 1e-3)
+  expect_equal(run(c(1e-3, 1e-3)), one, tolerance = 1e-3)
 })
 
 test_that("variance components too far apart are warned of after the fit (#344)", {
-  one <- fit_site(site_traits(c(10, 10), .9, 10))
-  d <- site_traits(c(1e-3, 9e3), .9, 10)
-  w <- scale_warnings(fit_site(d, progsf90.options = 'maxrounds 100'))
+  ## both traits between 0.01 and 1e5, which get no options
+  d0 <- site_traits(c(10, 10), .9, 10)
+  d <- site_traits(c(.02, 9e4), .9, 10)
+  w <- scale_warnings(f <- fit_site(d, progsf90.options = 'maxrounds 100'))
   expect_length(w, 1L)
-  ## 10 and 100 are as good for a variance of 1e-3
-  expect_match(w, "largest variance component is more than 2e\\+07 times.*multiply 'a' by 100?\\. .*multiply 'b' by 0.01, and fit")
+  expect_length(scale_options(f), 0L)
+  expect_match(w, "largest variance component is more than 2e\\+07 times.*multiply 'a' by 10\\. .*multiply 'b' by 0.01, and fit")
   ## as the warning says
-  by <- c(as.numeric(sub("^.*multiply 'a' by ([0-9]+).*$", '\\1', w)), .01)
-  expect_warning(f <- fit_site(transform(d, a = a * by[1], b = b * by[2])), NA)
-  expect_same_fit(f, one, sqrt(c(1e-3, 9e3) / 10) * by)
+  x <- rescaled(d, w)
+  expect_warning(f <- fit_site(x), NA)
+  expect_same_fit(f, fit_site(d0), scales(x, d0))
   ## the same variances where the site explains nothing
-  one <- fit_site(site_traits(c(10, 10), 0, 10))
-  expect_warning(f <- fit_site(site_traits(c(1e-3, 9e3), 0, 10)), NA)
-  expect_same_fit(f, one, sqrt(c(1e-3, 9e3) / 10))
+  d0 <- site_traits(c(10, 10), 0, 10)
+  d <- site_traits(c(.02, 9e4), 0, 10)
+  expect_warning(f <- fit_site(d), NA)
+  expect_same_fit(f, fit_site(d0), scales(d, d0))
 })
 
 test_that("a residual variance that goes to 0 is not blamed on the units of traits alike (#344)", {
@@ -228,8 +289,8 @@ test_that("remlf90_from_renum() warns of variance components too far apart too (
       list(pos = c(1, 1), type = 'cross', form = 'alpha', random = 'diagonal', covariances = v)))))
     scale_warnings(remlf90_from_renum(rn, progsf90.options = 'maxrounds 100'))
   }
-  w <- run(c(1e-2, 30))
+  w <- run(c(.045, 95))
   expect_length(w, 1L)
-  expect_match(w, "largest variance component is more than 2e\\+07 times.*multiply trait 1 by 100\\. .*multiply trait 2 by 0.01, and fit")
+  expect_match(w, "largest variance component is more than 2e\\+07 times.*multiply trait 1 by 10\\. .*multiply trait 2 by 0.01, and fit")
   expect_length(run(c(1, 1)), 0L)
 })

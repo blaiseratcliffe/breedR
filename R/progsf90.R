@@ -373,22 +373,22 @@ user_missing_code <- function(opts) {
 #   absolute step of the variances, is below sqrt(conv_crit), 1e-6, which every step
 #   is for a response in small units; or when convergence=, the squared steps of the
 #   variances of the random effects relative to their squares, both summed over the
-#   traits, is below conv_crit, 1e-12, which the largest trait decides;
+#   traits, is below conv_crit, 1e-12;
 # - a pivot of the AI matrix, which is of the order of 1/variance^2, is taken as 0
 #   below tol, 1e-12, and one of a (co)variance matrix below tol or set_eig. The
 #   variance then stays at its start, and since convergence= looks at the random
 #   effects only, the run ends at once, or later with wrong standard errors.
-# Once the larger traits have settled, neither end says anything of a small one, so
-# conv_crit follows the smallest variance relative to the largest, or to 10 if that is
-# larger. The step may be 100 times what it is for a variance of 10: a fit on a bound,
-# such as a correlation of 1, nears it slowly, and with a stricter criterion it went on
-# to the limit of rounds where BLUPF90+'s own ends it with the right variances.
-# The pivots are made to be for every trait what they are for a variance of 10. They
-# must meet the demands of the smallest and of the largest variance at once, hence the
-# product. Under AI-REML that was found to work up to a factor of REML_SCALED_RATIO
-# between them, unless the variance components are further apart (see
-# warn_component_scale()). EM-REML has no absolute step, and was right with its own
-# limits unless a variance is large. An option that `opts` has stays the user's.
+# Under AI-REML the traits must be within a factor of REML_SCALED_RATIO: one tiny tol
+# for traits further apart leaves a (co)variance matrix on its bound as it is, and the
+# run goes on to wrong variances or to the limit of rounds. So the traits are all small
+# or all large. For small ones conv_crit follows the smallest variance. The step may be
+# 100 times what it is for a variance of 10: a fit on a bound, such as a correlation of
+# 1, nears it slowly, and with a stricter criterion it went on for hundreds of rounds,
+# sometimes to wrong variances.
+# tol and set_eig are made to be for the smallest and for the largest variance what they
+# are for one of 10. EM-REML takes the product of the two, for traits any factor apart;
+# it has no absolute step, and was right with its own limits unless a variance is large.
+# An option that `opts` has stays the user's.
 reml_scale_options <- function(v, method, opts = NULL) {
   v <- v[is.finite(v) & v > 0]
   if (!length(v) || max(v) > REML_SCALED_VARIANCE[2L]) return(NULL)
@@ -400,8 +400,8 @@ reml_scale_options <- function(v, method, opts = NULL) {
       return(NULL)
   } else if (!large) return(NULL)
   tol <- 1e-12 * min(1, min(v) / 10) * min(1, (10 / max(v))^2)
-  crit <- signif(REML_CONV_CRIT * (100 * min(v) / max(10, v))^2, 3)
-  ans <- c(conv_crit = if (method == 'ai' && crit < REML_CONV_CRIT) crit,
+  ans <- c(conv_crit = if (method == 'ai' && min(v) < REML_PLAIN_VARIANCE[1L])
+                         REML_CONV_CRIT * (10 * min(v))^2,
            tol = tol, set_eig = tol)
   ## As the backend reads them: a string can hold several lines, and a name is
   ## followed by a blank, not a tab or '='

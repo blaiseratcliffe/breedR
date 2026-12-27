@@ -55,10 +55,9 @@ in an \code{OPTION} line: a later replacement of it is not noticed. A
 \code{renum} without checksums (component \code{md5}), saved by an earlier
 version of breedR or made by hand, is fitted with a warning.
 
-For a response in small or large units, the call passes the options
-\code{conv_crit}, \code{tol} and \code{set_eig}, or warns, as
-\code{\link{remlf90}} does: see its help on variance components for what
-that covers. The variances are those of the traits in \file{renf90.dat}.
+For a response in small or large units, the call scales the limits of BLUPF90+,
+or warns, as \code{\link{remlf90}} does: see its help on variance components for
+what that covers. The variances are those of the traits in \file{renf90.dat}.
 }
 \examples{
 \dontrun{

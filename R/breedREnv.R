@@ -15,9 +15,11 @@ REML_CONV_CRIT <- 1e-12
 ## response (#344, see reml_scale_options()). Outside the latter remlf90() warns.
 REML_PLAIN_VARIANCE <- c(1e-2, 1e5)
 REML_SCALED_VARIANCE <- c(1e-7, 1e7)
-## The factor between the variances of the traits up to which limits can be
-## found that fit them all under AI-REML.
-REML_SCALED_RATIO <- 1e7
+## The factor between the variances of the traits up to which that is done under
+## AI-REML. Where a variance is 0 in the smaller trait, BLUPF90+'s own limits gave
+## the right fit of traits further apart and scaled ones did not, from a factor of
+## about 300 on; within 100 no such loss was found.
+REML_SCALED_RATIO <- 100
 ## How many times the smallest residual variance the largest variance component of
 ## several traits can be under AI-REML before remlf90() warns (#344, see
 ## warn_component_scale()). No value parts the right fits from the wrong ones: in

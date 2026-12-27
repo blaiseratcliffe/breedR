@@ -506,23 +506,23 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   stopped at its iteration cap is reported as such instead (see
   \code{cont}), and of an AR \code{rho} grid only the fit returned warns.
 
-  Some limits of BLUPF90+ do not follow the units of the response. When a trait
-  has a variance below 0.01 or over 1e5 (such as a yield in kg/ha),
-  \code{remlf90()} scales them with the options \code{conv_crit}, \code{tol}
-  and \code{set_eig}, unless they are given in \code{progsf90.options} (under
-  EM-REML, \code{tol} and \code{set_eig}, only when a variance is over 1e5).
-  With several traits the limits are set by the smallest and the largest
-  variance together. The options are not passed, and \code{remlf90()} warns,
-  for a variance over 1e7 and, under AI-REML, for one below 1e-7 or for traits
-  whose variances differ by a factor of more than 1e7. It also warns after an
+  Some limits of BLUPF90+ do not follow the units of the response.
+  \code{remlf90()} scales them for a trait with a variance over 1e5 (such as a
+  yield in kg/ha), with the options \code{tol} and \code{set_eig}, and under
+  AI-REML also for one with a variance below 0.01, with these and
+  \code{conv_crit}. An option given in \code{progsf90.options} is left as it is.
+
+  It passes none of them, and warns, for a variance over 1e7 and, under AI-REML,
+  for one below 1e-7 or for a trait outside 0.01 to 1e5 beside one whose
+  variance is more than 100 times larger or smaller. It also warns after an
   AI-REML fit of several traits whose largest variance component is more than
   2e7 times the smallest residual variance, as when the fixed effects explain
   most of the variance of a small trait. The warnings give what to multiply
   each trait by.
 
-  A fit can still be wrong with no warning. One trait: when its variance
-  components are thousands of times smaller than its variance. Several traits:
-  when their variances differ by a factor of 1000 or more.
+  A fit can still be wrong with no warning when the variance components of a
+  trait are thousands of times smaller than its variance, or when traits with
+  variances between 0.01 and 1e5 differ by a factor of 1000 or more.
 
   A covariate in small units beside a response of large variance can be dropped
   (a coefficient of 0) without a warning. Rescaling the covariate avoids it. }

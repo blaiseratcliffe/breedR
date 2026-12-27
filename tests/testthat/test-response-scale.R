@@ -7,9 +7,10 @@ context("Response of small or large scale (#344)")
 ## when the squared steps of the random effects' variances, summed over the traits, are
 ## below conv_crit times their squares. A pivot of the AI matrix, of the order of
 ## 1/variance^2, is 0 below tol = 1e-12. The expected values are those rules written
-## out for each variance, not the code's own; the steps may be 100 times those, or a
-## fit on a bound would not end. They are compared as ratios to 1: expect_equal() takes
-## the difference itself for an expected value below the tolerance. No program is run.
+## out for each variance, not the code's own; the steps may be 100 times those, or some
+## fits on a bound end at wrong variances. They are compared as ratios to 1:
+## expect_equal() takes the difference itself for an expected value below the tolerance.
+## No program is run.
 
 ## 40 responses with a mean of 50 and a variance of exactly v
 resp <- function(v) { z <- as.vector(scale(sin(1:40))); 50 * sqrt(v) + z * sqrt(v) }
@@ -38,9 +39,22 @@ two <- function(v1, v2, ...)
 value <- function(x, name) as.numeric(sub('^[a-z_]+ ', '', grep(paste0('^', name, ' '), x$options, value = TRUE)))
 
 test_that("a response of ordinary scale is fitted with BLUPF90+'s own limits", {
-  for (v in c(0.011, 1, 12, 9e4)) {
+  for (v in c(0.0101, 1, 12, 9.9e4)) {
     expect_identical(one(v)$options, plain)
     expect_length(one(v)$warnings, 0L)
+  }
+})
+
+test_that("the options are passed up to the ends of the range, and beyond them it is warned (#344)", {
+  for (v in c(1.01e-7, 9.9e-3, 1.01e5, 9.9e6)) {
+    x <- one(v)
+    expect_length(value(x, 'tol'), 1L)
+    expect_length(x$warnings, 0L)
+  }
+  for (v in c(9.9e-8, 1.01e7)) {
+    x <- one(v)
+    expect_identical(x$options, plain)
+    expect_length(x$warnings, 1L)
   }
 })
 
@@ -52,30 +66,34 @@ test_that("the step that ends an AI-REML run follows a small response", {
   }
 })
 
-## The step is a mean over the traits, so it must be small enough for the smallest
-## variance; the pivots of the small and of the large trait need theirs at once:
-## 1e-12 times v/10 for a variance v under 10, and times (10/V)^2 for one V over it.
+## Traits less than 100 times apart are all small or all large: the step is that of the
+## smallest, and the pivots are those of the smallest or of the largest. EM-REML gets
+## the pivots of both at once: 1e-12 times v/10 for a variance v under 10, and times
+## (10/V)^2 for one V over it.
 pair_tol <- function(v, w) 1e-12 * min(1, v / 10, w / 10) * min(1, (10 / max(v, w))^2)
 
-test_that("with several traits the limits meet the demands of the smallest and the largest (#344)", {
-  for (v in list(c(1e-6, 1e-4), c(1e-4, 12), c(12, 1e-4), c(1.1e-5, .02), c(1e-3, 9e3), c(12, 5e6), c(100, 9e6), c(9e6, 100))) {
+test_that("traits within a factor of 100 get the limits of the smallest or of the largest (#344)", {
+  for (v in list(c(1.1e-6, 1e-4), c(9e-3, 1e-4), c(9.9e-3, .98), c(2e-7, 1.9e-5))) {
     x <- two(v[1], v[2])
-    ## a step of 1e-4 of the smallest variance beside the largest, squared, or a step
-    ## of 1e-5 of it, whichever is the stricter
-    expect_equal(sqrt(value(x, 'conv_crit')) / min(1e-4 * min(v) / max(v), 1e-5 * min(v)), 1, tolerance = 1e-2)
-    for (o in c('tol', 'set_eig')) expect_equal(value(x, o) / pair_tol(v[1], v[2]), 1, tolerance = 1e-2)
+    expect_equal(sqrt(value(x, 'conv_crit')) / (1e-5 * min(v)), 1, tolerance = 1e-2)
+    for (o in c('tol', 'set_eig')) expect_equal(value(x, o) / (1e-13 * min(v)), 1, tolerance = 1e-2)
     expect_length(x$warnings, 0L)
   }
-  ## large traits less than 100 times apart need no more than a single one: BLUPF90+'s
-  ## own conv_crit
-  for (v in list(c(5e6, 5e6), c(5.8e4, 1.4e5), c(2e5, 9e6))) {
+  ## BLUPF90+'s own conv_crit
+  for (v in list(c(5e6, 5e6), c(5.8e4, 1.4e5), c(2e5, 9e6), c(1.05e5, 1.1e3))) {
     x <- two(v[1], v[2])
     expect_length(value(x, 'conv_crit'), 0L)
-    expect_equal(value(x, 'tol') / pair_tol(v[1], v[2]), 1, tolerance = 1e-2)
+    for (o in c('tol', 'set_eig')) expect_equal(value(x, o) / (1e-10 / max(v)^2), 1, tolerance = 1e-2)
+    expect_length(x$warnings, 0L)
   }
-  expect_equal(value(two(5e4, 9e6), 'conv_crit') / (1e-4 * 5e4 / 9e6)^2, 1, tolerance = 1e-2)
-  ## both in the plain range
-  expect_identical(two(.011, 9e4)$options, plain)
+})
+
+test_that("traits between 0.01 and 1e5 are left alone however far apart (#344)", {
+  for (v in list(c(.0101, 9.9e4), c(1, 5e4), c(9e4, .02))) {
+    x <- two(v[1], v[2])
+    expect_identical(x$options, plain)
+    expect_length(x$warnings, 0L)
+  }
 })
 
 test_that("the pivots taken as zero follow a large response", {
@@ -84,36 +102,59 @@ test_that("the pivots taken as zero follow a large response", {
       expect_equal(value(one(v), o) * v^2 / (1e-12 * 10^2), 1, tolerance = 1e-2)
     expect_length(value(one(v), 'conv_crit'), 0L)
   }
-  ## a single large trait among others is enough
-  expect_equal(value(two(5e6, 12), 'tol') * 5e6^2 / (1e-12 * 10^2), 1, tolerance = 1e-2)
+  ## one trait over 1e5 is enough
+  expect_equal(value(two(5e6, 6e4), 'tol') * 5e6^2 / (1e-12 * 10^2), 1, tolerance = 1e-2)
 })
 
-## A factor over 1e7 between the variances is beyond what any option was found to
-## cover: the fit is that of BLUPF90+'s own limits, and each trait outside the plain
-## range is named with a factor of its own.
+## Beyond a factor of 100 the options were found to do harm where a variance is 0: the
+## fit is that of BLUPF90+'s own limits, and each trait is named that is to be rescaled.
 factors <- function(msg) {
   m <- regmatches(msg, gregexpr("multiply ('[^']+'|the response|trait [0-9]+) by [0-9.e+-]+", msg))[[1]]
   stats::setNames(as.numeric(sub('^.* by ', '', sub('[.]$', '', sub(', *$', '', m)))), sub('^multiply (.*) by .*$', '\\1', m))
 }
 
-test_that("traits whose variances differ by more than 1e7 are fitted as they were, and warned of (#344)", {
-  for (v in list(c(7.2e-4, 2.2e5), c(1e-3, 9e4), c(2.2e5, 7.2e-4), c(4e8, 1e-3), c(1e-9, .02), c(1e-6, 12))) {
+test_that("traits more than 100 times apart, one out of the range, are fitted as they were and warned of (#344)", {
+  cases <- list(list(c(7.2e-4, 2.2e5), c("'a'" = 100, "'b'" = .001)), list(c(2.2e5, 7.2e-4), c("'a'" = .001, "'b'" = 100)),
+                ## the second is in the plain range, but 9000 times the first rescaled
+                list(c(2e-3, 9e4), c("'a'" = 10, "'b'" = .01)), list(c(1.5e-6, 12), c("'a'" = 1000, "'b'" = .1)),
+                list(c(30, 9e5), c("'a'" = .1, "'b'" = .001)),
+                ## the second needs no factor
+                list(c(9e-3, .95), c("'a'" = 10)), list(c(1.05e5, 9), c("'a'" = .001)),
+                ## just over the factor
+                list(c(9e6, 8.8e4), c("'a'" = .001, "'b'" = .01)))
+  for (z in cases) {
+    v <- z[[1]]
     x <- two(v[1], v[2])
-    if (max(v) / min(v) <= 1e7) next
     expect_identical(x$options, plain)
     expect_length(x$warnings, 1L)
-    off <- which(v < 1e-2 | v > 1e5)
     by <- factors(x$warnings)
-    expect_identical(names(by), c("'a'", "'b'")[off])
-    ## following the warning leaves every trait in the plain range
-    w <- v; w[off] <- v[off] * by^2
-    expect_true(all(w >= 1e-2 & w <= 1e5))
+    expect_equal(by, z[[2]])
+    ## as the warning says
+    k <- c("'a'" = 1, "'b'" = 1); k[names(by)] <- by
+    w <- v * k^2
+    expect_true(all(w >= .1 & w <= 10))
     y <- two(w[1], w[2])
     expect_identical(y$options, plain)
     expect_length(y$warnings, 0L)
   }
+  ## it does not say that the factor alone is the trouble
+  expect_match(two(7.2e-4, 2.2e5)$warnings, fixed = TRUE,
+               "relied on for a trait with a variance outside 0.01 to 1e+05 beside one with a variance more than 100 times larger or smaller: the fit")
   expect_match(two(7.2e-4, 2.2e5)$warnings, "The variance of 'a' is 0.00072: multiply 'a' by 100. The variance of 'b' is 220000: multiply 'b' by 0.001, and",
                fixed = TRUE)
+})
+
+test_that("the factors of the warning bring any traits together, into the plain range (#344)", {
+  for (lo in 10^seq(-11, 6, .37)) for (r in c(101, 3e3, 2.7e5, 8e8)) {
+    v <- c(a = lo, b = lo * r)
+    if (min(v) >= 1e-2 && max(v) <= 1e5) next
+    msg <- NULL
+    withCallingHandlers(warn_response_scale(v, 'ai'), breedR_response_scale = function(w) {
+      msg <<- conditionMessage(w); invokeRestart('muffleWarning') })
+    k <- c("'a'" = 1, "'b'" = 1); by <- factors(msg); k[names(by)] <- by
+    expect_true(all(v * k^2 > .0999 & v * k^2 < 10.01))
+    expect_false(any(by == 1))
+  }
 })
 
 test_that("EM-REML passes the pivots' limits for a large trait whatever the small one is (#344)", {
@@ -161,7 +202,7 @@ test_that("beyond the range where that was found to be enough, remlf90() warns a
   expect_length(x$warnings, 1L)
   expect_match(x$warnings, 'variance of the response is 4e+08: multiply the response by 1e-04', fixed = TRUE)
   expect_match(one(4e-10)$warnings, 'multiply the response by 1e+05', fixed = TRUE)
-  expect_match(two(12, 4e8)$warnings, "variance of 'b' is 4e+08: multiply 'b' by 1e-04", fixed = TRUE)
+  expect_match(two(4e7, 4e8)$warnings, "outside 1e-07 to 1e+07: the fit can be wrong and look like any other. The variance of 'a' is 4e+07: multiply 'a' by 1e-04. The variance of 'b' is 4e+08: multiply 'b' by 1e-04, and", fixed = TRUE)
   ## EM-REML gives the variances of a small response
   expect_length(one(4e-10, method = 'em')$warnings, 0L)
   ## the response multiplied by the factor is in the plain range
@@ -247,41 +288,39 @@ test_that("remlf90_from_renum() does the same, from the data file of RENUMF90", 
   expect_identical(x$options, plain)
   expect_length(x$warnings, 1L)
   expect_match(x$warnings, 'multiply trait 1 by 100. The variance of trait 2', fixed = TRUE)
-  expect_equal(value(run(12, 5e6), 'tol') * 5e6^2 / 1e-10, 1, tolerance = 1e-2)
+  expect_equal(value(run(6e4, 5e6), 'tol') * 5e6^2 / 1e-10, 1, tolerance = 1e-2)
   expect_match(run(12, 4e8)$warnings, 'variance of trait 2 is 4e+08: multiply trait 2 by 1e-04', fixed = TRUE)
   expect_identical(run(1e-4, 1e-5, progsf90.options = c('conv_crit 1d-9', 'tol 1d-9', 'set_eig 1d-9'))$options,
                    c(plain, 'conv_crit 1d-9', 'tol 1d-9', 'set_eig 1d-9'))
   ## the warning after the fit, once, and not beside the one before it
-  out <- reml_print(list(G2(3e-5, 3e3), G2(7e-5, 6e3)))
-  x <- run(9e-4, 8e3, out = out)
+  out <- reml_print(list(G2(6e-4, 3e4), G2(1.4e-3, 6e4)))
+  x <- run(.02, 9e4, out = out)
+  expect_identical(x$options, plain)
   expect_length(x$warnings, 1L)
   expect_match(x$warnings, far, fixed = TRUE)
-  expect_identical(factors(x$warnings), c('trait 1' = 100, 'trait 2' = .01))
+  expect_identical(factors(x$warnings), c('trait 1' = 10, 'trait 2' = .01))
   expect_length(run(7.2e-4, 2.2e5, out = out)$warnings, 1L)
-  expect_length(run(1e-3, 9e3, out = out, method = 'em')$warnings, 0L)
+  expect_length(run(.02, 9e4, out = out, method = 'em')$warnings, 0L)
   ## an output without readable variances
-  expect_length(run(1e-3, 9e3, out = c(' Residual variance(s)', '  NaN  NaN', '  NaN  NaN'))$warnings, 0L)
+  expect_length(run(.02, 9e4, out = c(' Residual variance(s)', '  NaN  NaN', '  NaN  NaN'))$warnings, 0L)
 })
 
 test_that("components further apart than the variances of the traits are warned of after the fit (#344)", {
   ## 90 % of the variance of 'a' is explained by the fixed effects
-  w <- fit_warnings(list(reml_print(list(G2(3e-5, 3e3), G2(7e-5, 6e3)))), c(9e-4, 8e3))
+  w <- fit_warnings(list(reml_print(list(G2(6e-4, 3e4), G2(1.4e-3, 6e4)))), c(.02, 9e4))
   expect_length(w, 1L)
   expect_match(w, far, fixed = TRUE)
-  expect_match(w, "The variance of 'a' is 9e-04: multiply 'a' by 100. The variance of 'b' is 8000: multiply 'b' by 0.01, and fit the model again.",
+  expect_match(w, "The variance of 'a' is 0.02: multiply 'a' by 10. The variance of 'b' is 90000: multiply 'b' by 0.01, and fit the model again.",
                fixed = TRUE)
   ## the largest component can be of another term than the residual, and the order of the traits does not matter
-  expect_length(fit_warnings(list(reml_print(list(G2(9e3, 1e-5), G2(1e2, 1e-4)))), c(9e3, 1e-3)), 1L)
-  ## both traits between 0.01 and 1e5: they are the ones named
-  w <- fit_warnings(list(reml_print(list(G2(4e-4, 3e4), G2(1e-3, 6e4)))), c(.02, 9e4))
-  expect_identical(factors(w), c("'a'" = 10, "'b'" = .01))
+  expect_length(fit_warnings(list(reml_print(list(G2(9e4, 2e-4), G2(1e3, 2e-3)))), c(9e4, .02)), 1L)
   ## a residual variance of 0
-  expect_length(fit_warnings(list(reml_print(list(G2(3e-9, .9), G2(0, 2.1)))), c(1e-6, 3)), 1L)
+  expect_length(fit_warnings(list(reml_print(list(G2(3e-5, 9e3), G2(0, 2.1e4)))), c(.02, 3e4)), 1L)
   ## the largest component 2.1e7 and 1.9e7 times the smallest residual variance
-  expect_length(fit_warnings(list(reml_print(list(G2(3e-5, 3e3), G2(2.86e-4, 6e3)))), c(1e-3, 9e3)), 1L)
-  expect_length(fit_warnings(list(reml_print(list(G2(3e-5, 3e3), G2(3.16e-4, 6e3)))), c(1e-3, 9e3)), 0L)
+  expect_length(fit_warnings(list(reml_print(list(G2(6e-4, 3e4), G2(2.86e-3, 6e4)))), c(.02, 9e4)), 1L)
+  expect_length(fit_warnings(list(reml_print(list(G2(6e-4, 3e4), G2(3.16e-3, 6e4)))), c(.02, 9e4)), 0L)
   ## a small variance of another term does no harm
-  expect_length(fit_warnings(list(reml_print(list(G2(1e-9, 3e3), G2(7e-4, 6e3)))), c(1e-3, 9e3)), 0L)
+  expect_length(fit_warnings(list(reml_print(list(G2(2e-8, 3e4), G2(1.4e-2, 6e4)))), c(.02, 9e4)), 0L)
 })
 
 test_that("the warning after the fit is not given where the units are not the cause, or are named already (#344)", {
@@ -292,21 +331,26 @@ test_that("the warning after the fit is not given where the units are not the ca
     for (x in list(void, near)) expect_length(fit_warnings(x, v), 0L)
   ## the trait whose residual variance goes to 0 has the largest component too
   expect_length(fit_warnings(list(reml_print(list(G2(8, 9e3), G2(3, 1e-6)))), c(10, 9e3)), 0L)
+  ## the two components are of different traits, which rescaling can bring together from
+  ## a factor of 100 on; the trait that needs no factor is not named
+  expect_length(fit_warnings(list(reml_print(list(G2(.4, 20), G2(1e-6, 60)))), c(1, 90)), 0L)
+  w <- fit_warnings(list(reml_print(list(G2(.4, 20), G2(1e-6, 60)))), c(1, 110))
+  expect_identical(factors(w), c("'b'" = .1))
   ## warned before the fit
   w <- fit_warnings(list(reml_print(list(G2(3e-5, 1e5), G2(7e-5, 1e5)))), c(7.2e-4, 2.2e5))
   expect_length(w, 1L)
-  expect_match(w, 'traits whose variances differ', fixed = TRUE)
+  expect_match(w, 'a trait with a variance outside', fixed = TRUE)
   ## EM-REML
-  expect_length(fit_warnings(list(reml_print(list(G2(3e-5, 3e3), G2(7e-5, 6e3)), ai = FALSE)), c(1e-3, 9e3), method = 'em'), 0L)
+  expect_length(fit_warnings(list(reml_print(list(G2(6e-4, 3e4), G2(1.4e-3, 6e4)), ai = FALSE)), c(.02, 9e4), method = 'em'), 0L)
 })
 
 test_that("an AR grid warns once, of the fit it returns (#344)", {
   grid <- quote(remlf90(cbind(a, b) ~ 1, data = d, spatial = list(model = 'AR', coordinates = d[, c('r', 'c')],
                                                                     rho = rbind(c(.3, .3), c(.8, .8), c(.5, .5)))))
-  ok <- list(G2(2e-4, 3e3), G2(7e-4, 6e3)); wide <- list(G2(3e-5, 3e3), G2(7e-5, 6e3))
-  expect_length(fit_warnings(list(reml_print(wide, 50), reml_print(wide, 40), reml_print(wide, 60)), c(1e-3, 9e3), call = grid), 1L)
+  ok <- list(G2(4e-3, 3e4), G2(1.4e-2, 6e4)); wide <- list(G2(6e-4, 3e4), G2(1.4e-3, 6e4))
+  expect_length(fit_warnings(list(reml_print(wide, 50), reml_print(wide, 40), reml_print(wide, 60)), c(.02, 9e4), call = grid), 1L)
   ## of a fit that is not returned nothing is said
-  expect_length(fit_warnings(list(reml_print(wide, 50), reml_print(ok, 40), reml_print(wide, 60)), c(1e-3, 9e3), call = grid), 0L)
+  expect_length(fit_warnings(list(reml_print(wide, 50), reml_print(ok, 40), reml_print(wide, 60)), c(.02, 9e4), call = grid), 0L)
 })
 
 ## remlf90_from_renum() runs on files that breedR did not always write. `lines` is
@@ -361,6 +405,12 @@ test_that("remlf90_from_renum() reads the variance from the forms that RENUMF90 
   x <- renum_run(paste(records(1e-4), latin1))
   small(x)
   expect_identical(x$warnings, character(0))
+})
+
+test_that("an option in the parameter file of RENUMF90 is the user's (#344)", {
+  x <- renum_run(records(1e-4), opts = 'OPTION conv_crit 1e-10')
+  expect_identical(grep('^conv_crit', x$options, value = TRUE), 'conv_crit 1e-10')
+  expect_length(value(x, 'tol'), 1L)
 })
 
 test_that("remlf90_from_renum() passes no option and gives no warning where it finds no variance", {
