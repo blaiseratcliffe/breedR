@@ -159,12 +159,33 @@ expect_same_fit <- function(f, one, k) {
 
 test_that("a large trait does not end the run while a smaller one still moves (#344)", {
   one <- fit_site(site_traits(c(10, 10), .8, 10))
-  for (v in list(c(100, 9e6), c(1, 9e6))) {
+  for (v in list(c(100, 9e6), c(1, 1e6))) {
     expect_warning(f <- fit_site(site_traits(v, .8, 10)), NA)
     expect_same_fit(f, one, sqrt(v / 10))
   }
   ## it has converged also where its last round is the one of the limit
   expect_warning(fit_site(site_traits(v, .8, 10), progsf90.options = paste('maxrounds', f$reml$rounds)), NA)
+})
+
+test_that("a fit on a bound does not run to the limit of rounds for a small trait (#344)", {
+  ## the groups have the same effects on both traits: their correlation goes to 1
+  set.seed(7)
+  g <- gl(12, 12); u <- rnorm(12)
+  y <- sqrt(3) * cbind(u, u)[g, ] + matrix(rnorm(288), 144) %*% chol(matrix(c(7, 2, 2, 7), 2))
+  y <- sweep(y, 2, apply(y, 2, sd), '/')
+  run <- function(v) {
+    w <- character(0)
+    f <- withCallingHandlers(suppressMessages(
+      remlf90(cbind(a, b) ~ 1, random = ~ g, progsf90.options = 'maxrounds 1000',
+              data = data.frame(g, a = y[, 1] * sqrt(v[1]), b = y[, 2] * sqrt(v[2])))),
+      warning = function(e) { w <<- c(w, class(e)[1]); invokeRestart('muffleWarning') })
+    expect_identical(w, 'breedR_fit_near_bound')
+    expect_lt(f$reml$rounds, 1000)
+    lapply(f$var[, 1], function(x) unname(x) / sqrt(outer(v, v)))
+  }
+  one <- run(c(10, 10))
+  expect_gt(stats::cov2cor(one$g)[1, 2], .999)
+  expect_equal(run(c(1e-3, 1)), one, tolerance = 1e-3)
 })
 
 test_that("variance components too far apart are warned of after the fit (#344)", {
@@ -173,7 +194,7 @@ test_that("variance components too far apart are warned of after the fit (#344)"
   w <- scale_warnings(fit_site(d, progsf90.options = 'maxrounds 100'))
   expect_length(w, 1L)
   ## 10 and 100 are as good for a variance of 1e-3
-  expect_match(w, "largest variance component is more than 5e\\+07 times.*multiply 'a' by 100?\\. .*multiply 'b' by 0.01, and fit")
+  expect_match(w, "largest variance component is more than 2e\\+07 times.*multiply 'a' by 100?\\. .*multiply 'b' by 0.01, and fit")
   ## as the warning says
   by <- c(as.numeric(sub("^.*multiply 'a' by ([0-9]+).*$", '\\1', w)), .01)
   expect_warning(f <- fit_site(transform(d, a = a * by[1], b = b * by[2])), NA)
@@ -191,7 +212,7 @@ test_that("a residual variance that goes to 0 is not blamed on the units of trai
   f <- NULL
   expect_length(scale_warnings(f <- fit_site(d, progsf90.options = 'maxrounds 100')), 0L)
   est <- lapply(reml_final_variances(f$reml$output), diag)
-  expect_gt(max(unlist(est)), 5e7 * est[[2]][1])
+  expect_gt(max(unlist(est)), 2e7 * est[[2]][1])
 })
 
 test_that("remlf90_from_renum() warns of variance components too far apart too (#344)", {
@@ -209,6 +230,6 @@ test_that("remlf90_from_renum() warns of variance components too far apart too (
   }
   w <- run(c(1e-2, 30))
   expect_length(w, 1L)
-  expect_match(w, "largest variance component is more than 5e\\+07 times.*multiply trait 1 by 100\\. .*multiply trait 2 by 0.01, and fit")
+  expect_match(w, "largest variance component is more than 2e\\+07 times.*multiply trait 1 by 100\\. .*multiply trait 2 by 0.01, and fit")
   expect_length(run(c(1, 1)), 0L)
 })

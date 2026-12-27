@@ -1,37 +1,15 @@
 * `remlf90()` and `remlf90_from_renum()` now scale the limits of BLUPF90+ to a
-response in small or large units, such as a yield in kg/ha. BLUPF90+ ends a run,
-and takes a number as 0, by fixed limits, and could return wrong variances or
-standard errors with no warning. When a trait has a variance below 0.01 or over 1e5,
-breedR now passes `conv_crit`, `tol` and `set_eig` (EM-REML: `tol` and `set_eig`,
-over 1e5 only), unless you give them. It warns, and gives what to multiply each
-trait by, for a variance over 1e7 and, under AI-REML, for one below 1e-7, for traits
-whose variances differ by a factor of more than 1e7 and, after the fit, for several
-traits with a variance component more than 5e7 times the smallest residual variance.
-A fit can still be wrong with no warning: of one trait, with variance components
-thousands of times smaller than its variance; of several, with variances a factor of
-1000 or more apart. `postgsf90()` leaves `tol` and `set_eig` out of what it
+response in small or large units, such as a yield in kg/ha. These limits are fixed
+numbers, and could give wrong variances or standard errors with no warning. When a
+trait has a variance below 0.01 or over 1e5, breedR now passes `conv_crit`, `tol` and
+`set_eig` (EM-REML: `tol` and `set_eig`, over 1e5 only), unless you give them. It
+warns, and gives what to multiply each trait by, for a variance over 1e7 and, under
+AI-REML, for one below 1e-7, for traits whose variances differ by a factor of more
+than 1e7 and, after the fit, for several traits with a variance component more than
+2e7 times the smallest residual variance. Some fits can still be wrong with no
+warning: see `?remlf90`. `postgsf90()` leaves `tol` and `set_eig` out of what it
 passes to postGSf90, which refuses them; it failed for a fit given either. Refit such
 models (#344)
-
-trait by, for a variance over 1e7 and, under AI-REML, below 1e-7 or for traits
-whose variances differ by a factor of more than 1e7. Variance components thousands
-of times smaller than the variance of the response can still be wrong with no
-warning. `postgsf90()` leaves `tol` and `set_eig` out of what it passes to
-postGSf90, which refuses them; it failed for a fit given either. Refit such models
-(#344)
-
-and takes a number as 0, by fixed limits. With a variance of the response below
-about 0.001 or over about 1e6 a fit could end after a few rounds, or keep the
-starting value of a variance, or have wrong standard errors, with no warning, and
-an AR grid could choose another `rho`. For a variance below 0.01 or over 1e5
-breedR now passes the options `conv_crit`, `tol` and `set_eig`, unless you give
-them, which gave the right fit for variances from 1e-7 to 1e7 in the models tried.
-Below 1e-7 (AI-REML) or over 1e7 it warns, and gives the factor to multiply the
-response by. A fit whose variance components are thousands of times smaller than
-the variance of the response can still be wrong with no warning. `postgsf90()` leaves
-`tol` and `set_eig` out of what it passes to postGSf90, which refuses them; it failed
-for a fit given either. Refit such models (#344)
-
 * `summary()` of a `metagene` object with missing phenotypes or breeding values now
 gives the statistics of the values that are there, each under its own name, and a table
 with a missing value has their number in a column `NA's`. The statistics were taken by

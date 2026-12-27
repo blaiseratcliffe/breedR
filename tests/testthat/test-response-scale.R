@@ -7,7 +7,9 @@ context("Response of small or large scale (#344)")
 ## when the squared steps of the random effects' variances, summed over the traits, are
 ## below conv_crit times their squares. A pivot of the AI matrix, of the order of
 ## 1/variance^2, is 0 below tol = 1e-12. The expected values are those rules written
-## out for each variance, not the code's own. No program is run.
+## out for each variance, not the code's own; the steps may be 100 times those, or a
+## fit on a bound would not end. They are compared as ratios to 1: expect_equal() takes
+## the difference itself for an expected value below the tolerance. No program is run.
 
 ## 40 responses with a mean of 50 and a variance of exactly v
 resp <- function(v) { z <- as.vector(scale(sin(1:40))); 50 * sqrt(v) + z * sqrt(v) }
@@ -46,7 +48,7 @@ test_that("the step that ends an AI-REML run follows a small response", {
   for (v in c(1e-6, 1e-4, 5e-3)) {
     crit <- value(one(v), 'conv_crit')
     expect_length(crit, 1L)
-    expect_equal(sqrt(crit) / v, 1e-7, tolerance = 1e-2)
+    expect_equal(sqrt(crit) / (1e-5 * v), 1, tolerance = 1e-2)
   }
 })
 
@@ -58,16 +60,20 @@ pair_tol <- function(v, w) 1e-12 * min(1, v / 10, w / 10) * min(1, (10 / max(v, 
 test_that("with several traits the limits meet the demands of the smallest and the largest (#344)", {
   for (v in list(c(1e-6, 1e-4), c(1e-4, 12), c(12, 1e-4), c(1.1e-5, .02), c(1e-3, 9e3), c(12, 5e6), c(100, 9e6), c(9e6, 100))) {
     x <- two(v[1], v[2])
-    ## a step of 1e-6 of the smallest variance beside the largest, squared, or a step
-    ## of 1e-7 of it, whichever is the stricter
-    expect_equal(sqrt(value(x, 'conv_crit')) / min(1e-6 * min(v) / max(v), 1e-7 * min(v)), 1, tolerance = 1e-2)
+    ## a step of 1e-4 of the smallest variance beside the largest, squared, or a step
+    ## of 1e-5 of it, whichever is the stricter
+    expect_equal(sqrt(value(x, 'conv_crit')) / min(1e-4 * min(v) / max(v), 1e-5 * min(v)), 1, tolerance = 1e-2)
     for (o in c('tol', 'set_eig')) expect_equal(value(x, o) / pair_tol(v[1], v[2]), 1, tolerance = 1e-2)
     expect_length(x$warnings, 0L)
   }
-  ## two large traits alike need no more than a single one: BLUPF90+'s own conv_crit
-  x <- two(5e6, 5e6)
-  expect_length(value(x, 'conv_crit'), 0L)
-  expect_equal(value(x, 'tol') / pair_tol(5e6, 5e6), 1, tolerance = 1e-2)
+  ## large traits less than 100 times apart need no more than a single one: BLUPF90+'s
+  ## own conv_crit
+  for (v in list(c(5e6, 5e6), c(5.8e4, 1.4e5), c(2e5, 9e6))) {
+    x <- two(v[1], v[2])
+    expect_length(value(x, 'conv_crit'), 0L)
+    expect_equal(value(x, 'tol') / pair_tol(v[1], v[2]), 1, tolerance = 1e-2)
+  }
+  expect_equal(value(two(5e4, 9e6), 'conv_crit') / (1e-4 * 5e4 / 9e6)^2, 1, tolerance = 1e-2)
   ## both in the plain range
   expect_identical(two(.011, 9e4)$options, plain)
 })
@@ -75,11 +81,11 @@ test_that("with several traits the limits meet the demands of the smallest and t
 test_that("the pivots taken as zero follow a large response", {
   for (v in c(2e5, 5e6)) {
     for (o in c('tol', 'set_eig'))
-      expect_equal(value(one(v), o) * v^2, 1e-12 * 10^2, tolerance = 1e-2)
+      expect_equal(value(one(v), o) * v^2 / (1e-12 * 10^2), 1, tolerance = 1e-2)
     expect_length(value(one(v), 'conv_crit'), 0L)
   }
   ## a single large trait among others is enough
-  expect_equal(value(two(5e6, 12), 'tol') * 5e6^2, 1e-12 * 10^2, tolerance = 1e-2)
+  expect_equal(value(two(5e6, 12), 'tol') * 5e6^2 / (1e-12 * 10^2), 1, tolerance = 1e-2)
 })
 
 ## A factor over 1e7 between the variances is beyond what any option was found to
@@ -133,7 +139,7 @@ test_that("EM-REML gets the limits of the pivots only, and only for a large resp
   em <- c(plain, 'EM-REML')
   expect_identical(one(1e-5, method = 'em')$options, em)
   expect_identical(one(5e6, method = 'em')$options[1:3], em)
-  expect_equal(value(one(5e6, method = 'em'), 'tol') * 5e6^2, 1e-10, tolerance = 1e-2)
+  expect_equal(value(one(5e6, method = 'em'), 'tol') * 5e6^2 / 1e-10, 1, tolerance = 1e-2)
 })
 
 test_that("an option the user gives is the user's", {
@@ -146,7 +152,7 @@ test_that("responses equal to the user's code for missing do not count", {
   y <- resp(1e-4); y[c(3, 17)] <- -99
   x <- options_of(y ~ 1, random = ~ g, data = data.frame(y, g = gl(8, 5)),
                   progsf90.options = 'missing -99')
-  expect_equal(sqrt(value(x, 'conv_crit')) / 1e-4, 1e-7, tolerance = .1)
+  expect_equal(sqrt(value(x, 'conv_crit')) / (1e-5 * 1e-4), 1, tolerance = .1)
 })
 
 test_that("beyond the range where that was found to be enough, remlf90() warns and names the factor", {
@@ -207,7 +213,7 @@ fit_warnings <- function(prints, v, ..., call = quote(remlf90(cbind(a, b) ~ 1, r
   msgs
 }
 G2 <- function(x, y, r = 0) matrix(c(x, r * sqrt(x * y), r * sqrt(x * y), y), 2)
-far <- 'a fit whose largest variance component is more than 5e+07 times its smallest residual variance'
+far <- 'a fit whose largest variance component is more than 2e+07 times its smallest residual variance'
 
 test_that("remlf90_from_renum() does the same, from the data file of RENUMF90", {
   ## renf90.par as RENUMF90 1.169 writes it, for two traits, a mean and a random term
@@ -236,12 +242,12 @@ test_that("remlf90_from_renum() does the same, from the data file of RENUMF90", 
   }
   expect_identical(run(12, 3)$options, plain)
   x <- run(1e-4, 1e-5)
-  expect_equal(sqrt(value(x, 'conv_crit')) / 1e-5, 1e-7, tolerance = .1)
+  expect_equal(sqrt(value(x, 'conv_crit')) / (1e-5 * 1e-5), 1, tolerance = .1)
   x <- run(7.2e-4, 2.2e5)
   expect_identical(x$options, plain)
   expect_length(x$warnings, 1L)
   expect_match(x$warnings, 'multiply trait 1 by 100. The variance of trait 2', fixed = TRUE)
-  expect_equal(value(run(12, 5e6), 'tol') * 5e6^2, 1e-10, tolerance = 1e-2)
+  expect_equal(value(run(12, 5e6), 'tol') * 5e6^2 / 1e-10, 1, tolerance = 1e-2)
   expect_match(run(12, 4e8)$warnings, 'variance of trait 2 is 4e+08: multiply trait 2 by 1e-04', fixed = TRUE)
   expect_identical(run(1e-4, 1e-5, progsf90.options = c('conv_crit 1d-9', 'tol 1d-9', 'set_eig 1d-9'))$options,
                    c(plain, 'conv_crit 1d-9', 'tol 1d-9', 'set_eig 1d-9'))
@@ -271,8 +277,9 @@ test_that("components further apart than the variances of the traits are warned 
   expect_identical(factors(w), c("'a'" = 10, "'b'" = .01))
   ## a residual variance of 0
   expect_length(fit_warnings(list(reml_print(list(G2(3e-9, .9), G2(0, 2.1)))), c(1e-6, 3)), 1L)
-  ## the largest component 4e7 times the smallest residual variance
-  expect_length(fit_warnings(list(reml_print(list(G2(3e-5, 3e3), G2(1.5e-4, 6e3)))), c(1e-3, 9e3)), 0L)
+  ## the largest component 2.1e7 and 1.9e7 times the smallest residual variance
+  expect_length(fit_warnings(list(reml_print(list(G2(3e-5, 3e3), G2(2.86e-4, 6e3)))), c(1e-3, 9e3)), 1L)
+  expect_length(fit_warnings(list(reml_print(list(G2(3e-5, 3e3), G2(3.16e-4, 6e3)))), c(1e-3, 9e3)), 0L)
   ## a small variance of another term does no harm
   expect_length(fit_warnings(list(reml_print(list(G2(1e-9, 3e3), G2(7e-4, 6e3)))), c(1e-3, 9e3)), 0L)
 })
@@ -343,7 +350,7 @@ as_on_main <- function(x, opts = character(0)) {
 latin1 <- rawToChar(as.raw(c(0x63, 0x61, 0x66, 0xe9)))   # cafe, with an accent
 
 test_that("remlf90_from_renum() reads the variance from the forms that RENUMF90 writes", {
-  small <- function(x) expect_equal(sqrt(value(x, 'conv_crit')) / 1e-4, 1e-7, tolerance = .1)
+  small <- function(x) expect_equal(sqrt(value(x, 'conv_crit')) / (1e-5 * 1e-4), 1, tolerance = .1)
   for (text in list(function(x) paste0(format(x, digits = 12), ','),
                     function(x) sub('e', 'D', sprintf('%.12e', x)),
                     function(x) sub('e', 'd', sprintf('%.12e,', x))))
@@ -414,5 +421,5 @@ test_that("a run that ended by the step of its variances is not one that stopped
 
 test_that("remlf90_from_renum() takes the variance from the data file the parameter file names (#344)", {
   x <- renum_run(records(1e-4), datafile = 'other.dat')
-  expect_equal(sqrt(value(x, 'conv_crit')) / 1e-4, 1e-7, tolerance = .1)
+  expect_equal(sqrt(value(x, 'conv_crit')) / (1e-5 * 1e-4), 1, tolerance = .1)
 })

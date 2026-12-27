@@ -397,7 +397,7 @@
 #'   for a variance over 1e7 and, under AI-REML, for one below 1e-7 or for traits
 #'   whose variances differ by a factor of more than 1e7. It also warns after an
 #'   AI-REML fit of several traits whose largest variance component is more than
-#'   5e7 times the smallest residual variance, as when the fixed effects explain
+#'   2e7 times the smallest residual variance, as when the fixed effects explain
 #'   most of the variance of a small trait. The warnings give what to multiply
 #'   each trait by.
 #'
