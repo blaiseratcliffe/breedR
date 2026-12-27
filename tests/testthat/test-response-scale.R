@@ -216,6 +216,10 @@ test_that("beyond the range where that was found to be enough, remlf90() warns a
   expect_match(two(4e7, 4e8)$warnings, "outside 1e-07 to 1e+07: the fit can be wrong and look like any other. The variance of 'a' is 4e+07: multiply 'a' by 0.001. The variance of 'b' is 4e+08: multiply 'b' by 1e-04, and", fixed = TRUE)
   ## EM-REML gives the variances of a small response
   expect_length(one(4e-10, method = 'em')$warnings, 0L)
+  ## and of a trait of 0.5 beside a large one: only the large one is named
+  x <- two(4e7, .5, method = 'em')
+  expect_length(x$warnings, 1L)
+  expect_identical(factors(x$warnings), c("'a'" = .001))
   ## the response multiplied by the factor is in the plain range
   expect_identical(one(4e8 * 1e-4^2)$options, plain)
 })

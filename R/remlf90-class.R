@@ -407,7 +407,8 @@
 #'   variances between 0.01 and 1e5 differ by a factor of 1000 or more. Two traits
 #'   with variances of about 0.01 to 1 can be fitted wrong when the AI-REML run ends
 #'   near a bound, with the warning of the bound only. Refit them with variances of 3
-#'   to 300 and compare.
+#'   to 300, and put the variances of the two fits on one scale. If these differ, use
+#'   the refit; the -2logL of fits in different units cannot be compared.
 #'
 #'   A covariate in small units beside a response of large variance can be dropped
 #'   (a coefficient of 0) without a warning. Rescaling the covariate avoids it. }
