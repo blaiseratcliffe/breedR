@@ -1,13 +1,13 @@
 * `breedR.sample.phenotype()` can now simulate a competition model without a spatial
 effect. The size of the grid of trees is given in the genetic component, as
-`grid.size = c(rows, columns)`, and the positions are returned with the data. Such a
-call stopped with "Please specify sample size (argument N)" without `N`, and with "object
-'coord' not found" (or "object 'ord' not found") with it, unless the workspace had objects
-of both names, which were then used. Beside a spatial `grid.size`, that of the genetic
-component is not used; it was refused as an unknown element. A spatial component without a
-`grid.size` of its own now takes the genetic one; it stopped with "subscript out of bounds"
-(AR) or "incorrect number of dimensions" (splines). Without a `grid.size` in either
-component a competition model now stops and asks for one (#192)
+`grid.size = c(rows, columns)`, and the positions are returned with the data. Without a
+spatial component such a model stopped with "Please specify sample size (argument N)" if
+`N` was left out, and with "object 'coord' not found" (or "object 'ord' not found") if it
+was given, unless the workspace had objects of both names, which were then used. If the
+spatial component has a `grid.size`, that one is used. If it has none, it now takes the
+genetic one; it stopped with "subscript out of bounds" (AR) or "incorrect number of
+dimensions" (splines). Without a `grid.size` in either component a competition model now
+stops and asks for one (#192)
 * `breedR.sample.phenotype()` now simulates a competition model without a permanent
 environmental competition effect (`pec`) when `pec` is left out or is `FALSE`. With a
 spatial component it stopped with "non-numeric argument to mathematical function"
