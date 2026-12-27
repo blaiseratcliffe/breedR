@@ -5,7 +5,8 @@ variance over 1e5 breedR now passes `tol` and `set_eig`, and under AI-REML for o
 below 0.01 also `conv_crit`, unless you give them. Where it cannot, it warns and gives
 what to multiply each trait by: for a variance over 1e7 and, under AI-REML, for one
 below 1e-7 or for a trait outside 0.01 to 1e5 beside one more than 100 times larger or
-smaller. It also warns after an AI-REML fit of several traits with a variance
+smaller. It also warns after an AI-REML fit of several traits that ended near a bound
+or at its limit of rounds, with a trait of variance below 0.01, or that has a variance
 component more than 2e7 times the smallest residual variance. Some fits can still be
 wrong with no warning: see `?remlf90`. `postgsf90()` leaves `tol` and `set_eig` out of
 what it passes to postGSf90, which refuses them; it failed for a fit given either.

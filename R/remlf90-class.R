@@ -396,10 +396,11 @@
 #'   It passes none of them, and warns, for a variance over 1e7 and, under AI-REML,
 #'   for one below 1e-7 or for a trait outside 0.01 to 1e5 beside one whose
 #'   variance is more than 100 times larger or smaller. It also warns after an
-#'   AI-REML fit of several traits whose largest variance component is more than
-#'   2e7 times the smallest residual variance, as when the fixed effects explain
-#'   most of the variance of a small trait. The warnings give what to multiply
-#'   each trait by.
+#'   AI-REML fit of several traits when it ended near a bound (see above) or at its
+#'   limit of rounds with a trait of variance below 0.01, and when its largest
+#'   variance component is more than 2e7 times the smallest residual variance, as
+#'   when the fixed effects explain most of the variance of a small trait. The
+#'   warnings give what to multiply each trait by.
 #'
 #'   A fit can still be wrong with no warning when the variance components of a
 #'   trait are thousands of times smaller than its variance, or when traits with
@@ -1111,7 +1112,7 @@ remlf90 <- function(fixed,
             ## the fits of the grid held their warnings of #211 and of #344
             warn_degenerate_remlf90(ans)
             if (!scale_warned)
-              warn_component_scale(ans$reml$output, response_var, method)
+              warn_fit_scale(ans$reml$output, response_var, method)
             ans$rho <- loglik.rho
             return(ans)
           }
@@ -1193,7 +1194,7 @@ remlf90 <- function(fixed,
         ## the fit returned only
         warn_degenerate_remlf90(ans)
         if (!scale_warned)
-          warn_component_scale(ans$reml$output, response_var, method)
+          warn_fit_scale(ans$reml$output, response_var, method)
 
         # Include estimation information
         ans$rho <- loglik.rho
@@ -1554,7 +1555,7 @@ remlf90 <- function(fixed,
 
       # Parse solutions
       ans <- parse_results(file.path(tmpdir, 'solutions'), effects, mf, reml.out, method, mcout)
-      if (!scale_warned) warn_component_scale(reml.out, response_var, method)
+      if (!scale_warned) warn_fit_scale(reml.out, response_var, method)
 
       ## Recorded here rather than inside parse_results(), whose signature and
       ## output existing tests pin down. The cost is that these do not survive
@@ -1643,7 +1644,7 @@ ar_rho_call <- function(mc, spatial_arg, rho) {
 # the scale of its response (#344). A void fit or one that ended near a bound
 # (#211) is muffled too: most rhos of a grid can end near one, and only the fit
 # returned is the user's, which warn_degenerate_remlf90() warns of, and
-# warn_component_scale() of components too far apart (#344).
+# warn_fit_scale() when its units can have made it wrong (#344).
 eval_rho_fit <- function(mc, envir) {
   withCallingHandlers(
     eval(mc, envir = envir),

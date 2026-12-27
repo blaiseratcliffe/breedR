@@ -226,10 +226,16 @@ test_that("a grid of AR rho values warns once", {
 
 ## The variance components can be further apart than the variances of the traits. The
 ## program is replaced by one that prints the (co)variances `est`, the residual last,
-## as BLUPF90+ 2.73 does, for two traits 'a' and 'b' of variances v.
-reml_print <- function(est, logl = 100, ai = TRUE) {
+## as BLUPF90+ 2.73 does, for two traits 'a' and 'b' of variances v. The run ends
+## `end`: with the AI matrix 'bent' in its last round, near a bound; at its 'limit' of
+## rounds; at the round of the limit, but having 'met' its criterion; or otherwise.
+reml_print <- function(est, logl = 100, ai = TRUE, end = '') {
   block <- function(x) apply(x, 1, function(r) paste0('  ', paste(sprintf('%.5E', r), collapse = '  ')))
-  c(' Number of Traits                2', paste('-2logL =', logl, ': AIC =', logl + 8), ' In round  5  convergence=  1.0E-013', '  delta convergence=  1.0E-008',
+  c(' * convergence criterion (default=1e-12):  1.0000000E-16',
+    paste(' * maximum number of iterations (default=10000):', if (end %in% c('limit', 'met')) 5 else 1000),
+    ' Number of Traits                2', paste('-2logL =', logl, ': AIC =', logl + 8),
+    if (end == 'bent') 'Corrections made:    1 , final bending proportions of AI and EM     0.990000    0.010000',
+    paste(' In round  5  convergence= ', if (end %in% c('limit', 'bent')) '1.0E-013' else '1.0E-017'), '  delta convergence=  1.0E-007',
     unlist(lapply(seq_along(est), function(i)
       c(if (i < length(est)) paste(' Genetic variance(s) for effect ', i + 1) else ' Residual variance(s)', block(est[[i]])))),
     if (ai) c(' inverse of AI matrix (Sampling Variance)', block(diag(3 * length(est))), ' Correlations from inverse of AI matrix',
@@ -255,6 +261,8 @@ fit_warnings <- function(prints, v, ..., call = quote(remlf90(cbind(a, b) ~ 1, r
 }
 G2 <- function(x, y, r = 0) matrix(c(x, r * sqrt(x * y), r * sqrt(x * y), y), 2)
 far <- 'a fit whose largest variance component is more than 2e+07 times its smallest residual variance'
+doubt <- c(bent = 'The AI-REML run ended near a bound of the parameter space (a variance at 0, or a correlation at 1 or -1), and a trait has a variance below 0.01.',
+           limit = 'The AI-REML run stopped at its limit of rounds, and a trait has a variance below 0.01.')
 
 test_that("remlf90_from_renum() does the same, from the data file of RENUMF90", {
   ## renf90.par as RENUMF90 1.169 writes it, for two traits, a mean and a random term
@@ -292,15 +300,26 @@ test_that("remlf90_from_renum() does the same, from the data file of RENUMF90", 
   expect_match(run(12, 4e8)$warnings, 'variance of trait 2 is 4e+08: multiply trait 2 by 1e-04', fixed = TRUE)
   expect_identical(run(1e-4, 1e-5, progsf90.options = c('conv_crit 1d-9', 'tol 1d-9', 'set_eig 1d-9'))$options,
                    c(plain, 'conv_crit 1d-9', 'tol 1d-9', 'set_eig 1d-9'))
-  ## the warning after the fit, once, and not beside the one before it
+  ## the warning after the fit, once
   out <- reml_print(list(G2(6e-4, 3e4), G2(1.4e-3, 6e4)))
   x <- run(.02, 9e4, out = out)
   expect_identical(x$options, plain)
   expect_length(x$warnings, 1L)
   expect_match(x$warnings, far, fixed = TRUE)
   expect_identical(factors(x$warnings), c('trait 1' = 10, 'trait 2' = .01))
-  expect_length(run(7.2e-4, 2.2e5, out = out)$warnings, 1L)
   expect_length(run(.02, 9e4, out = out, method = 'em')$warnings, 0L)
+  ## a small trait in a run that ended near a bound or at its limit
+  out <- function(end) reml_print(list(G2(3e-4, .02), G2(7e-4, .07)), end = end)
+  for (end in c('bent', 'limit')) {
+    w <- run(8e-4, .07, out = out(end))$warnings
+    expect_length(w, 1L)
+    expect_match(w, doubt[[end]], fixed = TRUE)
+    expect_identical(factors(w), c('trait 1' = 100, 'trait 2' = 10))
+    expect_length(run(8e-4, .07, out = out(end), method = 'em')$warnings, 0L)
+  }
+  expect_length(run(8e-4, .07, out = out(''))$warnings, 0L)
+  ## not beside the warning before the fit
+  expect_length(run(7.2e-4, 2.2e5, out = out('bent'))$warnings, 1L)
   ## an output without readable variances
   expect_length(run(.02, 9e4, out = c(' Residual variance(s)', '  NaN  NaN', '  NaN  NaN'))$warnings, 0L)
 })
@@ -344,6 +363,51 @@ test_that("the warning after the fit is not given where the units are not the ca
   expect_length(fit_warnings(list(reml_print(list(G2(6e-4, 3e4), G2(1.4e-3, 6e4)), ai = FALSE)), c(.02, 9e4), method = 'em'), 0L)
 })
 
+## Within a factor of 100 most fits of small traits are right, also near a bound: only
+## the end of the run tells of those that can be wrong
+test_that("a small trait is named after a fit that ended near a bound or at its limit of rounds (#344)", {
+  fit <- function(v, end, ...) fit_warnings(list(reml_print(list(G2(.3 * v[1], .3 * v[2]), G2(.7 * v[1], .7 * v[2])), end = end, ...)), v)
+  for (end in c('bent', 'limit')) {
+    ## the traits that the factors change, whatever the order
+    for (z in list(list(c(8e-4, .07), c("'a'" = 100, "'b'" = 10)), list(c(.0045, 5e-5), c("'a'" = 10, "'b'" = 100)),
+                   list(c(5e-5, 5e-5), c("'a'" = 100, "'b'" = 100)), list(c(9.9e-3, .5), c("'a'" = 10)), list(c(.5, 9.9e-3), c("'b'" = 10)))) {
+      w <- fit(z[[1]], end)
+      expect_length(w, 1L)
+      expect_match(w, doubt[[end]], fixed = TRUE)
+      expect_identical(factors(w), z[[2]])
+    }
+    ## all traits of 0.01 or more, and large ones
+    for (v in list(c(.0101, .5), c(.0101, .0101), c(12, 3), c(2e5, 9e6), c(9e6, 9e6))) expect_length(fit(v, end), 0L)
+    ## warned before the fit: too far apart, and too small
+    for (v in list(c(7.2e-4, 2.2e5), c(5e-8, 2e-6))) {
+      w <- fit(v, end)
+      expect_length(w, 1L)
+      expect_match(w, 'cannot be relied on for', fixed = TRUE)
+    }
+    ## one trait, and EM-REML
+    out <- reml_print(list(G2(3e-4, 3e-4), G2(7e-4, 7e-4)), end = end)
+    expect_warning(warn_fit_scale(out, c(a = 8e-4, b = 8e-4), 'ai'), doubt[[end]], fixed = TRUE)
+    expect_warning(warn_fit_scale(out, c(a = 8e-4), 'ai'), NA)
+    expect_warning(warn_fit_scale(out, c(a = 8e-4, b = 8e-4), 'em'), NA)
+  }
+  ## runs that ended otherwise
+  for (end in c('', 'met')) for (v in list(c(8e-4, .07), c(5e-5, 5e-5))) expect_length(fit(v, end), 0L)
+})
+
+test_that("the advice after such a fit agrees with the other warning of it (#344)", {
+  said <- function(end) {
+    w <- character(0)
+    withCallingHandlers(warn_fit_scale(reml_print(list(G2(3e-4, .02), G2(7e-4, .07)), end = end), c(a = 8e-4, b = .07), 'ai'),
+                        warning = function(e) { w <<- c(w, conditionMessage(e)); invokeRestart('muffleWarning') })
+    w
+  }
+  advice <- paste(" The units of a trait this small can be the cause, and the fit wrong. The variance of 'a' is 8e-04: multiply 'a' by 100.",
+                  "The variance of 'b' is 0.07: multiply 'b' by 10, and fit the model again")
+  expect_identical(said('limit'), paste0(doubt[['limit']], advice, '.'))
+  ## the warning of a bound says to read the matrix as on it: not before this
+  expect_identical(said('bent'), paste0(doubt[['bent']], advice, ' before you read this fit as on that bound.'))
+})
+
 test_that("an AR grid warns once, of the fit it returns (#344)", {
   grid <- quote(remlf90(cbind(a, b) ~ 1, data = d, spatial = list(model = 'AR', coordinates = d[, c('r', 'c')],
                                                                     rho = rbind(c(.3, .3), c(.8, .8), c(.5, .5)))))
@@ -351,6 +415,10 @@ test_that("an AR grid warns once, of the fit it returns (#344)", {
   expect_length(fit_warnings(list(reml_print(wide, 50), reml_print(wide, 40), reml_print(wide, 60)), c(.02, 9e4), call = grid), 1L)
   ## of a fit that is not returned nothing is said
   expect_length(fit_warnings(list(reml_print(wide, 50), reml_print(ok, 40), reml_print(wide, 60)), c(.02, 9e4), call = grid), 0L)
+  small <- list(G2(3e-4, .02), G2(7e-4, .07))
+  bent <- function(logl) reml_print(small, logl, end = 'bent')
+  expect_length(fit_warnings(list(bent(50), bent(40), bent(60)), c(8e-4, .07), call = grid), 1L)
+  expect_length(fit_warnings(list(bent(50), reml_print(small, 40), bent(60)), c(8e-4, .07), call = grid), 0L)
 })
 
 ## remlf90_from_renum() runs on files that breedR did not always write. `lines` is

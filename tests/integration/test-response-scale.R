@@ -80,7 +80,7 @@ manova <- function(d) {
   B <- 10 * crossprod(scale(m, scale = FALSE)) / 19
   list(g = (B - W) / 10, Residual = W)
 }
-fit2 <- function(d) suppressMessages(remlf90(cbind(a, b) ~ 1, random = ~ g, data = d))
+fit2 <- function(d, ...) suppressMessages(remlf90(cbind(a, b) ~ 1, random = ~ g, data = d, ...))
 ## Each (co)variance relative to the standard deviations of its two traits
 expect_manova <- function(f, d, tolerance = 2e-4) {
   ref <- manova(d)
@@ -214,8 +214,9 @@ test_that("a variance of 0 in the smaller trait is found, whatever the factor be
     d <- zero_traits(v, 1014)
     w <- scale_warnings(f <- run(d))
     expect_equal(estimates(f, d), one, tolerance = 5e-4)
-    ## the first are too far apart for the options
-    expect_length(w, 1L * (v[1] == 30))
+    ## the first are too far apart for the options; the last are small, in a fit that
+    ## ended near a bound, though it is right
+    expect_length(w, 1L * (v[1] != 2e5))
     expect_length(scale_options(f), if (v[1] == 30) 0L else if (v[1] < 1) 3L else 2L)
     if (length(w)) {
       x <- rescaled(d, w)
@@ -225,26 +226,56 @@ test_that("a variance of 0 in the smaller trait is found, whatever the factor be
   }
 })
 
-test_that("a fit on a bound ends there for two small traits (#344)", {
-  ## the groups have the same effects on both traits: their correlation goes to 1, slowly.
-  ## With a conv_crit 100 times stricter in the step the run went on to other variances
-  set.seed(7)
+## Two traits on which the groups have the same effects: their correlation goes to 1,
+## slowly
+bound_traits <- function(v, seed) {
+  set.seed(seed)
   g <- gl(12, 12); u <- rnorm(12)
   y <- sqrt(3) * cbind(u, u)[g, ] + matrix(rnorm(288), 144) %*% chol(matrix(c(7, 2, 2, 7), 2))
-  y <- sweep(y, 2, apply(y, 2, sd), '/')
-  run <- function(v) {
-    w <- character(0)
-    f <- withCallingHandlers(suppressMessages(
-      remlf90(cbind(a, b) ~ 1, random = ~ g, progsf90.options = 'maxrounds 1000',
-              data = data.frame(g, a = y[, 1] * sqrt(v[1]), b = y[, 2] * sqrt(v[2])))),
-      warning = function(e) { w <<- c(w, class(e)[1]); invokeRestart('muffleWarning') })
-    expect_identical(w, 'breedR_fit_near_bound')
-    expect_lt(f$reml$rounds, 1000)
-    lapply(f$var[, 1], function(x) unname(x) / sqrt(outer(v, v)))
-  }
-  one <- run(c(10, 10))
-  expect_gt(stats::cov2cor(one$g)[1, 2], .999)
-  expect_equal(run(c(1e-3, 1e-3)), one, tolerance = 1e-3)
+  y <- sweep(y, 2, sqrt(v) / apply(y, 2, sd), '*')
+  data.frame(g, a = y[, 1], b = y[, 2])
+}
+## The variances of a fit, relative to those of the traits, and the warnings: their
+## classes, and the text of those of the scale
+bound_fit <- function(d) {
+  w <- s <- character(0)
+  f <- withCallingHandlers(suppressMessages(
+    remlf90(cbind(a, b) ~ 1, random = ~ g, progsf90.options = 'maxrounds 1000', data = d)),
+    warning = function(e) {
+      w <<- c(w, class(e)[1])
+      if (inherits(e, 'breedR_response_scale')) s <<- c(s, conditionMessage(e))
+      invokeRestart('muffleWarning') })
+  k <- c(sd(d$a), sd(d$b))
+  list(est = lapply(f$var[, 1], function(x) unname(x) / outer(k, k)), rounds = f$reml$rounds, w = w, scale = s)
+}
+
+test_that("a fit on a bound ends there for two small traits (#344)", {
+  ## with a conv_crit 100 times stricter in the step the run went on to other variances
+  one <- bound_fit(bound_traits(c(10, 10), 7))
+  expect_identical(one$w, 'breedR_fit_near_bound')
+  expect_gt(stats::cov2cor(one$est$g)[1, 2], .999)
+  f <- bound_fit(bound_traits(c(1e-3, 1e-3), 7))
+  expect_identical(f$w, c('breedR_fit_near_bound', 'breedR_response_scale'))
+  expect_lt(f$rounds, 1000)
+  expect_equal(f$est, one$est, tolerance = 1e-3)
+})
+
+test_that("small traits are named after a fit that ended near a bound, and are fitted right once rescaled (#344)", {
+  ## BLUPF90+ 2.73 ends the fit of the small traits at a group correlation below 1
+  one <- bound_fit(bound_traits(c(10, 10), 2))
+  d <- bound_traits(c(8e-4, 5e-5), 2)
+  f <- bound_fit(d)
+  expect_length(f$scale, 1L)
+  expect_match(f$scale, "a trait has a variance below 0.01.*multiply 'a' by 100\\. .*multiply 'b' by 100, and fit")
+  x <- bound_fit(rescaled(d, f$scale))
+  expect_identical(x$w, 'breedR_fit_near_bound')
+  expect_equal(x$est, one$est, tolerance = 1e-3)
+  ## at the limit of rounds
+  w <- scale_warnings(fit2(d, progsf90.options = 'maxrounds 2'))
+  expect_length(w, 1L)
+  expect_match(w, 'stopped at its limit of rounds, and a trait has a variance below 0.01')
+  ## an ordinary fit of the same variances
+  expect_warning(fit2(two_traits(c(8e-4, 5e-5), 3)), NA)
 })
 
 test_that("variance components too far apart are warned of after the fit (#344)", {
@@ -293,4 +324,32 @@ test_that("remlf90_from_renum() warns of variance components too far apart too (
   expect_length(w, 1L)
   expect_match(w, "largest variance component is more than 2e\\+07 times.*multiply trait 1 by 10\\. .*multiply trait 2 by 0.01, and fit")
   expect_length(run(c(1, 1)), 0L)
+})
+
+test_that("remlf90_from_renum() names small traits after a fit that ended near a bound too (#344)", {
+  file <- tempfile('d', fileext = '.txt')
+  on.exit(unlink(file))
+  run <- function(d) {
+    write.table(data.frame(as.integer(d$g), format(d$a + 1, digits = 14), format(d$b + 1, digits = 14), 1), file, quote = FALSE,
+                row.names = FALSE, col.names = FALSE)
+    ## a start with a covariance of 0 would hold it there
+    v <- signif(cov(d[, c('a', 'b')]) / 2, 3)
+    rn <- suppressWarnings(suppressMessages(renumf90(datafile = file, traits = 2:3, residual_variance = v, effects = list(
+      list(pos = c(4, 4), type = 'cross', form = 'alpha'),
+      list(pos = c(1, 1), type = 'cross', form = 'alpha', random = 'diagonal', covariances = v)))))
+    w <- scale_warnings(f <- remlf90_from_renum(rn, progsf90.options = 'maxrounds 1000'))
+    k <- c(sd(d$a), sd(d$b))
+    list(est = lapply(reml_final_variances(f$output), function(x) unname(x) / outer(k, k)), w = w)
+  }
+  one <- run(bound_traits(c(10, 10), 2))
+  expect_length(one$w, 0L)
+  d <- bound_traits(c(8e-4, 5e-5), 2)
+  f <- run(d)
+  expect_length(f$w, 1L)
+  expect_match(f$w, "a trait has a variance below 0.01.*multiply trait 1 by 100\\. .*multiply trait 2 by 100, and fit")
+  x <- run(transform(d, a = a * 100, b = b * 100))
+  expect_length(x$w, 0L)
+  expect_equal(x$est, one$est, tolerance = 1e-3)
+  ## an ordinary fit of the same variances
+  expect_length(run(two_traits(c(8e-4, 5e-5), 3))$w, 0L)
 })

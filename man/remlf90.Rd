@@ -515,10 +515,11 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   It passes none of them, and warns, for a variance over 1e7 and, under AI-REML,
   for one below 1e-7 or for a trait outside 0.01 to 1e5 beside one whose
   variance is more than 100 times larger or smaller. It also warns after an
-  AI-REML fit of several traits whose largest variance component is more than
-  2e7 times the smallest residual variance, as when the fixed effects explain
-  most of the variance of a small trait. The warnings give what to multiply
-  each trait by.
+  AI-REML fit of several traits when it ended near a bound (see above) or at its
+  limit of rounds with a trait of variance below 0.01, and when its largest
+  variance component is more than 2e7 times the smallest residual variance, as
+  when the fixed effects explain most of the variance of a small trait. The
+  warnings give what to multiply each trait by.
 
   A fit can still be wrong with no warning when the variance components of a
   trait are thousands of times smaller than its variance, or when traits with

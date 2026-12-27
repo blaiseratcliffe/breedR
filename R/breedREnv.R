@@ -22,7 +22,7 @@ REML_SCALED_VARIANCE <- c(1e-7, 1e7)
 REML_SCALED_RATIO <- 100
 ## How many times the smallest residual variance the largest variance component of
 ## several traits can be under AI-REML before remlf90() warns (#344, see
-## warn_component_scale()). No value parts the right fits from the wrong ones: in
+## warn_fit_scale()). No value parts the right fits from the wrong ones: in
 ## trials a few were wrong below it, and some right up to 2e9.
 REML_COMPONENT_RATIO <- 2e7
 ## Number of boundary knots added at each end of B-spline basis

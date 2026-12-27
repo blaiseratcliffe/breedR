@@ -838,7 +838,7 @@ remlf90_from_renum <- function(renum,
 
   writeLines(reml.out, file.path(dir, "blupf90.out"))
   check_records_read(reml.out, count_records("renf90.dat"), dir)
-  if (!scale_warned) warn_component_scale(reml.out, trait_var, method)
+  if (!scale_warned) warn_fit_scale(reml.out, trait_var, method)
 
   # Parse solutions
   sol_file <- file.path(dir, "solutions")
