@@ -46,7 +46,8 @@
 #'   
 #'   \item \code{pec} numeric. If present, and only under the \code{competition}
 #'   model, it simulates a \emph{Permanent Environmental Competition} effect 
-#'   with the given variance.
+#'   with the given variance. If left out, or \code{FALSE}, no such effect is
+#'   simulated.
 #'   
 #'   \item \code{relations} character. If present and equals \code{half-sibs} it
 #'   will generate a pedigree with unknown sires, so that relationships in the 
@@ -251,7 +252,7 @@ breedR.sample.phenotype <- function(fixed = NULL,
                           rowSums(Bmat[, 1:8] * Cmat, na.rm = TRUE))
       
       # Permanent Environmental Competition effect
-      if (exists('pec', genetic)) {
+      if (isTRUE(genetic$pec$present)) {
         components$pec <- c(rep(NA, Nfull-Nobs),
                             stats::rnorm(Nobs, sd = sqrt(genetic$pec$var.ini)))
         Pmat <- matrix(components$pec[Bmat[, 8+1:8]], nrow = Nobs)

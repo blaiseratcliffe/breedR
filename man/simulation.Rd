@@ -119,7 +119,8 @@ The design matrix for the \code{fixed} effects (if given) is a
   
   \item \code{pec} numeric. If present, and only under the \code{competition}
   model, it simulates a \emph{Permanent Environmental Competition} effect 
-  with the given variance.
+  with the given variance. If left out, or \code{FALSE}, no such effect is
+  simulated.
   
   \item \code{relations} character. If present and equals \code{half-sibs} it
   will generate a pedigree with unknown sires, so that relationships in the 
