@@ -504,7 +504,33 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   or -1). The warning names that component: read it as on the bound, and its
   standard errors and those of the functions of it as meaningless. A fit
   stopped at its iteration cap is reported as such instead (see
-  \code{cont}), and of an AR \code{rho} grid only the fit returned warns. }
+  \code{cont}), and of an AR \code{rho} grid only the fit returned warns.
+
+  Some limits of BLUPF90+ do not follow the units of the response.
+  \code{remlf90()} scales them for a trait with a variance over 1e5 (such as a
+  yield in kg/ha), with the options \code{tol} and \code{set_eig}, and under
+  AI-REML also for one with a variance below 0.01, with these and
+  \code{conv_crit}. An option given in \code{progsf90.options} is left as it is.
+
+  It passes none of them, and warns, for a variance over 1e7 and, under AI-REML,
+  for one below 1e-7 or for a trait outside 0.01 to 1e5 beside one whose
+  variance is more than 100 times larger or smaller. It also warns after an
+  AI-REML fit of several traits when it ended near a bound (see above) or at its
+  limit of rounds with a trait of variance below 0.01, and when its largest
+  variance component is more than 2e7 times the smallest residual variance, as
+  when the fixed effects explain most of the variance of a small trait. The
+  warnings give what to multiply each trait by.
+
+  A fit can still be wrong with no warning when the variance components of a
+  trait are thousands of times smaller than its variance, or when traits with
+  variances between 0.01 and 1e5 differ by a factor of 1000 or more. Two traits
+  with variances of about 0.01 to 1 can be fitted wrong when the AI-REML run ends
+  near a bound, with the warning of the bound only. Refit them with variances of 3
+  to 300, and put the variances of the two fits on one scale. If these differ, use
+  the refit; the -2logL of fits in different units cannot be compared.
+
+  A covariate in small units beside a response of large variance can be dropped
+  (a coefficient of 0) without a warning. Rescaling the covariate avoids it. }
   
   \subsection{Heterogeneous residual variances}{
   BLUPF90+ supports heterogeneous residual variances modeled as a

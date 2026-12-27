@@ -1,3 +1,16 @@
+* `remlf90()` and `remlf90_from_renum()` now scale the limits of BLUPF90+ to a
+response in small or large units, such as a yield in kg/ha. These limits are fixed
+numbers, and could give wrong variances or standard errors with no warning. For a
+variance over 1e5 breedR now passes `tol` and `set_eig`, and under AI-REML for one
+below 0.01 also `conv_crit`, unless you give them. Where it cannot, it warns and gives
+what to multiply each trait by: for a variance over 1e7 and, under AI-REML, for one
+below 1e-7 or for a trait outside 0.01 to 1e5 beside one more than 100 times larger or
+smaller. It also warns after an AI-REML fit of several traits that ended near a bound
+or at its limit of rounds, with a trait of variance below 0.01, or that has a variance
+component more than 2e7 times the smallest residual variance. Some fits can still be
+wrong with no warning: see `?remlf90`. `postgsf90()` leaves `tol` and `set_eig` out of
+what it passes to postGSf90, which refuses them; it failed for a fit given either.
+Refit such models (#344)
 * `summary()` of a `metagene` object with missing phenotypes or breeding values now
 gives the statistics of the values that are there, each under its own name, and a table
 with a missing value has their number in a column `NA's`. The statistics were taken by
@@ -142,7 +155,8 @@ responses were fitted as observations of 0.9 or more, and with all values within
 0.1 the responses of exactly 0 were left out, with no warning. Refit such
 models. Under the default method (AI-REML), the fit of a response this small can
 still end after a few rounds with wrong variances and no warning, which this
-change does not cure: `method = 'em'` or rescaling the response gives the fit.
+change does not cure (see #344): `method = 'em'` or rescaling the response gives
+the fit.
 The code breedR writes for missing responses is now -9 for them, also where the
 fit was right. A response with zeros or values of both signs and magnitudes over
 1e8 is now an error that says to rescale it, unless the user gives a code (#333)

@@ -1123,7 +1123,7 @@ postgsf90 <- function(model,
 ## does, keeps it (blup_snp_parameters()).
 postgs_parameters <- function(par, postgs_opts) {
   drop <- paste0("^OPTION (sol se|method|EM-REML|se_covar_function|",
-                 "maxrounds|conv_crit|use_yams|readGimA22i|missing)\\b")
+                 "maxrounds|conv_crit|tol|set_eig|use_yams|readGimA22i|missing)\\b")
   kept <- par[!grepl(drop, par)]
   if (any(grepl("^\\s*(map_file|chrinfo)\\b", postgs_opts)))
     kept <- kept[!grepl("^OPTION map_file\\b", kept)]

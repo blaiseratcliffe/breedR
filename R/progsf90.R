@@ -365,6 +365,63 @@ user_missing_code <- function(opts) {
 }
 
 
+# Options that make the limits of BLUPF90+ follow the scale of the response, when
+# a variance in `v`, by trait, is outside REML_PLAIN_VARIANCE (#344).
+#
+# The limits are absolute numbers, found with 2.73 by moving them:
+# - an AI-REML run ends in one of two ways: when delta convergence=, the mean
+#   absolute step of the variances, is below sqrt(conv_crit), 1e-6, which every step
+#   is for a response in small units; or when convergence=, the squared steps of the
+#   variances of the random effects relative to their squares, both summed over the
+#   traits, is below conv_crit, 1e-12;
+# - a pivot of the AI matrix, which is of the order of 1/variance^2, is taken as 0
+#   below tol, 1e-12, and one of a (co)variance matrix below tol or set_eig. The
+#   variance then stays at its start, and since convergence= looks at the random
+#   effects only, the run ends at once, or later with wrong standard errors.
+# Under AI-REML the traits must be within a factor of REML_SCALED_RATIO: one tiny tol
+# for traits further apart leaves a (co)variance matrix on its bound as it is, and the
+# run goes on to wrong variances or to the limit of rounds. So the traits are all small
+# or all large. For small ones conv_crit follows the smallest variance. The step may be
+# 100 times what it is for a variance of 10: a fit on a bound, such as a correlation of
+# 1, nears it slowly, and with a stricter criterion it went on for hundreds of rounds,
+# sometimes to wrong variances.
+# tol and set_eig are made to be for the smallest and for the largest variance what they
+# are for one of 10. EM-REML takes the product of the two, for traits any factor apart;
+# it has no absolute step, and was right with its own limits unless a variance is large.
+# An option that `opts` has stays the user's.
+reml_scale_options <- function(v, method, opts = NULL) {
+  v <- v[is.finite(v) & v > 0]
+  if (!length(v) || max(v) > REML_SCALED_VARIANCE[2L]) return(NULL)
+  large <- max(v) > REML_PLAIN_VARIANCE[2L]
+  if (method == 'ai') {
+    if (min(v) < REML_SCALED_VARIANCE[1L] ||
+        max(v) / min(v) > REML_SCALED_RATIO ||
+        (!large && min(v) >= REML_PLAIN_VARIANCE[1L]))
+      return(NULL)
+  } else if (!large) return(NULL)
+  tol <- 1e-12 * min(1, min(v) / 10) * min(1, (10 / max(v))^2)
+  ans <- c(conv_crit = if (method == 'ai' && min(v) < REML_PLAIN_VARIANCE[1L])
+                         REML_CONV_CRIT * (10 * min(v))^2,
+           tol = tol, set_eig = tol)
+  ## As the backend reads them: a string can hold several lines, and a name is
+  ## followed by a blank, not a tab or '='
+  lines <- unlist(strsplit(paste('OPTION', opts), '\n', fixed = TRUE,
+                           useBytes = TRUE))
+  given <- vapply(names(ans), function(o)
+    any(grepl(paste0('^ *OPTION +', o, '( |$)'), lines, useBytes = TRUE)), NA)
+  ans <- ans[!given]
+  if (length(ans)) paste(names(ans), sprintf('%.3g', ans))
+}
+
+
+# The variance of each trait of a response, a vector or a matrix. NULL for one
+# that is not of numbers, which the fit refuses elsewhere.
+response_variances <- function(response) {
+  y <- as.matrix(response)
+  if (is.numeric(y) || is.logical(y)) apply(y, 2L, stats::var, na.rm = TRUE)
+}
+
+
 # The model frame with NA for the responses that the backend left out because
 # they are equal to its code for missing, as for those that are NA in the data
 # (#262). The code is read from the output and not from the options: BLUPF90+
@@ -438,7 +495,11 @@ parse_logl <- function(reml.out) {
 #   * maximum number of iterations (default=10000):          80
 # applying its defaults otherwise. Read from the output rather than the
 # options, so that breedR.qget(), which has only the log, is covered too.
-# A run at its cap whose last round met the criterion did converge.
+# A run at its cap whose last round met the criterion did converge. So did one
+# whose last delta convergence=, the mean step of the variances, is below the
+# square root of the criterion, which is AI-REML's other rule. That is looked at
+# only for a criterion stricter than the default, as for a response in small
+# units (#344): there the step ends the run, with convergence= still above it.
 reml_stopped_at_cap <- function(reml.out, round, convergence) {
   echoed <- function(pattern, default) {
     at <- grep(pattern, reml.out)
@@ -449,7 +510,14 @@ reml_stopped_at_cap <- function(reml.out, round, convergence) {
   cap  <- echoed('^ *[*] maximum number of iterations [(]default=',
                  MAX_REML_ITERATIONS)
   crit <- echoed('^ *[*] convergence criterion [(]default=', REML_CONV_CRIT)
-  isTRUE(round >= cap) && !isTRUE(convergence < crit)
+  step <- NA
+  if (crit < REML_CONV_CRIT) {
+    at <- grep('delta convergence=', reml.out)
+    if (length(at))
+      step <- first_number(sub('^.*delta convergence=', '', reml.out[max(at)]))
+  }
+  isTRUE(round >= cap) && !isTRUE(convergence < crit) &&
+    !isTRUE(step < sqrt(crit))
 }
 
 

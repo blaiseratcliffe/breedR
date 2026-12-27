@@ -385,7 +385,33 @@
 #'   or -1). The warning names that component: read it as on the bound, and its
 #'   standard errors and those of the functions of it as meaningless. A fit
 #'   stopped at its iteration cap is reported as such instead (see
-#'   \code{cont}), and of an AR \code{rho} grid only the fit returned warns. }
+#'   \code{cont}), and of an AR \code{rho} grid only the fit returned warns.
+#'
+#'   Some limits of BLUPF90+ do not follow the units of the response.
+#'   \code{remlf90()} scales them for a trait with a variance over 1e5 (such as a
+#'   yield in kg/ha), with the options \code{tol} and \code{set_eig}, and under
+#'   AI-REML also for one with a variance below 0.01, with these and
+#'   \code{conv_crit}. An option given in \code{progsf90.options} is left as it is.
+#'
+#'   It passes none of them, and warns, for a variance over 1e7 and, under AI-REML,
+#'   for one below 1e-7 or for a trait outside 0.01 to 1e5 beside one whose
+#'   variance is more than 100 times larger or smaller. It also warns after an
+#'   AI-REML fit of several traits when it ended near a bound (see above) or at its
+#'   limit of rounds with a trait of variance below 0.01, and when its largest
+#'   variance component is more than 2e7 times the smallest residual variance, as
+#'   when the fixed effects explain most of the variance of a small trait. The
+#'   warnings give what to multiply each trait by.
+#'
+#'   A fit can still be wrong with no warning when the variance components of a
+#'   trait are thousands of times smaller than its variance, or when traits with
+#'   variances between 0.01 and 1e5 differ by a factor of 1000 or more. Two traits
+#'   with variances of about 0.01 to 1 can be fitted wrong when the AI-REML run ends
+#'   near a bound, with the warning of the bound only. Refit them with variances of 3
+#'   to 300, and put the variances of the two fits on one scale. If these differ, use
+#'   the refit; the -2logL of fits in different units cannot be compared.
+#'
+#'   A covariate in small units beside a response of large variance can be dropped
+#'   (a coefficient of 0) without a warning. Rescaling the covariate avoids it. }
 #'   
 #'   \subsection{Heterogeneous residual variances}{
 #'   BLUPF90+ supports heterogeneous residual variances modeled as a
@@ -871,6 +897,8 @@ remlf90 <- function(fixed,
   if (!isTRUE(cont) && !any(grepl('^\\s*hetres_pos\\b', progsf90.options)))
     warn_unestimable_residual(var.ini$residuals, responsem)
   if (!isTRUE(cont)) warn_unestimable_covariance(var.ini, mf, responsem)
+  response_var <- response_variances(responsem)
+  scale_warned <- warn_response_scale(response_var, method)
 
   ## Whether the initial variances for each component are defaults
   has_var.ini <-
@@ -1085,8 +1113,10 @@ remlf90 <- function(fixed,
             ## Each rho is a full fit with its own directory now, and only the
             ## winner's is ever read again.
             unlink(rho_fit_dirs(ans.rho, rho.idx), recursive = TRUE)
-            ## the fits of the grid held their warnings of #211
+            ## the fits of the grid held their warnings of #211 and of #344
             warn_degenerate_remlf90(ans)
+            if (!scale_warned)
+              warn_fit_scale(ans$reml$output, response_var, method)
             ans$rho <- loglik.rho
             return(ans)
           }
@@ -1164,9 +1194,11 @@ remlf90 <- function(fixed,
           unlink(rho_fit_dirs(ans.rho, rho.idx), recursive = TRUE)
         }
 
-        ## The fits of the grid held their warnings of #211: those of the fit
-        ## returned only
+        ## The fits of the grid held their warnings of #211 and of #344: those of
+        ## the fit returned only
         warn_degenerate_remlf90(ans)
+        if (!scale_warned)
+          warn_fit_scale(ans$reml$output, response_var, method)
 
         # Include estimation information
         ans$rho <- loglik.rho
@@ -1248,7 +1280,10 @@ remlf90 <- function(fixed,
   pf90 <- progsf90(mf,
                    weights = weights,
                    effects,
-                   opt = union(c('sol se', method_opts), progsf90.options),
+                   opt = union(c('sol se', method_opts,
+                                 reml_scale_options(response_var, method,
+                                                    progsf90.options)),
+                               progsf90.options),
                    res.var.ini = var.ini$residuals)
 
   ## Not under heterogeneous residual variances, where there is no single
@@ -1524,6 +1559,7 @@ remlf90 <- function(fixed,
 
       # Parse solutions
       ans <- parse_results(file.path(tmpdir, 'solutions'), effects, mf, reml.out, method, mcout)
+      if (!scale_warned) warn_fit_scale(reml.out, response_var, method)
 
       ## Recorded here rather than inside parse_results(), whose signature and
       ## output existing tests pin down. The cost is that these do not survive
@@ -1608,15 +1644,17 @@ ar_rho_call <- function(mc, spatial_arg, rho) {
 # Evaluates `mc`, the call that fits one rho of an AR grid, in `envir`. The
 # grid's own call has already warned of its residual covariances that cannot
 # be estimated, and every rho shares its residual matrix, so the fit's copy of
-# that warning is muffled: the user sees it once per grid (#214). A void fit or
-# one that ended near a bound (#211) is muffled too: most rhos of a grid can
-# end near one, and only the fit returned is the user's, which
-# warn_degenerate_remlf90() warns of.
+# that warning is muffled: the user sees it once per grid (#214), as the one of
+# the scale of its response (#344). A void fit or one that ended near a bound
+# (#211) is muffled too: most rhos of a grid can end near one, and only the fit
+# returned is the user's, which warn_degenerate_remlf90() warns of, and
+# warn_fit_scale() when its units can have made it wrong (#344).
 eval_rho_fit <- function(mc, envir) {
   withCallingHandlers(
     eval(mc, envir = envir),
     breedR_unestimable_residual = function(w) invokeRestart('muffleWarning'),
     breedR_unestimable_covariance = function(w) invokeRestart('muffleWarning'),
+    breedR_response_scale = function(w) invokeRestart('muffleWarning'),
     breedR_degenerate_fit = function(w) invokeRestart('muffleWarning'))
 }
 

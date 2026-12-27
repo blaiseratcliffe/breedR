@@ -218,6 +218,125 @@ unlinked_traits <- function(f, response) {
   ans
 }
 
+# Warn of a response for which reml_scale_options() was not found to give the fit
+# (#344): a variance `v`, by trait, below or above REML_SCALED_VARIANCE (above it
+# the sparse solver of BLUPF90+ drops equations with a pivot under 1e-8; EM-REML
+# gives the variances of a small response), or, under AI-REML, traits further
+# apart than REML_SCALED_RATIO of which one is outside REML_PLAIN_VARIANCE. One
+# warning that names each trait to rescale: those outside REML_PLAIN_VARIANCE and,
+# when they are too far apart, all that scale_factor() changes. Returns whether it
+# warned.
+warn_response_scale <- function(v, method) {
+  seen <- is.finite(v) & v > 0
+  if (!any(seen)) return(invisible(FALSE))
+  ai <- method == 'ai'
+  outside <- any(v[seen] > REML_SCALED_VARIANCE[2L] |
+                   (ai & v[seen] < REML_SCALED_VARIANCE[1L]))
+  off <- seen & (v < REML_PLAIN_VARIANCE[1L] | v > REML_PLAIN_VARIANCE[2L])
+  apart <- ai && any(off) && max(v[seen]) / min(v[seen]) > REML_SCALED_RATIO
+  if (!outside && !apart) return(invisible(FALSE))
+  if (apart) off <- seen & scale_factor(v) != 1
+  why <- c(if (outside) paste('a response with a variance outside',
+                              format(REML_SCALED_VARIANCE[1L]), 'to',
+                              format(REML_SCALED_VARIANCE[2L])),
+           if (apart) paste('a trait with a variance outside',
+                            format(REML_PLAIN_VARIANCE[1L]), 'to',
+                            format(REML_PLAIN_VARIANCE[2L]),
+                            'beside one with a variance more than',
+                            format(REML_SCALED_RATIO), 'times larger or smaller'))
+  signal_response_scale(not_relied_on(paste(why, collapse = ', nor for ')), v,
+                        which(off))
+  invisible(TRUE)
+}
+
+# Warn of an AI-REML fit of several traits of variances `v`, from its output, when
+# their units can have made it wrong (#344). For fits that warn_response_scale() has
+# not warned of; not where `v` is not known.
+#
+# With a trait below REML_PLAIN_VARIANCE: when the run ended near a bound or at its
+# limit of rounds. The limits are scaled to such traits, but on a bound the fit can
+# still end at wrong variances or go on to the limit: 36 of 128 in trials with a
+# correlation of 1, all right once rescaled. Many right fits end near a bound too, and
+# the output does not tell them apart.
+#
+# Otherwise, when the largest variance component is more than REML_COMPONENT_RATIO
+# times the smallest residual variance. BLUPF90+ cannot take components that far
+# apart, and they can be further apart than the variances of the traits, as when the
+# fixed effects explain most of a small one. A small variance of another term does no
+# harm. Not where the traits of those two components have variances within a factor
+# of 100: scale_factor() can leave them as far apart, so rescaling is not sure to
+# bring them nearer, and the units are not the cause, as when a residual variance
+# goes to 0 (#211). Nor where the output has no variances.
+warn_fit_scale <- function(reml.out, v, method) {
+  if (method != 'ai' || length(v) < 2L || !isTRUE(all(v > 0)))
+    return(invisible(FALSE))
+  off <- which(scale_factor(v) != 1)
+  if (min(v) < REML_PLAIN_VARIANCE[1L]) {
+    last <- utils::tail(grep('In round', reml.out, value = TRUE), 1)
+    round <- first_number(sub('^.*In round', '', last))
+    convergence <- first_number(sub('^.*convergence=', '', last))
+    bound <- reml_stopped_near_bound(reml.out, round, convergence)
+    if (!bound && !reml_stopped_at_cap(reml.out, round, convergence))
+      return(invisible(FALSE))
+    ## beside the warning of a bound, which says to read the fit as on it
+    signal_response_scale(
+      paste0('The AI-REML run ',
+             if (bound) paste('ended near a bound of the parameter space (a',
+                              'variance at 0, or a correlation at 1 or -1)')
+             else 'stopped at its limit of rounds',
+             ', and a trait has a variance below ',
+             format(REML_PLAIN_VARIANCE[1L]), '. The units of a trait this small ',
+             'can be the cause, and the fit wrong.'),
+      v, off, if (bound) ' before you read this fit as on that bound')
+    return(invisible(TRUE))
+  }
+  if (!any(grepl('Residual variance', reml.out, fixed = TRUE)))
+    return(invisible(FALSE))
+  est <- tryCatch(suppressWarnings(lapply(reml_final_variances(reml.out), diag)),
+                  error = function(e) list(NA))
+  residual <- est[[length(est)]]
+  ## the trait of each row of a block, as in bound_component()
+  trait <- (sequence(lengths(est)) - 1L) %% length(v) + 1L
+  high <- which.max(unlist(est))
+  low <- which.min(residual)
+  if (!isTRUE(unlist(est)[high] > REML_COMPONENT_RATIO * residual[low]) ||
+      !isTRUE(v[trait[high]] > 100 * v[low])) return(invisible(FALSE))
+  signal_response_scale(
+    not_relied_on(paste('a fit whose largest variance component is more than',
+                        format(REML_COMPONENT_RATIO),
+                        'times its smallest residual variance')), v, off)
+  invisible(TRUE)
+}
+
+# What to multiply a trait of variance `v` by: the power of 10 that leaves a variance
+# of 10^0.5 to 10^2.5, about 3 to 300. Not less: with a variance of 0.1 to 1,
+# BLUPF90+'s own limits still got some fits of two traits on a bound wrong, and the
+# advice could turn a right fit into a wrong one.
+scale_factor <- function(v) 10^-floor((log10(v) - .5) / 2)
+
+not_relied_on <- function(what)
+  paste0('BLUPF90+ cannot be relied on for ', what,
+         ': the fit can be wrong and look like any other.')
+
+# The warning of the two functions above: `why`, what to multiply the traits `off`,
+# of variances `v`, by, and to fit again, `before` something. The class lets an AR rho
+# grid warn once.
+signal_response_scale <- function(why, v, off, before = NULL) {
+  trait <- if (length(v) == 1L) 'the response'
+           else if (is.null(names(v))) paste('trait', off)
+           else paste0("'", names(v)[off], "'")
+  by <- vapply(scale_factor(v[off]), format, '')
+  warning(structure(
+    class = c('breedR_response_scale', 'warning', 'condition'),
+    list(message = paste0(
+      why, ' ',
+      paste0('The variance of ', trait, ' is ',
+             vapply(v[off], format, '', digits = 2),
+             ': multiply ', trait, ' by ', by, collapse = '. '),
+      ', and fit the model again', before, '.'), call = NULL)))
+}
+
+
 ## Random terms whose initial covariance of two traits that share none of
 ## their levels is not 0: one warning per term, naming the pairs (#213). The
 ## warning has class 'breedR_unestimable_covariance', muffled in the fits of
