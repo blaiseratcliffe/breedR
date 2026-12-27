@@ -224,8 +224,8 @@ unlinked_traits <- function(f, response) {
 # gives the variances of a small response), or, under AI-REML, traits further
 # apart than REML_SCALED_RATIO of which one is outside REML_PLAIN_VARIANCE. One
 # warning that names each trait to rescale: those outside REML_PLAIN_VARIANCE and,
-# when they are too far apart, all that the factor changes. The factors leave
-# variances of 0.1 to 10. Returns whether it warned.
+# when they are too far apart, all that scale_factor() changes. Returns whether it
+# warned.
 warn_response_scale <- function(v, method) {
   seen <- is.finite(v) & v > 0
   if (!any(seen)) return(invisible(FALSE))
@@ -235,7 +235,7 @@ warn_response_scale <- function(v, method) {
   off <- seen & (v < REML_PLAIN_VARIANCE[1L] | v > REML_PLAIN_VARIANCE[2L])
   apart <- ai && any(off) && max(v[seen]) / min(v[seen]) > REML_SCALED_RATIO
   if (!outside && !apart) return(invisible(FALSE))
-  if (apart) off <- seen & round(log10(v) / 2) != 0
+  if (apart) off <- seen & scale_factor(v) != 1
   why <- c(if (outside) paste('a response with a variance outside',
                               format(REML_SCALED_VARIANCE[1L]), 'to',
                               format(REML_SCALED_VARIANCE[2L])),
@@ -264,13 +264,13 @@ warn_response_scale <- function(v, method) {
 # apart, and they can be further apart than the variances of the traits, as when the
 # fixed effects explain most of a small one. A small variance of another term does no
 # harm. Not where the traits of those two components have variances within a factor
-# of 100: the factors named are powers of 10 and leave as much, so rescaling cannot
+# of 100: scale_factor() can leave them as far apart, so rescaling is not sure to
 # bring them nearer, and the units are not the cause, as when a residual variance
 # goes to 0 (#211). Nor where the output has no variances.
 warn_fit_scale <- function(reml.out, v, method) {
   if (method != 'ai' || length(v) < 2L || !isTRUE(all(v > 0)))
     return(invisible(FALSE))
-  off <- which(round(log10(v) / 2) != 0)
+  off <- which(scale_factor(v) != 1)
   if (min(v) < REML_PLAIN_VARIANCE[1L]) {
     last <- utils::tail(grep('In round', reml.out, value = TRUE), 1)
     round <- first_number(sub('^.*In round', '', last))
@@ -308,6 +308,12 @@ warn_fit_scale <- function(reml.out, v, method) {
   invisible(TRUE)
 }
 
+# What to multiply a trait of variance `v` by: the power of 10 that leaves a variance
+# of 10^0.5 to 10^2.5, about 3 to 300. Not less: with a variance of 0.1 to 1,
+# BLUPF90+'s own limits still got some fits of two traits on a bound wrong, and the
+# advice could turn a right fit into a wrong one.
+scale_factor <- function(v) 10^-floor((log10(v) - .5) / 2)
+
 not_relied_on <- function(what)
   paste0('BLUPF90+ cannot be relied on for ', what,
          ': the fit can be wrong and look like any other.')
@@ -319,7 +325,7 @@ signal_response_scale <- function(why, v, off, before = NULL) {
   trait <- if (length(v) == 1L) 'the response'
            else if (is.null(names(v))) paste('trait', off)
            else paste0("'", names(v)[off], "'")
-  by <- vapply(10^-round(log10(v[off]) / 2), format, '')
+  by <- vapply(scale_factor(v[off]), format, '')
   warning(structure(
     class = c('breedR_response_scale', 'warning', 'condition'),
     list(message = paste0(

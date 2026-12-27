@@ -404,7 +404,10 @@
 #'
 #'   A fit can still be wrong with no warning when the variance components of a
 #'   trait are thousands of times smaller than its variance, or when traits with
-#'   variances between 0.01 and 1e5 differ by a factor of 1000 or more.
+#'   variances between 0.01 and 1e5 differ by a factor of 1000 or more. Two traits
+#'   with variances of about 0.01 to 1 can be fitted wrong when the AI-REML run ends
+#'   near a bound, with the warning of the bound only. Refit them with variances of 3
+#'   to 300 and compare.
 #'
 #'   A covariate in small units beside a response of large variance can be dropped
 #'   (a coefficient of 0) without a warning. Rescaling the covariate avoids it. }

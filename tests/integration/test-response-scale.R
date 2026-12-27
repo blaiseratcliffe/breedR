@@ -121,10 +121,10 @@ scale_options <- function(f) grep('^OPTION (conv_crit|tol|set_eig)', readLines(f
 
 test_that("density and yield are fitted with BLUPF90+'s own limits, and warned of (#344)", {
   d <- two_traits(c(7.2e-4, 2.2e5), 344)
-  expect_warning(f <- fit2(d), 'more than 100 times larger or smaller.*multiply .a. by 100.*multiply .b. by 0.001')
+  expect_warning(f <- fit2(d), 'more than 100 times larger or smaller.*multiply .a. by 100.*multiply .b. by 0.01,')
   expect_length(scale_options(f), 0L)
   ## as the warning says
-  x <- transform(d, a = a * 100, b = b * 0.001)
+  x <- transform(d, a = a * 100, b = b * 0.01)
   expect_warning(f <- fit2(x), NA)
   expect_manova(f, x)
 })
@@ -237,15 +237,15 @@ bound_traits <- function(v, seed) {
 }
 ## The variances of a fit, relative to those of the traits, and the warnings: their
 ## classes, and the text of those of the scale
-bound_fit <- function(d) {
+bound_fit <- function(d, opt = 'maxrounds 1000') {
   w <- s <- character(0)
   f <- withCallingHandlers(suppressMessages(
-    remlf90(cbind(a, b) ~ 1, random = ~ g, progsf90.options = 'maxrounds 1000', data = d)),
+    remlf90(cbind(a, b) ~ 1, random = ~ g, progsf90.options = opt, data = d)),
     warning = function(e) {
       w <<- c(w, class(e)[1])
       if (inherits(e, 'breedR_response_scale')) s <<- c(s, conditionMessage(e))
       invokeRestart('muffleWarning') })
-  k <- c(sd(d$a), sd(d$b))
+  k <- c(sd(d$a, na.rm = TRUE), sd(d$b))
   list(est = lapply(f$var[, 1], function(x) unname(x) / outer(k, k)), rounds = f$reml$rounds, w = w, scale = s)
 }
 
@@ -266,7 +266,7 @@ test_that("small traits are named after a fit that ended near a bound, and are f
   d <- bound_traits(c(8e-4, 5e-5), 2)
   f <- bound_fit(d)
   expect_length(f$scale, 1L)
-  expect_match(f$scale, "a trait has a variance below 0.01.*multiply 'a' by 100\\. .*multiply 'b' by 100, and fit")
+  expect_match(f$scale, "a trait has a variance below 0.01.*multiply 'a' by 100\\. .*multiply 'b' by 1000, and fit")
   x <- bound_fit(rescaled(d, f$scale))
   expect_identical(x$w, 'breedR_fit_near_bound')
   expect_equal(x$est, one$est, tolerance = 1e-3)
@@ -278,6 +278,23 @@ test_that("small traits are named after a fit that ended near a bound, and are f
   expect_warning(fit2(two_traits(c(8e-4, 5e-5), 3)), NA)
 })
 
+test_that("following the warning does not turn a right fit on a bound into a wrong one (#344)", {
+  ## 'a' has records in 4 of the 12 groups. BLUPF90+ 2.73 ended the fit at a group
+  ## variance of 'b' of 0 with both variances 0.11; with 11 it took 2366 rounds
+  set.seed(5014)
+  g <- gl(12, 12)
+  e <- matrix(rnorm(288), 144) %*% chol(matrix(c(1, .3, .3, 1), 2)); u <- rnorm(12)
+  d <- data.frame(g, a = e[, 1] + .7 * u[g], b = e[, 2] + .7 * rnorm(12)[g])
+  d$a[as.integer(g) > 4] <- NA
+  d[-1] <- lapply(d[-1], function(y) 2 + sqrt(1.1e-5) * (y - mean(y, na.rm = TRUE)) / sd(y, na.rm = TRUE))
+  f <- bound_fit(d, NULL)
+  expect_length(f$scale, 1L)
+  expect_gt(f$est$g[2, 2], .4)
+  x <- bound_fit(rescaled(d, f$scale), NULL)
+  expect_length(x$scale, 0L)
+  expect_equal(x$est, f$est, tolerance = .01)
+})
+
 test_that("variance components too far apart are warned of after the fit (#344)", {
   ## both traits between 0.01 and 1e5, which get no options
   d0 <- site_traits(c(10, 10), .9, 10)
@@ -285,7 +302,7 @@ test_that("variance components too far apart are warned of after the fit (#344)"
   w <- scale_warnings(f <- fit_site(d, progsf90.options = 'maxrounds 100'))
   expect_length(w, 1L)
   expect_length(scale_options(f), 0L)
-  expect_match(w, "largest variance component is more than 2e\\+07 times.*multiply 'a' by 10\\. .*multiply 'b' by 0.01, and fit")
+  expect_match(w, "largest variance component is more than 2e\\+07 times.*multiply 'a' by 100\\. .*multiply 'b' by 0.01, and fit")
   ## as the warning says
   x <- rescaled(d, w)
   expect_warning(f <- fit_site(x), NA)
@@ -322,7 +339,7 @@ test_that("remlf90_from_renum() warns of variance components too far apart too (
   }
   w <- run(c(.045, 95))
   expect_length(w, 1L)
-  expect_match(w, "largest variance component is more than 2e\\+07 times.*multiply trait 1 by 10\\. .*multiply trait 2 by 0.01, and fit")
+  expect_match(w, "largest variance component is more than 2e\\+07 times.*multiply trait 1 by 100\\. .*multiply trait 2 by 0.01, and fit")
   expect_length(run(c(1, 1)), 0L)
 })
 
@@ -346,8 +363,8 @@ test_that("remlf90_from_renum() names small traits after a fit that ended near a
   d <- bound_traits(c(8e-4, 5e-5), 2)
   f <- run(d)
   expect_length(f$w, 1L)
-  expect_match(f$w, "a trait has a variance below 0.01.*multiply trait 1 by 100\\. .*multiply trait 2 by 100, and fit")
-  x <- run(transform(d, a = a * 100, b = b * 100))
+  expect_match(f$w, "a trait has a variance below 0.01.*multiply trait 1 by 100\\. .*multiply trait 2 by 1000, and fit")
+  x <- run(transform(d, a = a * 100, b = b * 1000))
   expect_length(x$w, 0L)
   expect_equal(x$est, one$est, tolerance = 1e-3)
   ## an ordinary fit of the same variances
