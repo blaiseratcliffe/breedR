@@ -163,49 +163,57 @@ read.metagene <- function(fname) {
 
 #' @method summary metagene
 #' @param object a metagene object
-#' @describeIn read.metagene summary of a metagene object
+#' @describeIn read.metagene summary of a metagene object: statistics of the
+#'   breeding values and of the phenotypes of the first trait, for all the
+#'   individuals, by generation if the highest is 2 or more, and by sex. The
+#'   tables of phenotypes for all the individuals and by sex are without the
+#'   founders. Missing breeding values and phenotypes are left out of the
+#'   statistics, and a table with any has their number in the column
+#'   \code{"NA's"}. Without individuals the tables have no rows.
 #' @importFrom stats sd var
 #' @export
 summary.metagene <- function(object, ...) {
 #   attach(x)
-  xsummary <- function(x) c(summary(x),
-                            'SD'=stats::sd(x),
-                            'Var'=stats::var(x))[c(4, 7, 8, 1:3, 5:6)]
-  
+  # Statistics of the values that are not missing, taken by name: where some are
+  # missing, summary() has one element more
+  xsummary <- function(x) {
+    # a column with missing values only can be logical
+    if(is.logical(x)) x <- as.numeric(x)
+    values <- c(summary(x),
+                'SD'=stats::sd(x, na.rm=TRUE),
+                'Var'=stats::var(x, na.rm=TRUE))
+    c(values[c('Mean', 'SD', 'Var', 'Min.', '1st Qu.', 'Median', '3rd Qu.',
+               'Max.')],
+      "NA's"=sum(is.na(x)))
+  }
+  # A table with a row for each group, and without rows if there are no
+  # individuals. The number of missing values is shown only in a table with any
+  by.group <- function(x, group) {
+    tab <- if(length(x) == 0 && length(group) == 0)
+      rbind(xsummary(0))[0, , drop = FALSE]
+    else
+      do.call(rbind, tapply(x, group, xsummary))
+    if(any(tab[, "NA's"] > 0)) tab
+    else tab[, colnames(tab) != "NA's", drop = FALSE]
+  }
+
   breeding.values <- list(
-    global = do.call(rbind,
-                     tapply(object$BV_X,
-                            rep(1, object$n.individuals),
-                            xsummary)),
-    generation = do.call(rbind,
-                         tapply(object$BV_X,
-                                object$gen,
-                                xsummary)),
-    sex = do.call(rbind,
-                  tapply(object$BV_X,
-                                object$sex,
-                                xsummary))
+    global = by.group(object$BV_X, rep(1, object$n.individuals)),
+    generation = by.group(object$BV_X, object$gen),
+    sex = by.group(object$BV_X, object$sex)
   )
 
   # Exclude founders except for generation-specific results
   object.noF <- object[object$gen!=0,]
-  # A table without rows if there are only founders
-  summary.noF <- function(group) {
-    if(object.noF$n.individuals == 0)
-      return(rbind(xsummary(0))[0, , drop = FALSE])
-    do.call(rbind, tapply(object.noF$phe_X, group, xsummary))
-  }
   phenotype <- list(
-    'global (exc. founders)' = summary.noF(rep(1, object.noF$n.individuals)),
-    generation = do.call(rbind,
-                         tapply(object$phe_X,
-                                object$gen,
-                                xsummary)),
-    'sex (exc. founders)' = summary.noF(object.noF$sex)
+    'global (exc. founders)' = by.group(object.noF$phe_X,
+                                        rep(1, object.noF$n.individuals)),
+    generation = by.group(object$phe_X, object$gen),
+    'sex (exc. founders)' = by.group(object.noF$phe_X, object.noF$sex)
   )
-  
+
   # If only 1 generation, don't split by generation
-  if(object$n.generations < 2) {
+  if(object$n.individuals == 0 || object$n.generations < 2) {
     breeding.values <-
       breeding.values[-which(names(breeding.values)=='generation')]
     phenotype <-
@@ -231,9 +239,10 @@ summary.metagene <- function(object, ...) {
 #' @method print summary.metagene
 #' @describeIn read.metagene print summary method. The heritabilities are the
 #'   variance of the true breeding values over that of the phenotypes, both of the
-#'   same individuals. The founders are in the tables of breeding values and in
-#'   neither variance of a heritability, as Metagene simulates no phenotype for
-#'   them: generation 0, and a sex with founders only, give \code{NA}. The
+#'   same individuals: those with a missing breeding value or phenotype are in
+#'   neither. The founders are in the tables of breeding values and in neither
+#'   variance of a heritability, as Metagene simulates no phenotype for them:
+#'   generation 0, and a sex with founders only, give \code{NA}. The
 #'   heritabilities of the whole population and of each sex take the generations
 #'   together, so that their variances include the differences between the means
 #'   of the generations.
@@ -242,10 +251,16 @@ print.summary.metagene <- function(x, ...) {
   cat('Metagene simulated dataset\n===========================\n')
   cat('Number of individuals: ', format(x$n.individuals, width=4),  '\n')
   cat('Number of traits     : ', format(x$n.traits, width=4),       '\n')
+  if(x$n.traits %in% 2)
+    cat('Trait summarised     :  the first one (BV_X and phe_X)\n')
   cat('Number of generations: ', format(x$n.generations, width=4),  '\n')
   cat('Spatial structure    : ', ifelse(x$is.spatial, 'Yes', 'No'), '\n')
   cat('Selection strategy: (Warning: fixed info)\t
       diagonal; 10+10 descendants per mating; select best 80+80\n')
+  if(x$n.individuals == 0) {
+    cat('\nThere are no individuals to summarise.\n')
+    return(invisible())
+  }
   cat('\nBreeding values: ##########################\n')
   for(i in seq_along(x$breeding.values)){
     cat(names(x$breeding.values)[i], ':\n')
@@ -258,8 +273,10 @@ print.summary.metagene <- function(x, ...) {
   }
   cat('\nHeritability: #############################\n')
   # Both variances of a ratio are those of the same individuals: the ones with a
-  # phenotype, which Metagene does not simulate for the founders
-  offspring <- which(x$Data$gen != 0)
+  # breeding value and a phenotype, which Metagene does not simulate for the
+  # founders
+  offspring <- which(x$Data$gen != 0 &
+                       !is.na(x$Data$BV_X) & !is.na(x$Data$phe_X))
   groups <- list(global     = rep(1, nrow(x$Data)),
                  generation = x$Data$gen,
                  sex        = x$Data$sex)[names(x$breeding.values)]
