@@ -10,6 +10,11 @@ MAX_REML_ITERATIONS <- 10000L
 ## Default REML convergence criterion of BLUPF90+ (OPTION conv_crit), as its
 ## output echoes it: "convergence criterion (default=1e-12)".
 REML_CONV_CRIT <- 1e-12
+## Variances of the response, by trait, for which BLUPF90+ is run with its own
+## limits, and those for which it is run with limits that follow the scale of the
+## response (#344, see reml_scale_options()). Outside the latter remlf90() warns.
+REML_PLAIN_VARIANCE <- c(1e-2, 1e5)
+REML_SCALED_VARIANCE <- c(1e-7, 1e7)
 ## Number of boundary knots added at each end of B-spline basis
 SPLINE_BOUNDARY_KNOTS <- 3L
 ## Quantile range used to detect regular grid spacing in fill_holes()

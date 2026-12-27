@@ -394,11 +394,10 @@ check_renum_numbers <- function(dir) {
   dat <- file.path(dir, "renf90.dat")
   lines <- readLines(dat, warn = FALSE)
   rows <- renum_fields(lines)
-  number <- "^[-+]?([0-9]+[.]?[0-9]*|[.][0-9]+)([EeDd][-+]?[0-9]+)?,?$"
   any_na <- FALSE
   bad <- lapply(seq_len(nrow(columns)), function(j) {
     x <- vapply(rows, `[`, "", columns$pos[j])
-    ok <- grepl(number, x, useBytes = TRUE)
+    ok <- grepl(renum_number_re, x, useBytes = TRUE)
     big <- which(ok & (nchar(x, "bytes") > 38L | grepl("[EeDd]", x, useBytes = TRUE)))
     ok[big] <- abs(renum_number(x[big])) < 3.4e38
     if (columns$pos[j] %in% traits) {
@@ -439,8 +438,11 @@ check_renum_numbers <- function(dir) {
 renum_fields <- function(lines)
   strsplit(sub("^[ \t]+", "", lines, useBytes = TRUE), "[ \t]+", useBytes = TRUE)
 
-## The value of a number as RENUMF90 copies it from the data file: a comma can
-## follow it, and its exponent can have the letter D
+## A number as RENUMF90 copies it from the data file: a comma can follow it, and
+## its exponent can have the letter D
+renum_number_re <- "^[-+]?([0-9]+[.]?[0-9]*|[.][0-9]+)([EeDd][-+]?[0-9]+)?,?$"
+
+## The value of such a number
 renum_number <- function(x) as.numeric(sub("[Dd]", "e", sub(",", "", x)))
 
 ## Write `code` in the place of NA and NaN in the columns `traits` of the file
@@ -462,6 +464,29 @@ write_missing_traits <- function(dat, lines, traits, code) {
 renum_missing_code <- function(par)
   user_missing_code(sub("^ *OPTION +", "", grep("^ *OPTION +missing", par, value = TRUE,
                                                 useBytes = TRUE)))
+
+
+## The variance of each trait in renf90.dat, without the values equal to the code
+## for missing that the lines `par` of the parameter file give, 0 by default. NULL
+## where it cannot be found: a field of a trait that is no number, a code that
+## cannot be read, or no data. The fit also runs on files that breedR did not
+## write, so nothing here stops it or warns (#344).
+renum_trait_variances <- function(par, dir) {
+  tryCatch(suppressWarnings({
+    code <- renum_missing_code(par)
+    if (is.null(code)) code <- 0
+    stopifnot(!is.na(code))
+    at <- grep("^OBSERVATION", par, useBytes = TRUE)[1L] + 1L
+    pos <- as.integer(strsplit(trimws(par[at]), "\\s+")[[1]])
+    rows <- renum_fields(readLines(file.path(dir, "renf90.dat"), warn = FALSE))
+    rows <- rows[lengths(rows) > 0L]
+    vapply(pos, function(j) {
+      x <- vapply(rows, `[`, "", j)
+      stopifnot(grepl(renum_number_re, x, useBytes = TRUE))
+      stats::var(na_if_coded(renum_number(x), code), na.rm = TRUE)
+    }, 0)
+  }), error = function(e) NULL)
+}
 
 
 #' Parse RENUMF90 output files
@@ -683,6 +708,11 @@ count_records <- function(file)
 #' \code{renum} without checksums (component \code{md5}), saved by an earlier
 #' version of breedR or made by hand, is fitted with a warning.
 #'
+#' For a response in small or large units, the call passes the options
+#' \code{conv_crit}, \code{tol} and \code{set_eig}, or warns, as
+#' \code{\link{remlf90}} does: see its help on variance components for what
+#' that covers. The variances are those of the traits in \file{renf90.dat}.
+#'
 #' @param renum output from \code{\link{renumf90}}.
 #' @param method either 'ai' or 'em'.
 #' @param progsf90.options character vector. Additional OPTIONS for BLUPF90+.
@@ -756,9 +786,15 @@ remlf90_from_renum <- function(renum,
   # The parameter file as RENUMF90 wrote it, without an earlier call's options
   par_lines <- renum_parameters(renum)
 
-  # Add method-specific options
+  # Add method-specific options, and those for the scale of the response (#344)
   method_opts <- 'method VCE'
   if (method == 'em') method_opts <- c(method_opts, 'EM-REML')
+  trait_var <- renum_trait_variances(
+    c(par_lines, paste("OPTION", progsf90.options)), dir)
+  warn_response_scale(trait_var, method)
+  method_opts <- c(method_opts, reml_scale_options(
+    trait_var, method,
+    c(sub("^ *OPTION +", "", par_lines, useBytes = TRUE), progsf90.options)))
   par_lines <- c(par_lines,
                   paste("OPTION", c("sol se", method_opts)),
                   if (!is.null(progsf90.options))

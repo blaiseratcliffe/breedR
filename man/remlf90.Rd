@@ -504,7 +504,20 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   or -1). The warning names that component: read it as on the bound, and its
   standard errors and those of the functions of it as meaningless. A fit
   stopped at its iteration cap is reported as such instead (see
-  \code{cont}), and of an AR \code{rho} grid only the fit returned warns. }
+  \code{cont}), and of an AR \code{rho} grid only the fit returned warns.
+
+  Some limits of BLUPF90+ do not follow the units of the response. For a
+  response with a variance below 0.01 or over 1e5 (such as a yield in kg/ha),
+  \code{remlf90()} scales them with the options \code{conv_crit}, \code{tol}
+  and \code{set_eig}, unless they are given in \code{progsf90.options} (with
+  several traits, when the largest variance is below 0.01, any is below 1e-5
+  or any is over 1e5). In the models tried, that gave the fit of the same data
+  in other units for variances from 1e-7 to 1e7. It does not hold when the
+  variance components are thousands of times smaller than the variance of the
+  response, as when the fixed effects explain nearly all of it, and such a fit
+  gets no warning. Beyond 1e7, and under AI-REML below 1e-7, the options are
+  not passed and \code{remlf90()} warns, and gives the factor to multiply the
+  response by. }
   
   \subsection{Heterogeneous residual variances}{
   BLUPF90+ supports heterogeneous residual variances modeled as a

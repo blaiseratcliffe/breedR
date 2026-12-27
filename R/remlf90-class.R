@@ -385,7 +385,20 @@
 #'   or -1). The warning names that component: read it as on the bound, and its
 #'   standard errors and those of the functions of it as meaningless. A fit
 #'   stopped at its iteration cap is reported as such instead (see
-#'   \code{cont}), and of an AR \code{rho} grid only the fit returned warns. }
+#'   \code{cont}), and of an AR \code{rho} grid only the fit returned warns.
+#'
+#'   Some limits of BLUPF90+ do not follow the units of the response. For a
+#'   response with a variance below 0.01 or over 1e5 (such as a yield in kg/ha),
+#'   \code{remlf90()} scales them with the options \code{conv_crit}, \code{tol}
+#'   and \code{set_eig}, unless they are given in \code{progsf90.options} (with
+#'   several traits, when the largest variance is below 0.01, any is below 1e-5
+#'   or any is over 1e5). In the models tried, that gave the fit of the same data
+#'   in other units for variances from 1e-7 to 1e7. It does not hold when the
+#'   variance components are thousands of times smaller than the variance of the
+#'   response, as when the fixed effects explain nearly all of it, and such a fit
+#'   gets no warning. Beyond 1e7, and under AI-REML below 1e-7, the options are
+#'   not passed and \code{remlf90()} warns, and gives the factor to multiply the
+#'   response by. }
 #'   
 #'   \subsection{Heterogeneous residual variances}{
 #'   BLUPF90+ supports heterogeneous residual variances modeled as a
@@ -871,6 +884,8 @@ remlf90 <- function(fixed,
   if (!isTRUE(cont) && !any(grepl('^\\s*hetres_pos\\b', progsf90.options)))
     warn_unestimable_residual(var.ini$residuals, responsem)
   if (!isTRUE(cont)) warn_unestimable_covariance(var.ini, mf, responsem)
+  response_var <- response_variances(responsem)
+  warn_response_scale(response_var, method)
 
   ## Whether the initial variances for each component are defaults
   has_var.ini <-
@@ -1248,7 +1263,10 @@ remlf90 <- function(fixed,
   pf90 <- progsf90(mf,
                    weights = weights,
                    effects,
-                   opt = union(c('sol se', method_opts), progsf90.options),
+                   opt = union(c('sol se', method_opts,
+                                 reml_scale_options(response_var, method,
+                                                    progsf90.options)),
+                               progsf90.options),
                    res.var.ini = var.ini$residuals)
 
   ## Not under heterogeneous residual variances, where there is no single
@@ -1608,15 +1626,16 @@ ar_rho_call <- function(mc, spatial_arg, rho) {
 # Evaluates `mc`, the call that fits one rho of an AR grid, in `envir`. The
 # grid's own call has already warned of its residual covariances that cannot
 # be estimated, and every rho shares its residual matrix, so the fit's copy of
-# that warning is muffled: the user sees it once per grid (#214). A void fit or
-# one that ended near a bound (#211) is muffled too: most rhos of a grid can
-# end near one, and only the fit returned is the user's, which
-# warn_degenerate_remlf90() warns of.
+# that warning is muffled: the user sees it once per grid (#214), as the one of
+# the scale of its response (#344). A void fit or one that ended near a bound
+# (#211) is muffled too: most rhos of a grid can end near one, and only the fit
+# returned is the user's, which warn_degenerate_remlf90() warns of.
 eval_rho_fit <- function(mc, envir) {
   withCallingHandlers(
     eval(mc, envir = envir),
     breedR_unestimable_residual = function(w) invokeRestart('muffleWarning'),
     breedR_unestimable_covariance = function(w) invokeRestart('muffleWarning'),
+    breedR_response_scale = function(w) invokeRestart('muffleWarning'),
     breedR_degenerate_fit = function(w) invokeRestart('muffleWarning'))
 }
 
