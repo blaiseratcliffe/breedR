@@ -466,7 +466,7 @@ renum_missing_code <- function(par)
                                                 useBytes = TRUE)))
 
 
-## The variance of each trait in renf90.dat, without the values equal to the code
+## The variance of each trait in the data file, without the values equal to the code
 ## for missing that the lines `par` of the parameter file give, 0 by default. NULL
 ## where it cannot be found: a field of a trait that is no number, a code that
 ## cannot be read, or no data. The fit also runs on files that breedR did not
@@ -478,7 +478,10 @@ renum_trait_variances <- function(par, dir) {
     stopifnot(!is.na(code))
     at <- grep("^OBSERVATION", par, useBytes = TRUE)[1L] + 1L
     pos <- as.integer(strsplit(trimws(par[at]), "\\s+")[[1]])
-    rows <- renum_fields(readLines(file.path(dir, "renf90.dat"), warn = FALSE))
+    ## The data file that the parameter file names
+    dat <- trimws(par[grep("^DATAFILE", par, useBytes = TRUE)[1L] + 1L])
+    if (!grepl("^([A-Za-z]:|[/\\\\])", dat)) dat <- file.path(dir, dat)
+    rows <- renum_fields(readLines(dat, warn = FALSE))
     rows <- rows[lengths(rows) > 0L]
     vapply(pos, function(j) {
       x <- vapply(rows, `[`, "", j)

@@ -15,6 +15,9 @@ REML_CONV_CRIT <- 1e-12
 ## response (#344, see reml_scale_options()). Outside the latter remlf90() warns.
 REML_PLAIN_VARIANCE <- c(1e-2, 1e5)
 REML_SCALED_VARIANCE <- c(1e-7, 1e7)
+## The factor between the variances of the traits up to which limits can be
+## found that fit them all under AI-REML.
+REML_SCALED_RATIO <- 1e7
 ## Number of boundary knots added at each end of B-spline basis
 SPLINE_BOUNDARY_KNOTS <- 3L
 ## Quantile range used to detect regular grid spacing in fill_holes()

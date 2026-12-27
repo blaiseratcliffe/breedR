@@ -218,28 +218,40 @@ unlinked_traits <- function(f, response) {
   ans
 }
 
-# Warn of a response whose variance `v`, by trait, is beyond the range for which
-# reml_scale_options() was found to give the fit (#344): below it, or above it where
-# the sparse solver of BLUPF90+ drops equations with a pivot under 1e-8. EM-REML
-# gives the variances of a small response. The class lets an AR rho grid warn once.
+# Warn of a response for which reml_scale_options() was not found to give the fit
+# (#344): a variance `v`, by trait, below or above REML_SCALED_VARIANCE (above it
+# the sparse solver of BLUPF90+ drops equations with a pivot under 1e-8; EM-REML
+# gives the variances of a small response), or, under AI-REML, traits further
+# apart than REML_SCALED_RATIO. One warning that names every trait outside
+# REML_PLAIN_VARIANCE, with a factor that brings it inside. The class lets an AR
+# rho grid warn once.
 warn_response_scale <- function(v, method) {
-  off <- which(is.finite(v) & v > 0 &
-                 (v > REML_SCALED_VARIANCE[2L] |
-                    (method == 'ai' & v < REML_SCALED_VARIANCE[1L])))
-  if (!length(off)) return(invisible(NULL))
-  what <- if (length(v) == 1L) 'the response'
-          else if (is.null(names(v))) paste('trait', off)
-          else paste0("'", names(v)[off], "'")
-  by <- format(10^-round(log10(v[off]) / 2), trim = TRUE)
+  seen <- is.finite(v) & v > 0
+  if (!any(seen)) return(invisible(NULL))
+  ai <- method == 'ai'
+  outside <- any(v[seen] > REML_SCALED_VARIANCE[2L] |
+                   (ai & v[seen] < REML_SCALED_VARIANCE[1L]))
+  apart <- ai && max(v[seen]) / min(v[seen]) > REML_SCALED_RATIO
+  if (!outside && !apart) return(invisible(NULL))
+  off <- which(seen & (v < REML_PLAIN_VARIANCE[1L] | v > REML_PLAIN_VARIANCE[2L]))
+  trait <- if (length(v) == 1L) 'the response'
+           else if (is.null(names(v))) paste('trait', off)
+           else paste0("'", names(v)[off], "'")
+  by <- vapply(10^-round(log10(v[off]) / 2), format, '')
+  why <- c(if (outside) paste('a response with a variance outside',
+                              format(REML_SCALED_VARIANCE[1L]), 'to',
+                              format(REML_SCALED_VARIANCE[2L])),
+           if (apart) paste('traits whose variances differ by a factor of more than',
+                            format(REML_SCALED_RATIO)))
   warning(structure(
     class = c('breedR_response_scale', 'warning', 'condition'),
     list(message = paste0(
-      'BLUPF90+ cannot be relied on for a response with a variance outside ',
-      format(REML_SCALED_VARIANCE[1L]), ' to ', format(REML_SCALED_VARIANCE[2L]),
+      'BLUPF90+ cannot be relied on for ', paste(why, collapse = ', nor for '),
       ': the fit can be wrong and look like any other. ',
-      paste0('The variance of ', what, ' is ', format(v[off], digits = 2, trim = TRUE),
-             ': multiply it by ', by, collapse = '. '),
-      ', and fit it again.'), call = NULL)))
+      paste0('The variance of ', trait, ' is ',
+             vapply(v[off], format, '', digits = 2),
+             ': multiply ', trait, ' by ', by, collapse = '. '),
+      ', and fit the model again.'), call = NULL)))
   invisible(off)
 }
 

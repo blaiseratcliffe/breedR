@@ -39,14 +39,6 @@ test_that("a response of ordinary scale is fitted with BLUPF90+'s own limits", {
     expect_identical(one(v)$options, plain)
     expect_length(one(v)$warnings, 0L)
   }
-  ## the mean step is over both traits, so one small trait changes nothing
-  expect_identical(two(1e-4, 12)$options, plain)
-})
-
-test_that("a trait with values near the limit of the pivots gets those, not the step", {
-  x <- two(1e-6, 12)
-  expect_length(value(x, 'conv_crit'), 0L)
-  for (o in c('tol', 'set_eig')) expect_equal(value(x, o), 1e-12 * 1e-6 / 10, tolerance = 1e-2)
 })
 
 test_that("the step that ends an AI-REML run follows a small response", {
@@ -55,8 +47,26 @@ test_that("the step that ends an AI-REML run follows a small response", {
     expect_length(crit, 1L)
     expect_equal(sqrt(crit) / v, 1e-7, tolerance = 1e-2)
   }
-  ## with two traits, that of the larger variance
-  expect_equal(sqrt(value(two(1e-6, 1e-4), 'conv_crit')) / 1e-4, 1e-7, tolerance = 1e-2)
+})
+
+## The step is a mean over the traits, so it must be small enough for the smallest
+## variance; the pivots of the small and of the large trait need theirs at once:
+## 1e-12 times v/10 for a variance v under 10, and times (10/V)^2 for one V over it.
+pair_tol <- function(v, w) 1e-12 * min(1, v / 10, w / 10) * min(1, (10 / max(v, w))^2)
+
+test_that("with several traits the limits meet the demands of the smallest and the largest (#344)", {
+  for (v in list(c(1e-6, 1e-4), c(1e-4, 12), c(12, 1e-4), c(1.1e-5, .02), c(1e-3, 9e3))) {
+    x <- two(v[1], v[2])
+    expect_equal(sqrt(value(x, 'conv_crit')) / min(v), 1e-7, tolerance = 1e-2)
+    for (o in c('tol', 'set_eig')) expect_equal(value(x, o) / pair_tol(v[1], v[2]), 1, tolerance = 1e-2)
+    expect_length(x$warnings, 0L)
+  }
+  ## from a smallest variance of 10 the step of BLUPF90+ is small enough
+  x <- two(12, 5e6)
+  expect_length(value(x, 'conv_crit'), 0L)
+  expect_equal(value(x, 'tol') / pair_tol(12, 5e6), 1, tolerance = 1e-2)
+  ## both in the plain range
+  expect_identical(two(.011, 9e4)$options, plain)
 })
 
 test_that("the pivots taken as zero follow a large response", {
@@ -67,6 +77,53 @@ test_that("the pivots taken as zero follow a large response", {
   }
   ## a single large trait among others is enough
   expect_equal(value(two(5e6, 12), 'tol') * 5e6^2, 1e-12 * 10^2, tolerance = 1e-2)
+})
+
+## A factor over 1e7 between the variances is beyond what any option was found to
+## cover: the fit is that of BLUPF90+'s own limits, and each trait outside the plain
+## range is named with a factor of its own.
+factors <- function(msg) {
+  m <- regmatches(msg, gregexpr("multiply ('[^']+'|the response|trait [0-9]+) by [0-9.e+-]+", msg))[[1]]
+  stats::setNames(as.numeric(sub('^.* by ', '', sub('[.]$', '', sub(', *$', '', m)))), sub('^multiply (.*) by .*$', '\\1', m))
+}
+
+test_that("traits whose variances differ by more than 1e7 are fitted as they were, and warned of (#344)", {
+  for (v in list(c(7.2e-4, 2.2e5), c(1e-3, 9e4), c(2.2e5, 7.2e-4), c(4e8, 1e-3), c(1e-9, .02), c(1e-6, 12))) {
+    x <- two(v[1], v[2])
+    if (max(v) / min(v) <= 1e7) next
+    expect_identical(x$options, plain)
+    expect_length(x$warnings, 1L)
+    off <- which(v < 1e-2 | v > 1e5)
+    by <- factors(x$warnings)
+    expect_identical(names(by), c("'a'", "'b'")[off])
+    ## following the warning leaves every trait in the plain range
+    w <- v; w[off] <- v[off] * by^2
+    expect_true(all(w >= 1e-2 & w <= 1e5))
+    y <- two(w[1], w[2])
+    expect_identical(y$options, plain)
+    expect_length(y$warnings, 0L)
+  }
+  expect_match(two(7.2e-4, 2.2e5)$warnings, "The variance of 'a' is 0.00072: multiply 'a' by 100. The variance of 'b' is 220000: multiply 'b' by 0.001, and",
+               fixed = TRUE)
+})
+
+test_that("EM-REML passes the pivots' limits for a large trait whatever the small one is (#344)", {
+  em <- c(plain, 'EM-REML')
+  expect_identical(two(1e-4, 12, method = 'em')$options, em)
+  for (v in list(c(1e-4, 9e5), c(1e-6, 5e6))) {
+    x <- two(v[1], v[2], method = 'em')
+    expect_equal(value(x, 'tol') / pair_tol(v[1], v[2]), 1, tolerance = 1e-2)
+    expect_length(value(x, 'conv_crit'), 0L)
+    expect_length(x$warnings, 0L)
+  }
+})
+
+test_that("an option in a string of several lines is the user's, and one BLUPF90+ does not read is not (#344)", {
+  x <- one(1e-5, progsf90.options = 'maxrounds 50\nOPTION conv_crit 1e-10')
+  expect_length(grep('^conv_crit', x$options), 0L)
+  expect_length(value(x, 'tol'), 1L)
+  for (o in c('conv_crit\t1e-10', 'conv_crit=1e-10'))
+    expect_length(grep('^conv_crit ', one(1e-5, progsf90.options = o)$options), 1L)
 })
 
 test_that("EM-REML gets the limits of the pivots only, and only for a large response", {
@@ -93,9 +150,9 @@ test_that("beyond the range where that was found to be enough, remlf90() warns a
   x <- one(4e8)
   expect_identical(x$options, plain)
   expect_length(x$warnings, 1L)
-  expect_match(x$warnings, 'variance of the response is 4e+08: multiply it by 1e-04', fixed = TRUE)
-  expect_match(one(4e-10)$warnings, 'multiply it by 1e+05', fixed = TRUE)
-  expect_match(two(12, 4e8)$warnings, "variance of 'b' is 4e+08: multiply it by 1e-04", fixed = TRUE)
+  expect_match(x$warnings, 'variance of the response is 4e+08: multiply the response by 1e-04', fixed = TRUE)
+  expect_match(one(4e-10)$warnings, 'multiply the response by 1e+05', fixed = TRUE)
+  expect_match(two(12, 4e8)$warnings, "variance of 'b' is 4e+08: multiply 'b' by 1e-04", fixed = TRUE)
   ## EM-REML gives the variances of a small response
   expect_length(one(4e-10, method = 'em')$warnings, 0L)
   ## the response multiplied by the factor is in the plain range
@@ -144,9 +201,13 @@ test_that("remlf90_from_renum() does the same, from the data file of RENUMF90", 
   }
   expect_identical(run(12, 3)$options, plain)
   x <- run(1e-4, 1e-5)
-  expect_equal(sqrt(value(x, 'conv_crit')) / 1e-4, 1e-7, tolerance = .1)
+  expect_equal(sqrt(value(x, 'conv_crit')) / 1e-5, 1e-7, tolerance = .1)
+  x <- run(7.2e-4, 2.2e5)
+  expect_identical(x$options, plain)
+  expect_length(x$warnings, 1L)
+  expect_match(x$warnings, 'multiply trait 1 by 100. The variance of trait 2', fixed = TRUE)
   expect_equal(value(run(12, 5e6), 'tol') * 5e6^2, 1e-10, tolerance = 1e-2)
-  expect_match(run(12, 4e8)$warnings, 'variance of trait 2 is 4e+08: multiply it by 1e-04', fixed = TRUE)
+  expect_match(run(12, 4e8)$warnings, 'variance of trait 2 is 4e+08: multiply trait 2 by 1e-04', fixed = TRUE)
   expect_identical(run(1e-4, 1e-5, progsf90.options = c('conv_crit 1d-9', 'tol 1d-9', 'set_eig 1d-9'))$options,
                    c(plain, 'conv_crit 1d-9', 'tol 1d-9', 'set_eig 1d-9'))
 })
@@ -155,8 +216,8 @@ test_that("remlf90_from_renum() does the same, from the data file of RENUMF90", 
 ## renf90.dat, NULL for a file that is not there, and `opts` are lines added to
 ## the parameter file. The program is replaced; what it gets, what is warned of
 ## and the error are returned.
-renum_run <- function(lines, opts = NULL, ..., md5 = TRUE, column = 1, read = 40) {
-  par <- c('DATAFILE', ' renf90.dat', 'NUMBER_OF_TRAITS', '           1', 'NUMBER_OF_EFFECTS',
+renum_run <- function(lines, opts = NULL, ..., md5 = TRUE, column = 1, read = 40, datafile = 'renf90.dat') {
+  par <- c('DATAFILE', paste0(' ', datafile), 'NUMBER_OF_TRAITS', '           1', 'NUMBER_OF_EFFECTS',
            '           1', 'OBSERVATION(S)', paste0('    ', column), 'WEIGHT(S)', ' ',
            'EFFECTS: POSITIONS_IN_DATAFILE NUMBER_OF_LEVELS TYPE_OF_EFFECT[EFFECT NESTED]',
            ' 2         1 cross ', 'RANDOM_RESIDUAL VALUES', '   1', opts)
@@ -165,7 +226,9 @@ renum_run <- function(lines, opts = NULL, ..., md5 = TRUE, column = 1, read = 40
   old <- breedR.getOption('breedR.bin'); breedR.setOption('breedR.bin', bin)
   on.exit({ breedR.setOption('breedR.bin', old); unlink(c(dir, bin), recursive = TRUE) })
   writeLines(par, file.path(dir, 'renf90.par'))
-  if (!is.null(lines)) writeLines(lines, file.path(dir, 'renf90.dat'), useBytes = TRUE)
+  if (!is.null(lines)) writeLines(lines, file.path(dir, datafile), useBytes = TRUE)
+  ## the records are counted in renf90.dat
+  if (datafile != 'renf90.dat') writeLines(records(12), file.path(dir, 'renf90.dat'))
   renum <- list(par_file = file.path(dir, 'renf90.par'), par_content = par, dir = dir,
                 md5 = if (md5) renum_md5(par, dir))
   seen <- NULL
@@ -257,4 +320,9 @@ test_that("a run that ended by the step of its variances is not one that stopped
   expect_true(reml_stopped_at_cap(out('8.7700000E-26', '8.630000000000000E-012'), 9, 2.26e-15))
   ## under BLUPF90+'s own criterion a run is read as before
   expect_true(reml_stopped_at_cap(out('1.0000000E-12', '3.000000000000000E-007'), 9, 2e-9))
+})
+
+test_that("remlf90_from_renum() takes the variance from the data file the parameter file names (#344)", {
+  x <- renum_run(records(1e-4), datafile = 'other.dat')
+  expect_equal(sqrt(value(x, 'conv_crit')) / 1e-4, 1e-7, tolerance = .1)
 })
