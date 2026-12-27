@@ -512,15 +512,17 @@ If either \code{genetic} or \code{spatial} are not \code{NULL}, the
   and \code{set_eig}, unless they are given in \code{progsf90.options} (under
   EM-REML, \code{tol} and \code{set_eig}, only when a variance is over 1e5).
   With several traits the limits are set by the smallest and the largest
-  variance together. In the models tried, that gave the fit of the same data
-  in other units for variances from 1e-7 to 1e7 which, under AI-REML, differ
-  between traits by a factor of no more than 1e7. It does not hold when the
-  variance components are thousands of times smaller than the variance of the
-  response, as when the fixed effects explain nearly all of it, and such a fit
-  gets no warning. The options are not passed, and \code{remlf90()} warns,
+  variance together. The options are not passed, and \code{remlf90()} warns,
   for a variance over 1e7 and, under AI-REML, for one below 1e-7 or for traits
-  whose variances differ by a factor of more than 1e7. The warning gives what
-  to multiply each trait by.
+  whose variances differ by a factor of more than 1e7. It also warns after an
+  AI-REML fit of several traits whose largest variance component is more than
+  5e7 times the smallest residual variance, as when the fixed effects explain
+  most of the variance of a small trait. The warnings give what to multiply
+  each trait by.
+
+  A fit can still be wrong with no warning. One trait: when its variance
+  components are thousands of times smaller than its variance. Several traits:
+  when their variances differ by a factor of 1000 or more.
 
   A covariate in small units beside a response of large variance can be dropped
   (a coefficient of 0) without a warning. Rescaling the covariate avoids it. }

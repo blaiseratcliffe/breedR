@@ -223,36 +223,72 @@ unlinked_traits <- function(f, response) {
 # the sparse solver of BLUPF90+ drops equations with a pivot under 1e-8; EM-REML
 # gives the variances of a small response), or, under AI-REML, traits further
 # apart than REML_SCALED_RATIO. One warning that names every trait outside
-# REML_PLAIN_VARIANCE, with a factor that brings it inside. The class lets an AR
-# rho grid warn once.
+# REML_PLAIN_VARIANCE, with a factor that brings it inside. Returns whether it
+# warned.
 warn_response_scale <- function(v, method) {
   seen <- is.finite(v) & v > 0
-  if (!any(seen)) return(invisible(NULL))
+  if (!any(seen)) return(invisible(FALSE))
   ai <- method == 'ai'
   outside <- any(v[seen] > REML_SCALED_VARIANCE[2L] |
                    (ai & v[seen] < REML_SCALED_VARIANCE[1L]))
   apart <- ai && max(v[seen]) / min(v[seen]) > REML_SCALED_RATIO
-  if (!outside && !apart) return(invisible(NULL))
+  if (!outside && !apart) return(invisible(FALSE))
   off <- which(seen & (v < REML_PLAIN_VARIANCE[1L] | v > REML_PLAIN_VARIANCE[2L]))
-  trait <- if (length(v) == 1L) 'the response'
-           else if (is.null(names(v))) paste('trait', off)
-           else paste0("'", names(v)[off], "'")
-  by <- vapply(10^-round(log10(v[off]) / 2), format, '')
   why <- c(if (outside) paste('a response with a variance outside',
                               format(REML_SCALED_VARIANCE[1L]), 'to',
                               format(REML_SCALED_VARIANCE[2L])),
            if (apart) paste('traits whose variances differ by a factor of more than',
                             format(REML_SCALED_RATIO)))
+  signal_response_scale(paste(why, collapse = ', nor for '), v, off)
+  invisible(TRUE)
+}
+
+# Warn of an AI-REML fit of several traits, from its output, when its largest
+# variance component is more than REML_COMPONENT_RATIO times its smallest residual
+# variance (#344). BLUPF90+ cannot take components that far apart, and they can be
+# further apart than the variances `v` of the traits, as when the fixed effects
+# explain most of a small one. A small variance of another term does no harm.
+# Not where the traits of those two components have variances within a factor of
+# 100: the factors named are powers of 10 and leave as much, so rescaling cannot
+# bring them nearer, and the units are not the cause, as when a residual variance
+# goes to 0 (#211). Nor where the output has no variances or `v` is not known.
+warn_component_scale <- function(reml.out, v, method) {
+  if (method != 'ai' || length(v) < 2L || !isTRUE(all(v > 0)) ||
+      !any(grepl('Residual variance', reml.out, fixed = TRUE)))
+    return(invisible(FALSE))
+  est <- tryCatch(suppressWarnings(lapply(reml_final_variances(reml.out), diag)),
+                  error = function(e) list(NA))
+  residual <- est[[length(est)]]
+  ## the trait of each row of a block, as in bound_component()
+  trait <- (sequence(lengths(est)) - 1L) %% length(v) + 1L
+  high <- which.max(unlist(est))
+  low <- which.min(residual)
+  if (!isTRUE(unlist(est)[high] > REML_COMPONENT_RATIO * residual[low]) ||
+      !isTRUE(v[trait[high]] > 100 * v[low])) return(invisible(FALSE))
+  signal_response_scale(paste('a fit whose largest variance component is more than',
+                              format(REML_COMPONENT_RATIO),
+                              'times its smallest residual variance'),
+                        v, which(round(log10(v) / 2) != 0))
+  invisible(TRUE)
+}
+
+# The warning of the two functions above: BLUPF90+ cannot be relied on for `why`,
+# and what to multiply the traits `off`, of variances `v`, by. The class lets an AR
+# rho grid warn once.
+signal_response_scale <- function(why, v, off) {
+  trait <- if (length(v) == 1L) 'the response'
+           else if (is.null(names(v))) paste('trait', off)
+           else paste0("'", names(v)[off], "'")
+  by <- vapply(10^-round(log10(v[off]) / 2), format, '')
   warning(structure(
     class = c('breedR_response_scale', 'warning', 'condition'),
     list(message = paste0(
-      'BLUPF90+ cannot be relied on for ', paste(why, collapse = ', nor for '),
+      'BLUPF90+ cannot be relied on for ', why,
       ': the fit can be wrong and look like any other. ',
       paste0('The variance of ', trait, ' is ',
              vapply(v[off], format, '', digits = 2),
              ': multiply ', trait, ' by ', by, collapse = '. '),
       ', and fit the model again.'), call = NULL)))
-  invisible(off)
 }
 
 

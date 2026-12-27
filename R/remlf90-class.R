@@ -393,15 +393,17 @@
 #'   and \code{set_eig}, unless they are given in \code{progsf90.options} (under
 #'   EM-REML, \code{tol} and \code{set_eig}, only when a variance is over 1e5).
 #'   With several traits the limits are set by the smallest and the largest
-#'   variance together. In the models tried, that gave the fit of the same data
-#'   in other units for variances from 1e-7 to 1e7 which, under AI-REML, differ
-#'   between traits by a factor of no more than 1e7. It does not hold when the
-#'   variance components are thousands of times smaller than the variance of the
-#'   response, as when the fixed effects explain nearly all of it, and such a fit
-#'   gets no warning. The options are not passed, and \code{remlf90()} warns,
+#'   variance together. The options are not passed, and \code{remlf90()} warns,
 #'   for a variance over 1e7 and, under AI-REML, for one below 1e-7 or for traits
-#'   whose variances differ by a factor of more than 1e7. The warning gives what
-#'   to multiply each trait by.
+#'   whose variances differ by a factor of more than 1e7. It also warns after an
+#'   AI-REML fit of several traits whose largest variance component is more than
+#'   5e7 times the smallest residual variance, as when the fixed effects explain
+#'   most of the variance of a small trait. The warnings give what to multiply
+#'   each trait by.
+#'
+#'   A fit can still be wrong with no warning. One trait: when its variance
+#'   components are thousands of times smaller than its variance. Several traits:
+#'   when their variances differ by a factor of 1000 or more.
 #'
 #'   A covariate in small units beside a response of large variance can be dropped
 #'   (a coefficient of 0) without a warning. Rescaling the covariate avoids it. }
@@ -891,7 +893,7 @@ remlf90 <- function(fixed,
     warn_unestimable_residual(var.ini$residuals, responsem)
   if (!isTRUE(cont)) warn_unestimable_covariance(var.ini, mf, responsem)
   response_var <- response_variances(responsem)
-  warn_response_scale(response_var, method)
+  scale_warned <- warn_response_scale(response_var, method)
 
   ## Whether the initial variances for each component are defaults
   has_var.ini <-
@@ -1106,8 +1108,10 @@ remlf90 <- function(fixed,
             ## Each rho is a full fit with its own directory now, and only the
             ## winner's is ever read again.
             unlink(rho_fit_dirs(ans.rho, rho.idx), recursive = TRUE)
-            ## the fits of the grid held their warnings of #211
+            ## the fits of the grid held their warnings of #211 and of #344
             warn_degenerate_remlf90(ans)
+            if (!scale_warned)
+              warn_component_scale(ans$reml$output, response_var, method)
             ans$rho <- loglik.rho
             return(ans)
           }
@@ -1185,9 +1189,11 @@ remlf90 <- function(fixed,
           unlink(rho_fit_dirs(ans.rho, rho.idx), recursive = TRUE)
         }
 
-        ## The fits of the grid held their warnings of #211: those of the fit
-        ## returned only
+        ## The fits of the grid held their warnings of #211 and of #344: those of
+        ## the fit returned only
         warn_degenerate_remlf90(ans)
+        if (!scale_warned)
+          warn_component_scale(ans$reml$output, response_var, method)
 
         # Include estimation information
         ans$rho <- loglik.rho
@@ -1548,6 +1554,7 @@ remlf90 <- function(fixed,
 
       # Parse solutions
       ans <- parse_results(file.path(tmpdir, 'solutions'), effects, mf, reml.out, method, mcout)
+      if (!scale_warned) warn_component_scale(reml.out, response_var, method)
 
       ## Recorded here rather than inside parse_results(), whose signature and
       ## output existing tests pin down. The cost is that these do not survive
@@ -1635,7 +1642,8 @@ ar_rho_call <- function(mc, spatial_arg, rho) {
 # that warning is muffled: the user sees it once per grid (#214), as the one of
 # the scale of its response (#344). A void fit or one that ended near a bound
 # (#211) is muffled too: most rhos of a grid can end near one, and only the fit
-# returned is the user's, which warn_degenerate_remlf90() warns of.
+# returned is the user's, which warn_degenerate_remlf90() warns of, and
+# warn_component_scale() of components too far apart (#344).
 eval_rho_fit <- function(mc, envir) {
   withCallingHandlers(
     eval(mc, envir = envir),

@@ -120,7 +120,95 @@ test_that("density and yield are fitted with BLUPF90+'s own limits, and warned o
   d <- two_traits(c(7.2e-4, 2.2e5), 344)
   expect_warning(f <- fit2(d), 'differ by a factor of more than 1e\\+07.*multiply .a. by 100.*multiply .b. by 0.001')
   expect_length(grep('^OPTION (conv_crit|tol|set_eig)', readLines(file.path(f$reml$dir, 'parameters'))), 0L)
-  expect_manova(f, d)
   ## as the warning says
-  expect_warning(fit2(transform(d, a = a * 100, b = b * 0.001)), NA)
+  x <- transform(d, a = a * 100, b = b * 0.001)
+  expect_warning(f <- fit2(x), NA)
+  expect_manova(f, x)
+})
+
+## Two traits of variances v in the one-way design, with a site effect that explains
+## a share of the variance of the first
+site_traits <- function(v, share, seed) {
+  set.seed(seed)
+  g <- gl(20, 10); s <- factor(rep(1:5, 40))
+  u <- matrix(rnorm(40), 20) %*% chol(matrix(c(3, 1, 1, 3), 2))
+  y <- u[g, ] + matrix(rnorm(400), 200) %*% chol(matrix(c(7, 2, 2, 7), 2))
+  y[, 1] <- y[, 1] + scale(as.integer(s)) * sqrt(share / (1 - share) * var(y[, 1]))
+  y <- sweep(y, 2, sqrt(v) / apply(y, 2, sd), '*')
+  data.frame(g, s, a = y[, 1], b = y[, 2])
+}
+fit_site <- function(d, ...) suppressMessages(remlf90(cbind(a, b) ~ s, random = ~ g, data = d, ...))
+## The scale warnings of an expression; the others are left out, as that of a run
+## that stops at its limit of rounds
+scale_warnings <- function(expr) {
+  msgs <- character(0)
+  withCallingHandlers(expr, warning = function(w) {
+    if (inherits(w, 'breedR_response_scale')) msgs <<- c(msgs, conditionMessage(w))
+    invokeRestart('muffleWarning') })
+  msgs
+}
+## The estimates and S.E. of `f`, whose traits are those of `one` times k
+expect_same_fit <- function(f, one, k) {
+  K <- outer(k, k)
+  total <- sqrt(diag(one$var[['g', 1]] + one$var[['Residual', 1]]))
+  for (x in c('g', 'Residual')) {
+    expect_equal(max(abs(unname(f$var[[x, 1]]) / K - unname(one$var[[x, 1]])) / outer(total, total)), 0, tolerance = 2e-4)
+    expect_equal(max(abs(unname(f$var[[x, 2]]) / K / unname(one$var[[x, 2]]) - 1)), 0, tolerance = 2e-3)
+  }
+}
+
+test_that("a large trait does not end the run while a smaller one still moves (#344)", {
+  one <- fit_site(site_traits(c(10, 10), .8, 10))
+  for (v in list(c(100, 9e6), c(1, 9e6))) {
+    expect_warning(f <- fit_site(site_traits(v, .8, 10)), NA)
+    expect_same_fit(f, one, sqrt(v / 10))
+  }
+  ## it has converged also where its last round is the one of the limit
+  expect_warning(fit_site(site_traits(v, .8, 10), progsf90.options = paste('maxrounds', f$reml$rounds)), NA)
+})
+
+test_that("variance components too far apart are warned of after the fit (#344)", {
+  one <- fit_site(site_traits(c(10, 10), .9, 10))
+  d <- site_traits(c(1e-3, 9e3), .9, 10)
+  w <- scale_warnings(fit_site(d, progsf90.options = 'maxrounds 100'))
+  expect_length(w, 1L)
+  ## 10 and 100 are as good for a variance of 1e-3
+  expect_match(w, "largest variance component is more than 5e\\+07 times.*multiply 'a' by 100?\\. .*multiply 'b' by 0.01, and fit")
+  ## as the warning says
+  by <- c(as.numeric(sub("^.*multiply 'a' by ([0-9]+).*$", '\\1', w)), .01)
+  expect_warning(f <- fit_site(transform(d, a = a * by[1], b = b * by[2])), NA)
+  expect_same_fit(f, one, sqrt(c(1e-3, 9e3) / 10) * by)
+  ## the same variances where the site explains nothing
+  one <- fit_site(site_traits(c(10, 10), 0, 10))
+  expect_warning(f <- fit_site(site_traits(c(1e-3, 9e3), 0, 10)), NA)
+  expect_same_fit(f, one, sqrt(c(1e-3, 9e3) / 10))
+})
+
+test_that("a residual variance that goes to 0 is not blamed on the units of traits alike (#344)", {
+  d <- site_traits(c(10, 12), 0, 1)
+  ## no variation within the groups
+  d$a <- ave(d$a, d$g) * 3
+  f <- NULL
+  expect_length(scale_warnings(f <- fit_site(d, progsf90.options = 'maxrounds 100')), 0L)
+  est <- lapply(reml_final_variances(f$reml$output), diag)
+  expect_gt(max(unlist(est)), 5e7 * est[[2]][1])
+})
+
+test_that("remlf90_from_renum() warns of variance components too far apart too (#344)", {
+  ## without a mean in the model, the variance between groups takes it up
+  file <- tempfile('d', fileext = '.txt')
+  on.exit(unlink(file))
+  run <- function(k) {
+    d <- two_traits(c(10, 10), 1)
+    y <- cbind(d$a * k[1], d$b * k[2])
+    write.table(data.frame(as.integer(d$g), format(y, digits = 12)), file, quote = FALSE, row.names = FALSE, col.names = FALSE)
+    v <- diag(signif(apply(y, 2, var) / 2, 3))
+    rn <- suppressWarnings(suppressMessages(renumf90(datafile = file, traits = 2:3, residual_variance = v, effects = list(
+      list(pos = c(1, 1), type = 'cross', form = 'alpha', random = 'diagonal', covariances = v)))))
+    scale_warnings(remlf90_from_renum(rn, progsf90.options = 'maxrounds 100'))
+  }
+  w <- run(c(1e-2, 30))
+  expect_length(w, 1L)
+  expect_match(w, "largest variance component is more than 5e\\+07 times.*multiply trait 1 by 100\\. .*multiply trait 2 by 0.01, and fit")
+  expect_length(run(c(1, 1)), 0L)
 })

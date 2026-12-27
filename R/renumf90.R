@@ -794,7 +794,7 @@ remlf90_from_renum <- function(renum,
   if (method == 'em') method_opts <- c(method_opts, 'EM-REML')
   trait_var <- renum_trait_variances(
     c(par_lines, paste("OPTION", progsf90.options)), dir)
-  warn_response_scale(trait_var, method)
+  scale_warned <- warn_response_scale(trait_var, method)
   method_opts <- c(method_opts, reml_scale_options(
     trait_var, method,
     c(sub("^ *OPTION +", "", par_lines, useBytes = TRUE), progsf90.options)))
@@ -839,6 +839,7 @@ remlf90_from_renum <- function(renum,
 
   writeLines(reml.out, file.path(dir, "blupf90.out"))
   check_records_read(reml.out, count_records("renf90.dat"), dir)
+  if (!scale_warned) warn_component_scale(reml.out, trait_var, method)
 
   # Parse solutions
   sol_file <- file.path(dir, "solutions")

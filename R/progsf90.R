@@ -369,32 +369,37 @@ user_missing_code <- function(opts) {
 # a variance in `v`, by trait, is outside REML_PLAIN_VARIANCE (#344).
 #
 # The limits are absolute numbers, found with 2.73 by moving them:
-# - an AI-REML run ends when the mean absolute step of the variances is below
-#   sqrt(conv_crit), 1e-6, which every step is for a response in small units;
+# - an AI-REML run ends in one of two ways: when delta convergence=, the mean
+#   absolute step of the variances, is below sqrt(conv_crit), 1e-6, which every step
+#   is for a response in small units; or when convergence=, the squared steps of the
+#   variances of the random effects relative to their squares, both summed over the
+#   traits, is below conv_crit, 1e-12, which the largest trait decides;
 # - a pivot of the AI matrix, which is of the order of 1/variance^2, is taken as 0
 #   below tol, 1e-12, and one of a (co)variance matrix below tol or set_eig. The
 #   variance then stays at its start, and since convergence= looks at the random
 #   effects only, the run ends at once, or later with wrong standard errors.
-# Each is made to be for every trait what it is for a variance of 10. The step is a
-# mean over the traits and must be small for the smallest variance: once the larger
-# traits have settled, it says nothing of a small one. The pivots must meet the
-# demands of the smallest and of the largest variance at once, hence the product.
-# Under AI-REML that was found to work up to a factor of REML_SCALED_RATIO between
-# them. EM-REML has no such step, and was right with its own limits unless a
-# variance is large. An option that `opts` has stays the user's.
+# Each is made to be for every trait what it is for a variance of 10. Once the larger
+# traits have settled, neither end says anything of a small one, so conv_crit follows
+# the smallest variance relative to the largest, or to 10 if that is larger. A run
+# that ends near a bound can then take many more rounds, or reach their limit. The
+# pivots must meet the demands of the smallest and of the largest variance at once,
+# hence the product. Under AI-REML that was found to work up to a factor of
+# REML_SCALED_RATIO between them, unless the variance components are further apart
+# (see warn_component_scale()). EM-REML has no absolute step, and was right with its
+# own limits unless a variance is large. An option that `opts` has stays the user's.
 reml_scale_options <- function(v, method, opts = NULL) {
   v <- v[is.finite(v) & v > 0]
-  if (!length(v) || any(v < REML_SCALED_VARIANCE[1L] | v > REML_SCALED_VARIANCE[2L]))
-    return(NULL)
+  if (!length(v) || max(v) > REML_SCALED_VARIANCE[2L]) return(NULL)
   large <- max(v) > REML_PLAIN_VARIANCE[2L]
   if (method == 'ai') {
-    if (max(v) / min(v) > REML_SCALED_RATIO ||
+    if (min(v) < REML_SCALED_VARIANCE[1L] ||
+        max(v) / min(v) > REML_SCALED_RATIO ||
         (!large && min(v) >= REML_PLAIN_VARIANCE[1L]))
       return(NULL)
   } else if (!large) return(NULL)
   tol <- 1e-12 * min(1, min(v) / 10) * min(1, (10 / max(v))^2)
-  ans <- c(conv_crit = if (method == 'ai' && min(v) < 10)
-                         REML_CONV_CRIT * (min(v) / 10)^2,
+  crit <- signif(REML_CONV_CRIT * (min(v) / max(10, v))^2, 3)
+  ans <- c(conv_crit = if (method == 'ai' && crit < REML_CONV_CRIT) crit,
            tol = tol, set_eig = tol)
   ## As the backend reads them: a string can hold several lines, and a name is
   ## followed by a blank, not a tab or '='
