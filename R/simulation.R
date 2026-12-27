@@ -18,9 +18,10 @@
 #' @param residual.variance is a positive number giving the value of the 
 #'   residual variance.
 #' @param N number of simulated individuals. If \code{spatial} is specified, 
-#'   \code{N} is overridden by the product of \code{spatial$grid.size}. Otherwise
-#'   it is required. If \code{genetic} is specified, \code{N} is the size of the
-#'   offspring only.
+#'   \code{N} is overridden by the product of \code{spatial$grid.size}, and in a
+#'   \code{competition} model without \code{spatial} by that of
+#'   \code{genetic$grid.size}. Otherwise it is required. If \code{genetic} is
+#'   specified, \code{N} is the size of the offspring only.
 #'   
 #' @details The design matrix for the \code{fixed} effects (if given) is a 
 #'   column of ones and a matrix of random uniform values in \code{(0, 1)}. 
@@ -46,16 +47,28 @@
 #'   
 #'   \item \code{pec} numeric. If present, and only under the \code{competition}
 #'   model, it simulates a \emph{Permanent Environmental Competition} effect 
-#'   with the given variance.
+#'   with the given variance. If left out, or \code{FALSE}, no such effect is
+#'   simulated.
 #'   
 #'   \item \code{relations} character. If present and equals \code{half-sibs} it
 #'   will generate a pedigree with unknown sires, so that relationships in the 
 #'   offspring are either unrelated or half-sibs are possible. Otherwise, both 
 #'   parents are known and full-sibs are also possible.
 #'   
+#'   \item \code{grid.size} a numeric vector of length two with the number of
+#'   rows and columns of trees, for the \code{competition} model only, which
+#'   needs the positions of the trees. It is required without \code{spatial},
+#'   and no spatial effect is simulated then. If \code{spatial} has a
+#'   \code{grid.size}, that one is used instead.
+#'   
 #'   }
 #'   
 #'   Note that only one generation is simulated.
+#'   
+#'   With a \code{grid.size} in \code{spatial}, or in \code{genetic} for the
+#'   \code{competition} model, the trees are placed at random over the grid, and
+#'   their rows and columns are returned as \code{Var1} and \code{Var2}, or under
+#'   the names of \code{grid.size} if it has them. The founders have no position.
 #'   
 #'   \code{spatial} is a list with the following elements:
 #'   
@@ -89,6 +102,15 @@
 #'                                        rho       = c(.2, .8),
 #'                                        sigma2_s  = 1),
 #'                         residual.variance = 1)
+#' 
+#' # A competition model without a spatial effect
+#' breedR.sample.phenotype(fixed   = c(mu = 10),
+#'                         genetic = list(model    = 'competition',
+#'                                        Nparents = c(3, 3),
+#'                                        sigma2_a = matrix(c(2, -1, -1, 2), 2, 2),
+#'                                        check.factorial = FALSE,
+#'                                        grid.size = c(5, 5)),
+#'                         residual.variance = 1)
 breedR.sample.phenotype <- function(fixed = NULL,
                                     random = NULL,
                                     genetic = NULL,
@@ -96,9 +118,21 @@ breedR.sample.phenotype <- function(fixed = NULL,
                                     residual.variance = 1,
                                     N = NULL) {
   
+  # Size of the grid of trees. A competition model needs their positions, with
+  # or without a spatial effect
+  grid.size <- spatial$grid.size
+  if( is.null(grid.size) && isTRUE(genetic$model == 'competition') ) {
+    grid.size <- genetic$grid.size
+    if( is.null(grid.size) )
+      stop('A competition model needs the positions of the trees: please give ',
+           'grid.size in the genetic or in the spatial component.',
+           call. = FALSE)
+  }
+  has.grid <- !is.null(spatial) || !is.null(grid.size)
+  
   # Number of observations (measurements)
-  if( !is.null(spatial) ) {
-    Nobs <- prod(spatial$grid.size)
+  if( has.grid ) {
+    Nobs <- prod(grid.size)
   } else {
     if( is.null(N) ) stop('Please specify sample size (argument N)\n')
     Nobs <- N
@@ -149,10 +183,10 @@ breedR.sample.phenotype <- function(fixed = NULL,
                                            function(x) as.numeric(levels(x))[x]))
   }
   
-  # Spatial
-  if( !is.null(spatial) ) {
+  # Positions of the trees
+  if( has.grid ) {
     
-    coord <- expand.grid(lapply(spatial$grid.size, seq))
+    coord <- expand.grid(lapply(grid.size, seq))
     
     # Randomly distribute the observed trees over the grid
     ord <- sample(Nobs)
@@ -164,9 +198,13 @@ breedR.sample.phenotype <- function(fixed = NULL,
     } else arrange <- ord
     
     components <- cbind(components, coord[arrange, ])
+  }
+  
+  # Spatial
+  if( !is.null(spatial) ) {
     
     if( spatial$model == 'AR') {
-      components$spatial  <- breedR.sample.AR(spatial$grid.size,
+      components$spatial  <- breedR.sample.AR(grid.size,
                                               spatial$rho,
                                               spatial$sigma2_s)[arrange, 'V1']
     } else if( spatial$model == 'splines') {
@@ -224,6 +262,7 @@ breedR.sample.phenotype <- function(fixed = NULL,
     if( genetic$model == 'competition' ){
       
       ## Check genetic model
+      genetic$grid.size <- NULL   # not an element of the model
       genetic$pedigree <- ped
       genetic$id <-sum(genetic$Nparents) + 1:Nobs  # index of individuals
       genetic$coord <- coord[ord, ]
@@ -251,7 +290,7 @@ breedR.sample.phenotype <- function(fixed = NULL,
                           rowSums(Bmat[, 1:8] * Cmat, na.rm = TRUE))
       
       # Permanent Environmental Competition effect
-      if (exists('pec', genetic)) {
+      if (isTRUE(genetic$pec$present)) {
         components$pec <- c(rep(NA, Nfull-Nobs),
                             stats::rnorm(Nobs, sd = sqrt(genetic$pec$var.ini)))
         Pmat <- matrix(components$pec[Bmat[, 8+1:8]], nrow = Nobs)

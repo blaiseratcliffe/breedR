@@ -44,9 +44,10 @@ Details.}
 residual variance.}
 
 \item{N}{number of simulated individuals. If \code{spatial} is specified, 
-\code{N} is overridden by the product of \code{spatial$grid.size}. Otherwise
-it is required. If \code{genetic} is specified, \code{N} is the size of the
-offspring only.}
+\code{N} is overridden by the product of \code{spatial$grid.size}, and in a
+\code{competition} model without \code{spatial} by that of
+\code{genetic$grid.size}. Otherwise it is required. If \code{genetic} is
+specified, \code{N} is the size of the offspring only.}
 
 \item{size}{numeric. A vector of length two with the number of rows and
 columns in the field trial}
@@ -119,16 +120,28 @@ The design matrix for the \code{fixed} effects (if given) is a
   
   \item \code{pec} numeric. If present, and only under the \code{competition}
   model, it simulates a \emph{Permanent Environmental Competition} effect 
-  with the given variance.
+  with the given variance. If left out, or \code{FALSE}, no such effect is
+  simulated.
   
   \item \code{relations} character. If present and equals \code{half-sibs} it
   will generate a pedigree with unknown sires, so that relationships in the 
   offspring are either unrelated or half-sibs are possible. Otherwise, both 
   parents are known and full-sibs are also possible.
   
+  \item \code{grid.size} a numeric vector of length two with the number of
+  rows and columns of trees, for the \code{competition} model only, which
+  needs the positions of the trees. It is required without \code{spatial},
+  and no spatial effect is simulated then. If \code{spatial} has a
+  \code{grid.size}, that one is used instead.
+  
   }
   
   Note that only one generation is simulated.
+  
+  With a \code{grid.size} in \code{spatial}, or in \code{genetic} for the
+  \code{competition} model, the trees are placed at random over the grid, and
+  their rows and columns are returned as \code{Var1} and \code{Var2}, or under
+  the names of \code{grid.size} if it has them. The founders have no position.
   
   \code{spatial} is a list with the following elements:
   
@@ -179,5 +192,14 @@ breedR.sample.phenotype(fixed   = c(mu = 10, x = 2),
                                        grid.size = c(5, 5),
                                        rho       = c(.2, .8),
                                        sigma2_s  = 1),
+                        residual.variance = 1)
+
+# A competition model without a spatial effect
+breedR.sample.phenotype(fixed   = c(mu = 10),
+                        genetic = list(model    = 'competition',
+                                       Nparents = c(3, 3),
+                                       sigma2_a = matrix(c(2, -1, -1, 2), 2, 2),
+                                       check.factorial = FALSE,
+                                       grid.size = c(5, 5)),
                         residual.variance = 1)
 }
