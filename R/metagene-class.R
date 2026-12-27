@@ -251,7 +251,7 @@ print.summary.metagene <- function(x, ...) {
   cat('Metagene simulated dataset\n===========================\n')
   cat('Number of individuals: ', format(x$n.individuals, width=4),  '\n')
   cat('Number of traits     : ', format(x$n.traits, width=4),       '\n')
-  if(x$n.traits %in% 2)
+  if(isTRUE(x$n.traits == 2))
     cat('Trait summarised     :  the first one (BV_X and phe_X)\n')
   cat('Number of generations: ', format(x$n.generations, width=4),  '\n')
   cat('Spatial structure    : ', ifelse(x$is.spatial, 'Yes', 'No'), '\n')

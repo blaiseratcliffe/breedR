@@ -5,7 +5,7 @@ position: the standard deviation of a group could stand under `NA's` and its var
 under `SD`, or the number of missing values under `SD`, with the variance left out. The
 heritabilities are now those of the descendants with a breeding value and a phenotype.
 Where a descendant had a missing value, `print()` of 0.13.1 stopped with an error (such
-as "subscript out of bounds"), and later development versions printed `NA` for the
+as "subscript out of bounds"), and development versions since #350 printed `NA` for the
 heritabilities of its groups. `summary()` of an object without individuals now gives
 tables without rows; it stopped with "second argument must be a list". For an object
 with two traits `print()` now says that the first one is summarised (#358)

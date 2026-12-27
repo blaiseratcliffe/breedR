@@ -1,6 +1,7 @@
 ## summary() of metagene objects with missing values, without individuals and
-## with two traits (#358). What is expected is computed from the stored data by
-## self code, never from summary() of the class or its tables.
+## with two traits (#358). The tables and heritabilities expected are computed
+## from the stored data by self code. Where only a line of print() is at issue,
+## the other lines are compared with those of the same data with one trait.
 
 data("m1", package = "breedR", envir = environment())
 data("m4", package = "breedR", envir = environment())
@@ -241,8 +242,9 @@ test_that("with two traits print() says that the first one is summarised", {
   two <- read.metagene(files[1])
   one <- read.metagene(files[2])
   expect_equal(two$n.traits, 2)
-  expect_equal(summary(two)[c("breeding.values", "phenotype")],
-               summary(one)[c("breeding.values", "phenotype")])
+  d <- unclass(two)$Data
+  expect_equal(unclass(summary(two))[c("breeding.values", "phenotype")],
+               expected_tables(d, d$self), tolerance = 1e-12)
   line <- "Trait summarised     :  the first one (BV_X and phe_X)"
   out <- printed(two)
   expect_match(out[4], "^Number of traits +: +2")
@@ -251,4 +253,16 @@ test_that("with two traits print() says that the first one is summarised", {
   expect_identical(out[-(4:5)], printed(one)[-4])
   for (x in list(one, m1, m4))
     expect_false(any(grepl("Trait summarised", printed(x))))
+})
+
+test_that("an object without the element n.traits is printed", {
+  d <- unclass(m1)$Data
+  without <- structure(list(n.generations = 1L, n.individuals = nrow(d),
+                            Data = d), class = "metagene")
+  one <- without
+  one$n.traits <- 1L
+  traits <- "^Number of traits"
+  out <- printed(without)
+  expect_identical(grep(traits, out, invert = TRUE, value = TRUE),
+                   grep(traits, printed(one), invert = TRUE, value = TRUE))
 })
