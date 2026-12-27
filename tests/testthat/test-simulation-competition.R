@@ -93,3 +93,84 @@ test_that("a pec effect that is asked for is simulated as before, and pec = 0 is
   expect_match(msg_of(sim(comp(pec = TRUE), spatial = ar(grid))),
                'var.ini must be specified for pec as well')
 })
+
+test_that("a competition model is simulated without a spatial effect on the grid of the genetic component (#192)", {
+  for (seed in 1:3) for (grid in list(c(6, 5), c(4, 7))) {
+    d <- sim(comp(pec = 0.5, grid.size = grid), seed = seed)
+    expect_identical(names(d),
+                     c('self', 'sire', 'dam', 'X.mu', 'X.x', 'Var1', 'Var2',
+                       'BV1', 'BV2', 'wnc', 'pec', 'wnp', 'resid', 'phenotype'))
+    expect_competition(d, grid, pec = TRUE)
+    expect_competition(sim(comp(grid.size = grid), seed = seed), grid,
+                       pec = FALSE)
+  }
+  ## the names of grid.size, as with a spatial component
+  d <- sim(comp(grid.size = c(x = 6, y = 5)))
+  expect_competition(d, c(6, 5), pos = c('x', 'y'), pec = FALSE)
+  ## the names 'row' and 'col', which are moved to the front of the columns
+  rc <- c(row = 6, col = 5)
+  d <- sim(comp(grid.size = rc))
+  expect_competition(d, c(6, 5), pos = names(rc), pec = FALSE)
+  expect_identical(names(d),
+                   setdiff(names(sim(comp(), spatial = ar(rc))), 'spatial'))
+})
+
+test_that("the data without a spatial effect are those with one that is zero (#192)", {
+  grid <- c(6, 5)
+  new <- sim(comp(pec = 0.5, grid.size = grid))
+  ## a spatial effect of zeros that makes no random draw
+  local_mocked_bindings(
+    breedR.sample.AR = function(size, ...) data.frame(V1 = rep(0, prod(size))),
+    .package = 'breedR')
+  ref <- sim(comp(pec = 0.5), spatial = ar(grid))
+  expect_true(all(ref$spatial == 0, na.rm = TRUE))
+  expect_identical(new, ref[names(ref) != 'spatial'])
+})
+
+test_that("founders without offspring are dropped and the neighbours stay right (#192)", {
+  ## 9 offspring from 10 dams and 10 sires: at least 2 founders have none
+  grid <- c(3, 3)
+  for (seed in 1:3) {
+    for (d in list(sim(comp(pec = 0.5, Nparents = c(10, 10)),
+                       spatial = ar(grid), seed = seed),
+                   sim(comp(pec = 0.5, Nparents = c(10, 10), grid.size = grid),
+                       seed = seed))) {
+      expect_lt(nrow(d), 20 + 9)
+      expect_competition(d, grid, pec = TRUE)
+    }
+  }
+})
+
+test_that("a competition model with no grid.size asks for one (#192)", {
+  asks <- paste('A competition model needs the positions of the trees: please',
+                'give grid.size in the genetic or in the spatial component.')
+  expect_identical(msg_of(sim(comp(pec = 0.5), N = 30)), asks)
+  expect_identical(msg_of(sim(comp(pec = 0.5))), asks)
+})
+
+test_that("the grid of the spatial component comes before that of the genetic one, and both before N (#192)", {
+  expect_identical(sim(comp(pec = 0.5, grid.size = c(4, 4)), spatial = ar(c(6, 5))),
+                   sim(comp(pec = 0.5), spatial = ar(c(6, 5))))
+  expect_identical(sim(comp(pec = 0.5, grid.size = c(6, 5)), N = 12),
+                   sim(comp(pec = 0.5, grid.size = c(6, 5))))
+  ## a spatial component without a grid.size takes that of the genetic one
+  for (f in list(ar, spl))
+    expect_identical(sim(comp(pec = 0.5, grid.size = c(6, 5)), spatial = f(NULL)),
+                     sim(comp(pec = 0.5), spatial = f(c(6, 5))))
+})
+
+test_that("grid.size is for simulating competition only (#192)", {
+  ## not used with an animal model, as before
+  animal <- list(model = 'add_animal', Nparents = c(5, 5), sigma2_a = 2,
+                 check.factorial = FALSE)
+  expect_identical(sim(c(animal, list(grid.size = c(4, 4))), N = 30),
+                   sim(animal, N = 30))
+  ## and still refused in a model to fit
+  d <- sim(comp(pec = 0.5), spatial = ar(c(6, 5)))
+  expect_identical(
+    msg_of(check_genetic(model = 'competition', pedigree = d[, 1:3],
+                         id = d$self, coordinates = d[, c('Var1', 'Var2')],
+                         var.ini = S, response = d$phenotype,
+                         grid.size = c(6, 5))),
+    "Unknown element in the genetic component: 'grid.size'.")
+})
